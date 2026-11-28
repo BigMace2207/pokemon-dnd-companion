@@ -238,11 +238,15 @@ cd {stage}
 find . -type f ! \\( {' -o '.join(f"-name '*{e}'" for e in sorted(dc.BINARY_EXT))} \\) -exec sed -i 's/\\r$//' {{}} +
 python3 -m py_compile server.py auth.py mailer.py
 ln -sfn {app}/sprites sprites
-timeout 900 python3 -m unittest discover -s tests 2>&1 | tail -4
+set +e
+timeout 900 python3 -m unittest discover -s tests > ../{short}-tests.log 2>&1
+code=$?
+grep -E '^(Ran |OK|FAILED|FAIL:|ERROR:)' ../{short}-tests.log | tail -12
+echo "TESTS_EXIT=$code"
 """, check=False)
     print(out.strip())
-    last = out.strip().splitlines()[-1].strip() if out.strip() else ""
-    if not last.startswith("OK"):
+    # judged by unittest's exit code (the tests print log lines of their own, so the last line isn't always "OK")
+    if "TESTS_EXIT=0" not in out:
         sys.exit("The tests failed on the server. Nothing live was changed (the backup is there anyway).")
     if args.rehearse:
         say("Rehearsal: backed up, uploaded and tested; stopping before anything live changes")
