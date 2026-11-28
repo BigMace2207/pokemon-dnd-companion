@@ -84,6 +84,15 @@ export async function register(email, password) {
   return finish(await api("POST", "/api/auth/register", { email, password, ...device() }));
 }
 
+// Local testing: on a server started with PKDND_DEV_LOGIN, a browser at http://localhost signs in with no password
+// (the server refuses it from anywhere else). Tried once per tab, so signing out still shows the sign-in screen.
+export async function tryDevLogin() {
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) return null;
+  try { if (sessionStorage.getItem("pkdnd-dev-login-tried")) return null; sessionStorage.setItem("pkdnd-dev-login-tried", "1"); } catch { /* ignore */ }
+  const r = await api("POST", "/api/auth/dev", device());
+  return r.ok ? finish(r) : null;
+}
+
 export async function login(email, password) {
   return finish(await api("POST", "/api/auth/login", { email, password, ...device() }));
 }

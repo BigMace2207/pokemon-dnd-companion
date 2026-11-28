@@ -11,7 +11,7 @@ import { loadSave, writeSave, pullFromServer } from "./core/storage.js";
 import { pingTrainer, getCampaign, setActiveCampaign } from "./core/network.js";
 import { renderCampaignSelect } from "./views/campaignSelect.js";
 import { renderLoginGate, renderServerUnreachable } from "./views/loginGate.js";
-import { checkSession } from "./account/account.js";
+import { checkSession, tryDevLogin } from "./account/account.js";
 import { mountAccountChip } from "./account/accountChip.js";
 import { mountLogDrawer } from "./ui/logDrawer.js";
 import { mountDiceWidget } from "./ui/diceWidget.js";
@@ -25,6 +25,8 @@ import { watchLayout } from "./ui/mobileMode.js";
 import { NAV_ICONS } from "./ui/navIcons.js";
 import { enableTouchDrag } from "./mobile/touchDrag.js";
 import { initWindowControls } from "./ui/windowControls.js";
+import { startSingleTab } from "./core/singleTab.js";
+startSingleTab();   // one live copy per device: an older tab pauses when this one opens (core/singleTab.js)
 initWindowControls();   // the desktop app's own minimise / maximise / close (does nothing in a browser)
 enableTouchDrag();   // press-and-hold dragging for fingers on the phone layout (team, trainer, bag, Dex, Whiteboard)
 import {
@@ -273,6 +275,8 @@ async function init() {
     return;
   }
   if (!session.signedIn) {
+    const dev = await tryDevLogin();   // local test server only (PKDND_DEV_LOGIN): straight in, no account needed
+    if (dev?.account) { if (dev.switched) location.reload(); else init(); return; }
     appEl.classList.add("gate-mode");
     mountAccountChip(null);
     renderLoginGate(mainView, init);

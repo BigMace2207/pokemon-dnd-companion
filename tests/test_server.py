@@ -464,7 +464,7 @@ class Accounts(ServerCase):
         status, out = call(self.base, "POST", "/api/auth/google", {"credential": fx.GOOD, "networkId": "n"})
         self.assertEqual(status, 503)
         status, cfg = call(self.base, "GET", "/api/auth/config")
-        self.assertEqual(cfg, {"google": None, "apple": None, "emailCodes": False})
+        self.assertEqual(cfg, {"google": None, "apple": None, "emailCodes": False, "devLogin": False})
 
     def test_google_signin_creates_then_reuses_an_account_and_rejects_forgeries(self):
         server.GOOGLE_CLIENT_ID = "test-google-client"
@@ -944,6 +944,45 @@ class AddPassword(ServerCase):
         with server.CAMPAIGNS_LOCK:
             token = server.issue_session("x1")
         self.assertEqual(call(self.base, "POST", "/api/auth/set-password", {"password": "a-good-password"}, token=token)[0], 400)
+
+
+class DevLogin(ServerCase):
+    """The no-password local sign-in (PKDND_DEV_LOGIN): only on this machine, at a localhost address, never behind a proxy."""
+    def tearDown(self):
+        server.DEV_LOGIN, server.TRUST_PROXY = "", False
+        super().tearDown()
+
+    def dev(self, headers=None):
+        return call(self.base, "POST", "/api/auth/dev", {"networkId": "trainer-dev"}, headers=headers)
+
+    def test_off_unless_the_server_turns_it_on(self):
+        server.DEV_LOGIN = ""
+        self.assertEqual(self.dev({"Host": "localhost"})[0], 404)
+        self.assertEqual(server.ACCOUNTS, {})
+
+    def test_signs_in_a_local_tester_at_localhost(self):
+        server.DEV_LOGIN = "1"
+        code, body = self.dev({"Host": "localhost:8870"})
+        self.assertEqual(code, 200)
+        self.assertEqual(body["account"]["email"], server.DEV_LOGIN_EMAIL)
+        self.assertEqual(call(self.base, "GET", "/api/auth/me", token=body["token"])[0], 200)
+        # the same account every time, not a new one per sign-in
+        self.assertEqual(self.dev({"Host": "127.0.0.1"})[1]["account"]["networkId"], body["account"]["networkId"])
+        self.assertEqual(len(server.ACCOUNTS), 1)
+
+    def test_can_name_an_existing_account(self):
+        server.ACCOUNTS["a1"] = {"id": "a1", "email": "dm@test.example.com", "password": "x", "providers": {}, "networkId": "trainer-dm", "linkedIds": ["trainer-dm"]}
+        server.DEV_LOGIN = "dm@test.example.com"
+        code, body = self.dev({"Host": "localhost"})
+        self.assertEqual((code, body["account"]["networkId"]), (200, "trainer-dm"))
+
+    def test_refused_for_another_host_name_or_through_a_proxy(self):
+        server.DEV_LOGIN = "1"
+        self.assertEqual(self.dev({"Host": "fluxdev.org"})[0], 404)
+        self.assertEqual(self.dev({"Host": "localhost", "X-Forwarded-For": "203.0.113.9"})[0], 404)
+        server.TRUST_PROXY = True
+        self.assertEqual(self.dev({"Host": "localhost"})[0], 404)
+        self.assertEqual(server.ACCOUNTS, {})
 
 
 class CampaignsRequireLogin(ServerCase):

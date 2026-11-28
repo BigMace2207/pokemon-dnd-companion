@@ -12,6 +12,7 @@
 // once here and every request quietly carries it, the same way a save's
 // networkId already rides along. Harmless on the handful of routes that
 // don't need it (asset listings, campaign create/join themselves).
+import { isInactive } from "./singleTab.js";
 import { getSessionToken } from "../account/session.js";
 
 let activeCampaignId = null;
@@ -32,6 +33,7 @@ function authHeaders(extra = {}) {
 }
 
 async function getJSON(path) {
+  if (isInactive()) return null;   // a newer tab on this device has taken over (singleTab.js)
   try {
     const res = await fetch(withCampaign(path), { cache: "no-store", headers: authHeaders() });
     if (!res.ok) return null;
@@ -41,6 +43,7 @@ async function getJSON(path) {
   }
 }
 async function postJSON(path, body) {
+  if (isInactive()) return null;
   try {
     const res = await fetch(path, {
       method: "POST",

@@ -10,6 +10,7 @@ import { getViewState, setViewState } from "../core/viewState.js";
 import { goToPokemon, goToStatCalc } from "../core/navState.js";
 import { getFullTurn } from "../core/network.js";
 import { monIsLiveCombatant } from "../pokemon/battleGate.js";
+import { sheetPlate, sheetSection } from "../ui/sheet.js";
 
 // Persistent party (max 6) + PC box, saved to this browser's localStorage.
 // Nothing here is shared reference data like the rest of the app — it's
@@ -18,7 +19,9 @@ import { monIsLiveCombatant } from "../pokemon/battleGate.js";
 
 export function renderTeam(container, state) {
   container.innerHTML = "";
-  container.appendChild(el("h1", { class: "view-title" }, "My Team"));
+  // a reference-book page like the Trainer Sheet (js/ui/sheet.js, css/trainer.css): a plate, then numbered sections
+  const sheet = el("article", { class: "tr-sheet team-sheet" });
+  container.appendChild(sheet);
 
   let save = loadSave();
   const pokemonNames = state.pokemon.map((p) => p.name);
@@ -34,14 +37,20 @@ export function renderTeam(container, state) {
 
   const partySection = el("div", { class: "card-grid" });
   const pcSection = el("div", { class: "card-grid" });
-  container.appendChild(el("h4", {}, `Active Party (${save.party.length}/6)`));
-  container.appendChild(partySection);
-  container.appendChild(el("div", { class: "grid-2" }, [
-    el("button", { class: "btn", onclick: () => { if (save.party.length < 6) { save.party.push(newMon()); persist(); } } }, "+ Add to Party"),
-    el("button", { class: "btn secondary", onclick: () => { save.pc.push(newMon()); persist(); } }, "+ Add to PC"),
-  ]));
-  container.appendChild(el("h4", {}, `PC Box (${save.pc.length})`));
-  container.appendChild(pcSection);
+  const partyFig = el("span", { class: "tr-figure-val" });
+  const pcFig = el("span", { class: "tr-figure-val" });
+  const levelFig = el("span", { class: "tr-figure-val" });
+  const addParty = el("button", { type: "button", class: "btn", onclick: () => { if (save.party.length < 6) { save.party.push(newMon()); persist(); } } }, "Add to party");
+  const addPc = el("button", { type: "button", class: "btn secondary", onclick: () => { save.pc.push(newMon()); persist(); } }, "Add to PC");
+  sheet.append(sheetPlate({
+    kicker: "Trainer",
+    title: "My Team",
+    figures: [["Party", partyFig], ["PC", pcFig], ["Avg level", levelFig]],
+    tools: [addParty, addPc],
+  }));
+  const partySec = sheetSection(0, "Active party", partySection);
+  const pcSec = sheetSection(1, "PC box", pcSection);
+  sheet.append(partySec, pcSec);
 
   // ---------------- Import / Export (Pokémon Showdown-style text) ----------------
   const exportBox = el("textarea", { rows: "8", spellcheck: "false", style: "width:100%;font-family:monospace;font-size:12.5px;resize:vertical;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);" });
@@ -74,12 +83,17 @@ export function renderTeam(container, state) {
   });
   importAddBtn.addEventListener("click", () => doImport(false));
 
-  container.appendChild(el("div", { class: "card" }, [
-    el("h4", {}, "Import / Export"),
+  exportBox.removeAttribute("style");
+  exportBox.className = "team-export";
+  exportBtn.textContent = "Export party";
+  importReplaceBtn.textContent = "Import, replacing the party";
+  importAddBtn.textContent = "Import, adding to the party";
+  sheet.append(sheetSection(2, "Import and export",
+    el("p", { class: "tr-lede" }, "Showdown-style team text."),
     exportBox,
-    el("div", { class: "grid-3" }, [exportBtn, copyBtn, importMsg]),
-    el("div", { class: "grid-2" }, [importReplaceBtn, importAddBtn]),
-  ]));
+    el("div", { class: "team-io-row" }, [exportBtn, copyBtn, importReplaceBtn, importAddBtn]),
+    importMsg,
+  ));
 
   function persist() {
     writeSave(save);
@@ -202,8 +216,8 @@ export function renderTeam(container, state) {
       species ? el("span", {}, [typePill(species.type1), species.type2 ? typePill(species.type2) : null].filter(Boolean)) : null,
     ].filter(Boolean));
     const actions = el("div", { class: "mon-actions" }, [
-      species ? el("button", { class: "btn secondary", onclick: () => goToPokemon(mon.name) }, "View in Pokédex") : null,
-      species ? el("button", { class: "btn secondary", onclick: () => goToStatCalc(mon.name, mon.level) }, "View in Stat Calculator") : null,
+      species ? el("button", { class: "btn secondary", onclick: () => goToPokemon(mon.name) }, "Pokédex") : null,
+      species ? el("button", { class: "btn secondary", onclick: () => goToStatCalc(mon.name, mon.level) }, "Stat calculator") : null,
       el("button", {
         class: "btn secondary",
         onclick: () => { addLogEntry(`Removed ${mon.nickname || mon.name || "a Pokémon"}.`); list.splice(index, 1); persist(); },
@@ -220,7 +234,7 @@ export function renderTeam(container, state) {
     // Calculator (IV 15, EV 0, neutral nature), right on the card instead
     // of needing to flip to a separate page.
     const statsOpen = statsOpenIds.has(mon.id);
-    const statsToggle = el("button", { class: "btn secondary" }, statsOpen ? "▲ Hide Stats" : "▼ Show Stats");
+    const statsToggle = el("button", { class: "btn secondary" }, statsOpen ? "Hide stats" : "Show stats");
     statsToggle.addEventListener("click", () => {
       if (statsOpen) statsOpenIds.delete(mon.id); else statsOpenIds.add(mon.id);
       persistStatsOpen();
@@ -234,7 +248,7 @@ export function renderTeam(container, state) {
       : null;
 
     const detailsOpen = detailsOpenIds.has(mon.id);
-    const detailsToggle = el("button", { class: "btn secondary mon-details-toggle", "aria-expanded": String(detailsOpen) }, detailsOpen ? "▲ Hide Info" : "▼ Show Info");
+    const detailsToggle = el("button", { class: "btn secondary mon-details-toggle", "aria-expanded": String(detailsOpen) }, detailsOpen ? "Hide details" : "Show details");
     detailsToggle.addEventListener("click", () => {
       if (detailsOpen) detailsOpenIds.delete(mon.id); else detailsOpenIds.add(mon.id);
       persistDetailsOpen();
@@ -262,13 +276,15 @@ export function renderTeam(container, state) {
   }
 
   function render() {
-    container.querySelector("h4").textContent = `Active Party (${save.party.length}/6)`;
+    partyFig.textContent = `${save.party.length}/6`;
+    pcFig.textContent = String(save.pc.length);
+    const lv = save.party.map((m) => Number(m.level) || 0).filter(Boolean);
+    levelFig.textContent = lv.length ? String(Math.round(lv.reduce((a, b) => a + b, 0) / lv.length)) : "—";
+    addParty.disabled = save.party.length >= 6;
     partySection.innerHTML = "";
     if (!save.party.length) partySection.appendChild(el("p", { class: "view-sub" }, "No Pokémon in your party yet."));
     save.party.forEach((mon, i) => partySection.appendChild(monCard(mon, save.party, i, true)));
 
-    const pcHeader = [...container.querySelectorAll("h4")][1];
-    pcHeader.textContent = `PC Box (${save.pc.length})`;
     pcSection.innerHTML = "";
     if (!save.pc.length) pcSection.appendChild(el("p", { class: "view-sub" }, "PC box is empty."));
     save.pc.forEach((mon, i) => pcSection.appendChild(monCard(mon, save.pc, i, false)));

@@ -35,6 +35,9 @@ app to change one thing. Each folder holds one concern; a file's first comment s
 | Loading a campaign, page routing | `js/app.js`, `js/systems/registry.js` | page files |
 | Hub account menu, campaign switcher, "view as a player" | `js/hub/accountMenu.js`, `js/views/hub.js` (search `enterViewAs`), `css/hub.css` (search `account`) | everything else |
 | Cosmos Pokémon's reference-book look on the hub chrome, drawers, rulebook and type chart | `css/encyclopedia.css` (all scoped to `[data-theme="cosmic"]`) | the D&D side |
+| My Team / Stat Calculator pages | `js/views/team.js`, `js/views/statcalc.js`; the plate and numbered sections in `js/ui/sheet.js`; styles in `css/trainer.css` (bottom) | |
+| One live tab per device (older tabs pause) | `js/core/singleTab.js` (checked in `network.js` and `storage.js`), notice styles in `css/appmenus.css` | |
+| Local sign-in without an account | `PKDND_DEV_LOGIN` and `_dev_login_allowed` in `server.py` (tested in `DevLogin`), `tryDevLogin` in `js/account/account.js`, `--dev-login` in `tools/test_server.py` | |
 | Trainer Sheet page | `js/views/trainer.js`, `css/trainer.css` (all `tr-` classes) | the hub |
 | Trainer icon colour | `js/ui/iconColour.js`, `js/views/trainer.js` (the picker), `css/settings.css` (search `icon-colour`) | |
 | Who's online pill (top right) | `js/views/hub.js` (search `drawPeople`), `css/hub.css` (search `hub-avatar`) | |

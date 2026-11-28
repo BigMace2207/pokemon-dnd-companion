@@ -7,6 +7,7 @@
 // a browser blocking storage should degrade to "nothing saved yet" rather
 // than crashing the app.
 
+import { isInactive } from "./singleTab.js";
 import { getActiveCampaign } from "./network.js";
 import { getSessionToken } from "../account/session.js";
 
@@ -135,6 +136,7 @@ export function switchNetworkId(newId) {
 }
 
 export function writeSave(save) {
+  if (isInactive()) return false;   // paused: a newer tab on this device owns the save now (singleTab.js)
   try {
     localStorage.setItem(KEY, JSON.stringify(save));
   } catch {

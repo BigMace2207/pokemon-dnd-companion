@@ -49,3 +49,13 @@ html:has(#mainView[data-view="planner"]) :is(#quickConsoleBtn, .quick-console-pa
 html.ui-hidden :is(.topbar, .sidenav, .pull-tabs, .pull-panel, .widget-dock, .dice-widget-panel, .quick-console-panel, .hub-top, .hub-toolbar, .hub-subbar, .hub-zoom, .hub-left-dock, .hub-drawer, .hub-team, .hub-mini, .hub-people-drop, .hub-bag-drop, .hub-sendto, .hub-empty, .pl-top, .pl-rail, .pl-fly, .pl-legend, .pl-focusbar, .pl-drawer, .pl-bgpanel, .ui-savebar) { opacity: 0 !important; pointer-events: none !important; }
 :is(.topbar, .sidenav, .pull-tabs, .pull-panel, .widget-dock, .hub-top, .hub-toolbar, .hub-subbar, .hub-zoom, .hub-left-dock, .hub-mini, .pl-top, .pl-rail, .pl-legend) { transition: opacity .25s ease; }
 html.ui-hidden { cursor: default; }
+
+/* a paused tab (js/core/singleTab.js): the app opened again on this device, so this copy stopped saving and syncing */
+.inactive-layer { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 16px; background: rgba(6, 6, 12, .72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.inactive-card { width: min(420px, 100%); box-sizing: border-box; padding: 26px 28px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(12, 12, 20, .97); color: #f4f4f5; font-family: "Space Grotesk", system-ui, sans-serif; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+.inactive-kicker { font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #c9bdfd; }
+.inactive-card h2 { margin: 6px 0 10px; font-family: var(--font-head, Georgia, serif); font-weight: 500; font-size: 30px; letter-spacing: -.01em; color: #fff; text-transform: none; }
+.inactive-card p { margin: 0 0 20px; font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, .7); }
+.inactive-use { font: 600 14px "Space Grotesk", system-ui, sans-serif; padding: 9px 16px; border-radius: 8px; border: 1px solid #f4f4f5; background: #f4f4f5; color: #0b0b0c; cursor: pointer; }
+.inactive-use:hover { background: #fff; }
+.inactive-use:focus-visible { outline: 2px solid #c9bdfd; outline-offset: 2px; }

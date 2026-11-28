@@ -4,10 +4,15 @@ import { NATURE_OPTIONS } from "../pokemon/calc.js";
 import { makeSavedMonPicker } from "../ui/savedMonPicker.js";
 import { getViewState, setViewState } from "../core/viewState.js";
 import { consumePendingStatCalc } from "../core/navState.js";
+import { typePill } from "../ui/components.js";
+import { spriteImg } from "../pokemon/sprites.js";
+import { sheetPlate, sheetSection } from "../ui/sheet.js";
 
 export function renderStatCalc(container, state) {
   container.innerHTML = "";
-  container.appendChild(el("h1", { class: "view-title" }, "Pokémon Stat Calculator"));
+  // laid out like the Trainer Sheet (js/ui/sheet.js, css/trainer.css): the Pokémon on a plate, then numbered sections
+  const sheet = el("article", { class: "tr-sheet calc-sheet" });
+  container.appendChild(sheet);
 
   // Arrived here via a "View in Stat Calculator" link (My Team, NPC/Wild
   // Library) — that species+level takes priority over whatever was open
@@ -28,7 +33,7 @@ export function renderStatCalc(container, state) {
     onSelect: (name) => { selected = state.pokemonByName.get(name); setViewState("statcalc:pokemon", name); update(); },
   });
 
-  container.appendChild(makeSavedMonPicker({
+  const picker = (makeSavedMonPicker({
     title: "Load From…",
     onPick: (mon) => {
       const species = state.pokemonByName.get(mon.name);
@@ -42,24 +47,31 @@ export function renderStatCalc(container, state) {
     },
   }));
 
-  const form = el("div", { class: "card" }, [
+  const form = el("div", { class: "calc-inputs" }, [
     el("div", { class: "grid-2" }, [
-      field("Pokémon Name", combo),
-      field("Nature (0.9 / 1.0 / 1.1)", natureSelect),
+      field("Pokémon", combo),
+      field("Nature", natureSelect),
     ]),
     el("div", { class: "grid-3" }, [
-      field("Level (1–100)", levelInput),
-      field("IV (0–31, same for all stats)", ivInput),
-      field("EV (0–252, same for all stats)", evInput),
+      field("Level", levelInput),
+      field("IV, all stats (0–31)", ivInput),
+      field("EV, all stats (0–252)", evInput),
     ]),
   ]);
-  container.appendChild(form);
-
-  const resultCard = el("div", { class: "card" });
-  container.appendChild(resultCard);
-
-  const tableCard = el("div", { class: "card" });
-  container.appendChild(tableCard);
+  // the plate: sprite, name, types and the numbers that matter, redrawn by update()
+  const portrait = el("div", { class: "tr-portrait calc-portrait", "aria-hidden": "true" });
+  const nameOut = el("p", { class: "tr-title" });
+  const typesOut = el("div", { class: "calc-types" });
+  const levelFig = el("span", { class: "tr-figure-val" });
+  const bstFig = el("span", { class: "tr-figure-val" });
+  const hpFig = el("span", { class: "tr-figure-val" });
+  sheet.append(sheetPlate({ portrait, kicker: "Stat calculator", title: nameOut, epithet: typesOut, figures: [["Level", levelFig], ["HP", hpFig], ["Base total", bstFig]] }));
+  sheet.append(sheetSection(0, "Inputs", form, picker));
+  const resultCard = el("div");
+  const resultSec = sheetSection(1, "At this level", resultCard);
+  const tableCard = el("div");
+  const tableSec = sheetSection(2, "Levels 1 to 100", tableCard);
+  sheet.append(resultSec, tableSec);
 
   function clampedInputs() {
     const level = Math.min(100, Math.max(1, Number(levelInput.value) || 1));
@@ -74,10 +86,16 @@ export function renderStatCalc(container, state) {
     const stats = calcAllStats(selected, level, iv, ev, nature);
     const base = selected;
 
+    portrait.replaceChildren(spriteImg(base.dex, { alt: "", className: "tr-portrait-img" }));
+    nameOut.textContent = base.name;
+    typesOut.replaceChildren(...[base.type1, base.type2].filter(Boolean).map(typePill));
+    levelFig.textContent = String(level);
+    hpFig.textContent = String(stats.hp);
+    bstFig.textContent = String(base.total ?? (base.hp + base.atk + base.def + base.spa + base.spd + base.spe));
+    resultSec.setTitle(`At level ${level}`);
     resultCard.innerHTML = "";
-    resultCard.appendChild(el("h4", {}, "Calculated Stats"));
     resultCard.appendChild(el("table", { class: "data-table" }, [
-      el("thead", {}, el("tr", {}, ["Stat", "Base", "Value at this Level"].map((h) => el("th", {}, h)))),
+      el("thead", {}, el("tr", {}, ["Stat", "Base", "Value"].map((h) => el("th", {}, h)))),
       el("tbody", {}, [
         ["HP", base.hp, stats.hp], ["Attack", base.atk, stats.atk], ["Defense", base.def, stats.def],
         ["Sp. Atk", base.spa, stats.spa], ["Sp. Def", base.spd, stats.spd], ["Speed", base.spe, stats.spe],
@@ -89,7 +107,6 @@ export function renderStatCalc(container, state) {
     ]));
 
     tableCard.innerHTML = "";
-    tableCard.appendChild(el("h4", {}, `Full Level 1–100 Table — ${selected.name}`));
     const wrap = el("div", { class: "table-wrap" });
     const rows = [];
     for (let lvl = 1; lvl <= 100; lvl++) {

@@ -152,6 +152,11 @@ RATE_LIMIT_CAMPAIGN = 40
 _RATE_FAILS = {}  # key -> [timestamps]
 _RATE_LOCK = threading.Lock()
 TRUST_PROXY = os.environ.get("PKDND_TRUST_PROXY") == "1"  # set when behind a reverse proxy
+# Local testing only: PKDND_DEV_LOGIN=1 (or an existing account's email) lets a browser on this same machine, at
+# http://localhost, sign in with no password (POST /api/auth/dev). Refused behind a proxy and for any request that isn't
+# straight from loopback to a localhost address; never set it on a public server. tools/test_server.py sets it.
+DEV_LOGIN = os.environ.get("PKDND_DEV_LOGIN", "").strip()
+DEV_LOGIN_EMAIL = "tester@localhost"
 # Which address to listen on. 0.0.0.0 (everything, the default) suits playing
 # over a home Wi-Fi; on a public server set PKDND_BIND=127.0.0.1 so only the
 # reverse proxy on the same machine can reach the app and nobody can bypass it
@@ -1644,6 +1649,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return fwd
         return peer
 
+    def _dev_login_allowed(self):
+        """The no-password local sign-in: only with PKDND_DEV_LOGIN set, never behind a proxy, and only for a request that
+        came straight from this machine (loopback, no X-Forwarded-For) to a localhost address."""
+        if not DEV_LOGIN or TRUST_PROXY:
+            return False
+        if self.client_address[0] not in ("127.0.0.1", "::1") or self.headers.get("X-Forwarded-For"):
+            return False
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
+        return host in ("localhost", "127.0.0.1", "::1")
+
     def _bearer(self):
         h = self.headers.get("Authorization", "")
         return h[7:].strip() if h[:7].lower() == "bearer " else None
@@ -1679,7 +1694,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def _auth_get(self, parts):
         action = parts[2] if len(parts) > 2 else ""
         if action == "config":
-            return self._send_json({"google": GOOGLE_CLIENT_ID, "apple": APPLE_CLIENT_ID, "emailCodes": mailer.configured()})
+            return self._send_json({"google": GOOGLE_CLIENT_ID, "apple": APPLE_CLIENT_ID, "emailCodes": mailer.configured(), "devLogin": self._dev_login_allowed()})
         if action == "me":
             with CAMPAIGNS_LOCK:
                 acc = account_from_token(self._bearer())
@@ -1718,6 +1733,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         network_id = data.get("networkId")
         if network_id is not None and (not isinstance(network_id, str) or not network_id or len(network_id) > 100):
             return self._send_json({"error": "bad networkId"}, 400)
+
+        if action == "dev":
+            if not self._dev_login_allowed():
+                return self._send_json({"error": "not found"}, 404)
+            with CAMPAIGNS_LOCK:
+                email = DEV_LOGIN if "@" in DEV_LOGIN else DEV_LOGIN_EMAIL
+                acc = next((a for a in ACCOUNTS.values() if a.get("email") == email), None)
+                if acc is None:
+                    nid = network_id if network_id and not account_owning_network_id(network_id) else "trainer-" + secrets.token_hex(16)
+                    acc = {"id": secrets.token_hex(8), "email": email, "password": None, "providers": {},
+                           "networkId": nid, "linkedIds": [nid], "createdAt": time.time()}
+                    ACCOUNTS[acc["id"]] = acc
+                token = issue_session(acc["id"])
+                mark_dirty()
+                return self._send_json({"token": token, "account": public_account(acc)})
 
         if action == "logout":
             token = self._bearer()

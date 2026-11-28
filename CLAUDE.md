@@ -26,6 +26,7 @@ differ from it (someone changed them by hand). The SSH key's location is per com
 python server.py [port]                    # default 8850; serves the app + /api
 python -m unittest discover -s tests -v    # ~60s, 112 tests, run before every commit
 python tools/test_server.py --admin you@example.com   # throwaway local copy on :8860; code emails go to an outbox folder
+                                           # http://localhost signs straight in (no account; --dev-login EMAIL, --no-dev-login)
 node --test tests/js/*.test.mjs            # D&D rules engine, <1s (use the glob, not the folder)
 ```
 
@@ -37,7 +38,7 @@ Server environment variables: `PKDND_BIND` (listen address; `127.0.0.1` on a
 public server), `PKDND_TRUST_PROXY=1` (only safe when bound to loopback behind
 a proxy), `PKDND_BACKUP_DIR`, `PKDND_BACKUP_INTERVAL`, `PKDND_GOOGLE_CLIENT_ID`,
 `PKDND_APPLE_CLIENT_ID`, `PKDND_LEGACY_DM_PASSWORD`, `PKDND_UPLOAD_DIR` (map and book files), `PKDND_DOWNLOAD_DIR` (the installer for /download; default `<data dir>/downloads`, never overwritten by deploys; build with `desktop/build_app.py`),
-`PKDND_ADMIN_EMAILS` (the site owner's address), `PKDND_MAIL_PROVIDER` / `PKDND_MAIL_API_KEY` /
+`PKDND_ADMIN_EMAILS` (the site owner's address), `PKDND_DEV_LOGIN` (local testing only: http://localhost signs in with no password; never on a public server), `PKDND_MAIL_PROVIDER` / `PKDND_MAIL_API_KEY` /
 `PKDND_MAIL_FROM` (sign-in code emails; `mailer.py`). Keys and addresses go in the systemd drop-in, never the repo.
 
 ## Where things are
