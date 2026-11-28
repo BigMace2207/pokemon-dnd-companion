@@ -25,3 +25,6 @@ dist-app/
 build-app/
 downloads/
 portfolio.json
+
+# This computer's deploy settings (SSH key location): tools/deploycfg.py
+tools/deploy.local.json

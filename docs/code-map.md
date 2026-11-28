@@ -24,6 +24,7 @@ app to change one thing. Each folder holds one concern; a file's first comment s
 | `js/library/` | The e-reader. |
 | `js/mobile/` | The phone layout's wheel and touch dragging. |
 | `css/` | `style.css` base; one sheet per area (`hub.css`, `whiteboard.css`, `settings.css`, `lava.css`, `cosmic.css`, `mobile.css`...). |
+| `tools/` | Scripts: `check.py` (all tests), `status.py` (local vs GitHub vs server), `ship.py` (commit, push, deploy), seeders and exporters. |
 | `server.py` | Every API route. Search for the route (`["hub", "op"]`, `["partymap"]`, `["savedpages"]`), don't read it top to bottom. |
 
 ## Common changes and the files they need

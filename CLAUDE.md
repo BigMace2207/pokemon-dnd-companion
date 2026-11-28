@@ -7,6 +7,19 @@ no bundler, no npm). Live at https://fluxdev.org. Read
 `docs/architecture.md` for the shell / game-system split and `README.md` for
 feature docs.
 
+## Scripts that do the routine work (use these: they save time and usage)
+
+```
+python tools/check.py [--quick]        every test and check, one line each, "ALL CHECKS PASSED" at the end
+python tools/status.py [--local]       branch, uncommitted files, GitHub, and what's live on the server
+python tools/ship.py -m "message"      commit, push, fast-forward master, deploy (backup, tests on the server, install, verify)
+python tools/ship.py --dry-run         what ship would do, changing nothing; --no-deploy pushes only; --rehearse stops before installing
+```
+
+`ship.py` reads the live commit from `<app>/.deployed_commit` on the server and refuses to deploy if the server's files
+differ from it (someone changed them by hand). The SSH key's location is per computer, in `tools/deploy.local.json`
+(not committed) or `PKDND_SSH_KEY`. When asked to deploy, run `ship.py` instead of doing the steps by hand.
+
 ## Run and test
 
 ```
