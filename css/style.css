@@ -1152,12 +1152,6 @@ a, button, input, select, textarea, label, .nav-item, .pill-btn { touch-action: 
 /* art credit under the campaign picker */
 .art-credit { margin: calc(18px * var(--s)) 0 0; font-size: max(12px, calc(13px * var(--s))); line-height: 1.5; color: var(--text-dim); text-align: center; }
 
-/* My Team on phones: per-Pokémon Show/Hide Info (details start hidden) */
-.mon-details-toggle { display: none; }
-@media (max-width: 900px) {
-  .mon-details-toggle { display: block; width: 100%; margin: calc(8px * var(--s)) 0 0; }
-  .mon-card:not(.details-open) .mon-details { display: none; }
-}
 
 /* ---------------- Control Centre: the header (table at a glance + tabs) ---------------- */
 .cc-head { display: grid; gap: calc(12px * var(--s)); margin-bottom: calc(16px * var(--s)); }

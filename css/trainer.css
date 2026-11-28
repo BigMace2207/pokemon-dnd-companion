@@ -220,11 +220,6 @@
 /* My Team: each Pokémon an entry with a hairline frame, the name in the serif */
 .team-sheet .card-grid { gap: calc(16px * var(--s)); }
 .tr-sheet .mon-card { background: rgba(255, 255, 255, .02); border: 1px solid var(--tr-line); border-radius: 12px; box-shadow: none; }
-.tr-sheet .mon-card::before, .tr-sheet .mon-card::after { display: none; }
-.tr-sheet .mon-card .detail-header .name { font-family: var(--font-head); font-weight: 600; font-size: calc(30px * var(--s)); letter-spacing: -.01em; }
-.tr-sheet .mon-card .mon-header { padding-bottom: calc(12px * var(--s)); margin-bottom: calc(14px * var(--s)); border-bottom: 1px solid var(--tr-line); }
-.tr-sheet .mon-actions { gap: 6px; }
-.tr-sheet .mon-actions .btn { font-size: 13px; padding: 5px 10px; }
 .tr-sheet textarea.team-export {
   width: 100%; box-sizing: border-box; min-height: 160px; padding: calc(12px * var(--s)) calc(14px * var(--s)); resize: vertical;
   border: 1px solid var(--tr-line); border-radius: 10px; background: rgba(0, 0, 0, .25); color: #f4f4f5;
@@ -238,3 +233,78 @@
 .tr-sheet .tr-sec > .card > h4 { margin: 0 0 calc(10px * var(--s)); font: 600 12px "Space Grotesk", system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--tr-accent); }
 .tr-sheet :is(.grid-2, .grid-3) > .btn { align-self: end; justify-self: start; }
 .calc-portrait img { width: 78%; height: 78%; object-fit: contain; image-rendering: pixelated; }
+
+/* ---- My Team rows (js/views/team.js): each Pokémon one line (handle, sprite, name and types, level, HP, View in…, Edit) so
+   a whole party fits on screen; Edit opens its fields underneath. Drag the row (or arrow keys on the handle) to reorder. */
+.team-sheet .card-grid { display: flex; flex-direction: column; gap: calc(8px * var(--s)); padding-bottom: calc(6px * var(--s)); border-radius: 12px; }
+.team-sheet .card-grid.drop-end { outline: 1px dashed rgba(201, 189, 253, .5); outline-offset: 4px; }
+.tr-sheet .mon-card { position: relative; padding: 0; overflow: visible; }
+.tr-sheet .mon-card.lifted { opacity: .45; }
+.tr-sheet .mon-card.drop-before::before, .tr-sheet .mon-card.drop-after::after {
+  content: ""; display: block; position: absolute; left: 8px; right: 8px; height: 2px; border-radius: 2px; background: var(--tr-accent); box-shadow: 0 0 10px rgba(201, 189, 253, .7);
+}
+.tr-sheet .mon-card.drop-before::before { top: calc(-5px * var(--s) - 1px); }
+.tr-sheet .mon-card.drop-after::after { bottom: calc(-5px * var(--s) - 1px); }
+.mon-row {
+  display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto minmax(110px, 200px) auto auto; align-items: center;
+  gap: calc(14px * var(--s)); padding: calc(8px * var(--s)) calc(12px * var(--s)) calc(8px * var(--s)) calc(6px * var(--s)); min-height: 60px;
+}
+.mon-card.editing .mon-row { border-bottom: 1px solid var(--tr-line); }
+.mon-handle { width: 28px; height: 40px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: rgba(255, 255, 255, .35); cursor: grab; touch-action: none; }
+.mon-handle svg { width: 16px; height: 16px; fill: currentColor; }
+.mon-handle:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+.mon-handle:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 0; color: #fff; }
+.mon-row:active .mon-handle { cursor: grabbing; }
+.mon-row-sprite { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; margin: -6px 0; }
+.mon-row-sprite.empty { display: block; border-radius: 50%; border: 1px dashed var(--tr-line-2); width: 40px; height: 40px; margin: 0 8px; }
+.mon-row-name { display: flex; align-items: center; gap: calc(12px * var(--s)); min-width: 0; flex-wrap: wrap; }
+.mon-row-name .name { font-family: var(--font-head); font-weight: 600; font-size: calc(28px * var(--s)); letter-spacing: -.01em; color: #fff; line-height: 1.1; overflow-wrap: anywhere; }
+.mon-row-types { display: inline-flex; gap: 5px; }
+.mon-row-level { display: inline-flex; align-items: baseline; gap: 3px; font-family: var(--font-head); font-size: calc(22px * var(--s)); color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mon-row-level small { font: 600 12px "Space Grotesk", system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--tr-dim); }
+.mon-row-hp { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mon-hpbar { flex: 1; min-width: 50px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.mon-hpfill { display: block; height: 100%; border-radius: 3px; background: #4ade80; }
+.mon-hpfill.low { background: #fbbf24; }
+.mon-hpfill.crit { background: #f87171; }
+.mon-hptext { font-size: 13px; color: var(--tr-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mon-row-status { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #fca5a5; white-space: nowrap; }
+.mon-row-actions { display: flex; gap: 6px; }
+.tr-sheet .mon-row-actions .btn { font-size: 13px; padding: 6px 12px; }
+.tr-sheet .mon-edit.on { background: var(--tr-accent); color: #0b0b0c; border-color: var(--tr-accent); }
+.mon-viewin-wrap { position: relative; }
+.mon-viewin-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 170px; padding: 4px; display: flex; flex-direction: column;
+  border: 1px solid var(--tr-line-2); border-radius: 10px; background: rgba(12, 12, 20, .98); box-shadow: 0 18px 40px rgba(0, 0, 0, .55);
+}
+.mon-viewin-menu[hidden] { display: none; }
+.mon-viewin-menu button { text-align: left; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: #f4f4f5; font: 500 14px "Space Grotesk", system-ui, sans-serif; cursor: pointer; }
+.mon-viewin-menu button:hover, .mon-viewin-menu button:focus-visible { background: var(--enc-sel, rgba(201, 189, 253, .16)); outline: none; }
+.tr-sheet .mon-details { padding: calc(18px * var(--s)) calc(18px * var(--s)) calc(14px * var(--s)); }
+.mon-edit-foot { display: flex; flex-wrap: wrap; gap: 8px; padding-top: calc(12px * var(--s)); margin-top: calc(4px * var(--s)); border-top: 1px solid var(--tr-line); }
+.tr-sheet .mon-remove { margin-left: auto; color: #fca5a5 !important; }
+@media (max-width: 760px) {
+  .mon-row { grid-template-columns: auto auto minmax(0, 1fr) auto; row-gap: 6px; }
+  .mon-row-hp { grid-column: 3 / -1; }
+  .mon-row-status:empty { display: none; }
+  .mon-row-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  .mon-row-name .name { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .tr-sheet .mon-card.lifted { opacity: .6; } }
+.tr-sheet .mon-card:not(.drop-before)::before, .tr-sheet .mon-card:not(.drop-after)::after { display: none; }
+.team-sheet .card-grid { align-items: stretch; }
+.team-sheet .card-grid > .mon-card { width: 100%; box-sizing: border-box; margin: 0; }
+/* the open View in… menu sits above the rows below it (each card is its own stacking layer) */
+.tr-sheet .mon-card:has(.mon-viewin-menu:not([hidden])) { z-index: 5; }
+/* a compact plate and first heading on My Team, so a party of six fits on one screen */
+.team-sheet .tr-plate { padding-top: calc(18px * var(--s)); padding-bottom: calc(18px * var(--s)); gap: calc(18px * var(--s)); }
+.team-sheet .tr-title { font-size: calc(42px * var(--s) / .82); }
+.team-sheet .tr-figure-val { font-size: calc(28px * var(--s)); }
+.team-sheet .tr-sec { margin-top: calc(26px * var(--s)); }
+.team-sheet .tr-h { margin-bottom: calc(14px * var(--s)); font-size: calc(26px * var(--s)); }
+@media (max-width: 760px) {
+  .mon-row-name .name { font-size: 20px; overflow-wrap: normal; word-break: normal; }
+  .mon-row-sprite { width: 44px; height: 44px; }
+  .tr-sheet .mon-row-actions .btn, .tr-sheet .tr-tools-row .btn { flex: 0 0 auto; width: auto; min-height: 36px; padding: 6px 14px; }
+  .tr-sheet .tr-tools-row { margin-top: 0; }
+}

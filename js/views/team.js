@@ -17,6 +17,29 @@ import { sheetPlate, sheetSection } from "../ui/sheet.js";
 // your save file, so it only exists on this device/browser until you
 // build the same team again elsewhere.
 
+const MON_MIME = "application/x-pkdnd-team-mon";   // a Pokémon dragged within this page (also works by touch: js/mobile/touchDrag.js)
+
+// "View in…": one button that opens a small menu of the places this Pokémon can be looked up
+function viewInMenu(items) {
+  const btn = el("button", { type: "button", class: "btn secondary mon-viewin", "aria-haspopup": "menu", "aria-expanded": "false" }, "View in…");
+  const menu = el("div", { class: "mon-viewin-menu", role: "menu", hidden: "" }, items.map(([label, go]) => {
+    const b = el("button", { type: "button", role: "menuitem" }, label);
+    b.addEventListener("click", () => { close(); go(); });
+    return b;
+  }));
+  const wrap = el("div", { class: "mon-viewin-wrap" }, [btn, menu]);
+  const onDoc = (e) => { if (!wrap.contains(e.target)) close(); };
+  const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); btn.focus(); } };
+  function close() { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", onDoc, true); document.removeEventListener("keydown", onKey, true); }
+  btn.addEventListener("click", () => {
+    if (!menu.hidden) { close(); return; }
+    menu.hidden = false; btn.setAttribute("aria-expanded", "true");
+    document.addEventListener("pointerdown", onDoc, true); document.addEventListener("keydown", onKey, true);
+    menu.querySelector("button")?.focus();
+  });
+  return wrap;
+}
+
 export function renderTeam(container, state) {
   container.innerHTML = "";
   // a reference-book page like the Trainer Sheet (js/ui/sheet.js, css/trainer.css): a plate, then numbered sections
@@ -32,8 +55,8 @@ export function renderTeam(container, state) {
   function persistStatsOpen() { setViewState("team:statsOpen", [...statsOpenIds]); }
   // On phones each card is long, so its details (species, HP, moves...) start
   // hidden behind a per-Pokémon Show/Hide button; desktop always shows them.
-  const detailsOpenIds = new Set(getViewState("team:detailsOpen", []));
-  function persistDetailsOpen() { setViewState("team:detailsOpen", [...detailsOpenIds]); }
+  // Which cards have their edit box open (kept across re-renders and visits, like the stats above)
+  const editOpenIds = new Set(getViewState("team:editOpen", []));
 
   const partySection = el("div", { class: "card-grid" });
   const pcSection = el("div", { class: "card-grid" });
@@ -206,33 +229,62 @@ export function renderTeam(container, state) {
       return combo;
     });
 
-    // Fixed two-row header: identity on top, the action buttons together on
-    // the row below -- always, so every card lines up the same way instead of
-    // the buttons wrapping next to the name or under it depending on how long
-    // the name and type pills happen to be.
-    const identity = el("div", { class: "detail-header" }, [
-      species ? spriteImg(species.dex, { back: false, alt: mon.name, className: "dex-sprite" }) : null,
-      el("span", { class: "name" }, mon.nickname || mon.name || "New Pokémon"),
-      species ? el("span", {}, [typePill(species.type1), species.type2 ? typePill(species.type2) : null].filter(Boolean)) : null,
-    ].filter(Boolean));
-    const actions = el("div", { class: "mon-actions" }, [
-      species ? el("button", { class: "btn secondary", onclick: () => goToPokemon(mon.name) }, "Pokédex") : null,
-      species ? el("button", { class: "btn secondary", onclick: () => goToStatCalc(mon.name, mon.level) }, "Stat calculator") : null,
-      el("button", {
-        class: "btn secondary",
-        onclick: () => { addLogEntry(`Removed ${mon.nickname || mon.name || "a Pokémon"}.`); list.splice(index, 1); persist(); },
-      }, "Remove"),
-      isParty
-        ? el("button", { class: "btn secondary", onclick: () => { addLogEntry(`${mon.nickname || mon.name} moved to the PC.`); save.party.splice(index, 1); save.pc.push(mon); persist(); } }, "→ PC")
-        : (save.party.length < 6
-          ? el("button", { class: "btn secondary", onclick: () => { addLogEntry(`${mon.nickname || mon.name} joined the party.`); save.pc.splice(index, 1); save.party.push(mon); persist(); } }, "→ Party")
-          : null),
-    ].filter(Boolean));
-    const header = el("div", { class: "mon-header" }, [identity, actions]);
+    // ---- the row: everything you glance at, on one line, so a whole party fits on screen. Edit opens the fields below;
+    // the handle drags it into a new place (or onto the other list), or moves it with the arrow keys.
+    const name = mon.nickname || mon.name || "New Pokémon";
+    const hp = maxHp !== null ? Math.max(0, Math.min(maxHp, Number(mon.currentHp) || 0)) : null;
+    const hpPct = hp !== null && maxHp ? Math.round((hp / maxHp) * 100) : 0;
+    const handle = el("button", { type: "button", class: "mon-handle", "aria-label": `Move ${name} (drag, or use the arrow keys)`, title: "Drag to reorder" });
+    handle.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`;
+    handle.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const to = index + d;
+      if (to < 0 || to >= list.length) return;
+      list.splice(to, 0, list.splice(index, 1)[0]);
+      refocus = mon.id;
+      persist();
+    });
 
-    // All-in-one stat check — same formula/assumptions as the Stat
-    // Calculator (IV 15, EV 0, neutral nature), right on the card instead
-    // of needing to flip to a separate page.
+    const editing = editOpenIds.has(mon.id);
+    const editBtn = el("button", { type: "button", class: `btn secondary mon-edit${editing ? " on" : ""}`, "aria-expanded": String(editing) }, editing ? "Done" : "Edit");
+    editBtn.addEventListener("click", () => {
+      if (editing) editOpenIds.delete(mon.id); else editOpenIds.add(mon.id);
+      setViewState("team:editOpen", [...editOpenIds]);
+      render();
+    });
+
+    const viewIn = species ? viewInMenu([
+      ["Pokédex", () => goToPokemon(mon.name)],
+      ["Stat calculator", () => goToStatCalc(mon.name, mon.level)],
+    ]) : null;
+
+    const row = el("div", { class: "mon-row", draggable: "true" }, [
+      handle,
+      species ? spriteImg(species.dex, { back: false, alt: "", className: "mon-row-sprite" }) : el("span", { class: "mon-row-sprite empty", "aria-hidden": "true" }),
+      el("div", { class: "mon-row-name" }, [
+        el("span", { class: "name" }, name),
+        species ? el("span", { class: "mon-row-types" }, [typePill(species.type1), species.type2 ? typePill(species.type2) : null].filter(Boolean)) : null,
+      ].filter(Boolean)),
+      el("span", { class: "mon-row-level" }, [el("small", {}, "Lv"), String(level)]),
+      el("div", { class: "mon-row-hp", title: hp !== null ? `${hp} / ${maxHp} HP` : "" }, hp !== null ? [
+        el("div", { class: "mon-hpbar", role: "meter", "aria-valuemin": "0", "aria-valuemax": String(maxHp), "aria-valuenow": String(hp), "aria-label": `${name} HP` }, [
+          el("span", { class: `mon-hpfill ${hpPct > 50 ? "ok" : hpPct > 20 ? "low" : "crit"}`, style: `width:${hpPct}%` }),
+        ]),
+        el("span", { class: "mon-hptext" }, `${hp}/${maxHp}`),
+      ] : []),
+      mon.status && mon.status !== "None" ? el("span", { class: "mon-row-status" }, mon.status) : el("span"),
+      el("div", { class: "mon-row-actions" }, [viewIn, editBtn].filter(Boolean)),
+    ]);
+    row.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData(MON_MIME, JSON.stringify({ from: isParty ? "party" : "pc", index }));
+      e.dataTransfer.effectAllowed = "move";
+      requestAnimationFrame(() => card.classList.add("lifted"));
+    });
+    row.addEventListener("dragend", () => { card.classList.remove("lifted"); clearDropMarks(); });
+
+    // All-in-one stat check: same formula/assumptions as the Stat Calculator (IV 15, EV 0, neutral nature)
     const statsOpen = statsOpenIds.has(mon.id);
     const statsToggle = el("button", { class: "btn secondary" }, statsOpen ? "Hide stats" : "Show stats");
     statsToggle.addEventListener("click", () => {
@@ -246,34 +298,74 @@ export function renderTeam(container, state) {
           el("p", { class: "formula-note" }, `At Level ${level}, IV 15 / EV 0 / neutral nature — same assumption as the Stat Calculator. Base Stat Total ${species.total}.`),
         ])
       : null;
+    const moveBtn = isParty
+      ? el("button", { class: "btn secondary", onclick: () => { addLogEntry(`${mon.nickname || mon.name} moved to the PC.`); save.party.splice(index, 1); save.pc.push(mon); persist(); } }, "Send to PC")
+      : (save.party.length < 6
+        ? el("button", { class: "btn secondary", onclick: () => { addLogEntry(`${mon.nickname || mon.name} joined the party.`); save.pc.splice(index, 1); save.party.push(mon); persist(); } }, "Add to party")
+        : null);
+    const removeBtn = el("button", { class: "btn secondary mon-remove", onclick: () => { addLogEntry(`Removed ${mon.nickname || mon.name || "a Pokémon"}.`); list.splice(index, 1); editOpenIds.delete(mon.id); persist(); } }, "Remove");
 
-    const detailsOpen = detailsOpenIds.has(mon.id);
-    const detailsToggle = el("button", { class: "btn secondary mon-details-toggle", "aria-expanded": String(detailsOpen) }, detailsOpen ? "Hide details" : "Show details");
-    detailsToggle.addEventListener("click", () => {
-      if (detailsOpen) detailsOpenIds.delete(mon.id); else detailsOpenIds.add(mon.id);
-      persistDetailsOpen();
-      render();
-    });
-
-    return el("div", { class: "card mon-card" + (detailsOpen ? " details-open" : "") }, [
-      header,
-      detailsToggle,
-      el("div", { class: "mon-details" }, [
-      el("div", { class: "grid-3" }, [field("Species", speciesCombo), field("Nickname", nicknameInput), field("Level", levelInput)]),
-      mon.queuedLevel != null ? el("p", { class: "formula-note" }, `⏳ Queued: will reach Level ${mon.queuedLevel} once the current battle ends.`) : null,
-      el("div", { class: "grid-3" }, [
-        el("label", { class: "field" }, [hpLabel, hpInput]),
-        field("Ability", abilitySelect),
-        field("Status", statusSelect),
-      ]),
-      field("Held Item", itemCombo),
-      el("div", { class: "grid-2" }, [field("Move 1", moveCombos[0]), field("Move 2", moveCombos[1])]),
-      el("div", { class: "grid-2" }, [field("Move 3", moveCombos[2]), field("Move 4", moveCombos[3])]),
-      species ? statsToggle : null,
-      statsBlock,
-      ].filter(Boolean)),
+    const card = el("div", { class: `card mon-card${editing ? " editing" : ""}`, "data-mon-id": mon.id }, [
+      row,
+      editing ? el("div", { class: "mon-details" }, [
+        el("div", { class: "grid-3" }, [field("Species", speciesCombo), field("Nickname", nicknameInput), field("Level", levelInput)]),
+        mon.queuedLevel != null ? el("p", { class: "formula-note" }, `Queued: will reach Level ${mon.queuedLevel} once the current battle ends.`) : null,
+        el("div", { class: "grid-3" }, [
+          el("label", { class: "field" }, [hpLabel, hpInput]),
+          field("Ability", abilitySelect),
+          field("Status", statusSelect),
+        ]),
+        field("Held Item", itemCombo),
+        el("div", { class: "grid-2" }, [field("Move 1", moveCombos[0]), field("Move 2", moveCombos[1])]),
+        el("div", { class: "grid-2" }, [field("Move 3", moveCombos[2]), field("Move 4", moveCombos[3])]),
+        statsBlock,
+        el("div", { class: "mon-edit-foot" }, [species ? statsToggle : null, moveBtn, removeBtn].filter(Boolean)),
+      ].filter(Boolean)) : null,
     ].filter(Boolean));
+    dropTarget(card, isParty ? "party" : "pc", () => index);
+    return card;
   }
+
+  // ---- drag to reorder: drop on a card to go before or after it (by which half you're over), or on a list to go last
+  let refocus = null;
+  const clearDropMarks = () => sheet.querySelectorAll(".drop-before, .drop-after, .drop-end").forEach((n) => n.classList.remove("drop-before", "drop-after", "drop-end"));
+  function moveMon(from, fromIndex, to, toIndex) {
+    const src = from === "party" ? save.party : save.pc, dst = to === "party" ? save.party : save.pc;
+    if (from !== to && to === "party" && save.party.length >= 6) return;   // the party holds six
+    const [mon] = src.splice(fromIndex, 1);
+    if (!mon) return;
+    if (from === to && fromIndex < toIndex) toIndex--;   // its own old place has closed up
+    dst.splice(Math.max(0, Math.min(dst.length, toIndex)), 0, mon);
+    if (from !== to) addLogEntry(`${mon.nickname || mon.name} ${to === "party" ? "joined the party" : "moved to the PC"}.`);
+    persist();
+  }
+  function readDrag(e) { try { return JSON.parse(e.dataTransfer.getData(MON_MIME)); } catch { return null; } }
+  function dropTarget(node, listName, indexOf) {
+    const isCard = !!indexOf;
+    node.addEventListener("dragover", (e) => {
+      if (!e.dataTransfer.types.includes(MON_MIME)) return;
+      e.preventDefault();
+      if (isCard) e.stopPropagation();
+      e.dataTransfer.dropEffect = "move";
+      clearDropMarks();
+      if (!isCard) { node.classList.add("drop-end"); return; }
+      const r = node.getBoundingClientRect();
+      node.classList.add(e.clientY < r.top + r.height / 2 ? "drop-before" : "drop-after");
+    });
+    node.addEventListener("dragleave", (e) => { if (!node.contains(e.relatedTarget)) node.classList.remove("drop-before", "drop-after", "drop-end"); });
+    node.addEventListener("drop", (e) => {
+      const d = readDrag(e);
+      if (!d) return;
+      e.preventDefault();
+      if (isCard) e.stopPropagation();
+      const after = node.classList.contains("drop-after");
+      clearDropMarks();
+      const target = listName === "party" ? save.party : save.pc;
+      moveMon(d.from, d.index, listName, isCard ? indexOf() + (after ? 1 : 0) : target.length);
+    });
+  }
+  dropTarget(partySection, "party");
+  dropTarget(pcSection, "pc");
 
   function render() {
     partyFig.textContent = `${save.party.length}/6`;
@@ -288,6 +380,7 @@ export function renderTeam(container, state) {
     pcSection.innerHTML = "";
     if (!save.pc.length) pcSection.appendChild(el("p", { class: "view-sub" }, "PC box is empty."));
     save.pc.forEach((mon, i) => pcSection.appendChild(monCard(mon, save.pc, i, false)));
+    if (refocus) { sheet.querySelector(`[data-mon-id="${CSS.escape(refocus)}"] .mon-handle`)?.focus(); refocus = null; }
   }
 
   render();
