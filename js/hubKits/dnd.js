@@ -48,7 +48,7 @@ export const PAGE_ICONS = {
   dndCombat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg>',
   dndDmScreen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6 2v13l-6-2zM9 7l6-2v13l-6 2zM15 5l6 2v13l-6-2z"/></svg>',
 };
-export const TITLE = "Dungeons & Dragons";
+export const TITLE = "Cosmos Dungeons";
 export const WELCOME = "Everyone in the campaign is here. Leave notes, draw, and watch for the DM's encounters: when one is started, the fight begins.";
 
 // ---- the sky: a sea of lava, blurred, churning slowly, with embers drifting up -----------------------------------------

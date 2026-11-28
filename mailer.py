@@ -82,9 +82,9 @@ def send(to, subject, text):
 def send_code(to, code, purpose="login"):
     if purpose == "verify":
         subject = f"{code} is your email confirmation code"
-        lead = "Use this code to confirm your email address for the Pokémon D&D Companion:"
+        lead = "Use this code to confirm your email address for Cosmos D&D:"
     else:
         subject = f"{code} is your sign-in code"
-        lead = "Someone (hopefully you) is signing in to your Pokémon D&D Companion account on a new device. Your code:"
+        lead = "Someone (hopefully you) is signing in to your Cosmos D&D account on a new device. Your code:"
     text = f"{lead}\n\n    {code}\n\nIt works for 10 minutes. If this wasn't you, ignore this email and change your password."
     return send(to, subject, text)

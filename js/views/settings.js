@@ -115,14 +115,14 @@ export function renderSettings(container) {
       const fx = pillGroup([["full", "Full effects"], ["calm", "Calm (no motion)"]], getLavaFx(), (mode) => setLavaFx(mode));
       return el("div", { class: "card" }, [
         el("h4", {}, "Appearance"),
-        el("p", { class: "view-sub" }, "D&D campaigns use the Lava theme on every page: glass over a blurred, slowly churning lava sea. Pokémon D&D campaigns use the Cosmic theme."),
+        el("p", { class: "view-sub" }, "Cosmos Dungeons campaigns use the Lava theme on every page: glass over a blurred, slowly churning lava sea. Cosmos Pokémon campaigns use the Cosmic theme."),
         el("h4", {}, "Lava effects"), fx,
       ]);
     }
     if (getForcedTheme() === "cosmic") {
       return el("div", { class: "card" }, [
         el("h4", {}, "Appearance"),
-        el("p", { class: "view-sub" }, "Pokémon D&D campaigns use the Cosmic theme on every page: deep space, glass and white pills. D&D campaigns use the Lava theme."),
+        el("p", { class: "view-sub" }, "Cosmos Pokémon campaigns use the Cosmic theme on every page: deep space, glass and white pills. Cosmos Dungeons campaigns use the Lava theme."),
       ]);
     }
     const group = pillGroup(

@@ -13,7 +13,7 @@ export function renderLoginGate(container, onSignedIn) {
   document.documentElement.setAttribute("data-theme", "cosmic");
   const page = el("div", { class: "login-page" }, [
     rayquazaConstellation("login-constellation"),
-    el("p", { class: "login-eyebrow" }, "Pokémon D&D Companion"),
+    el("p", { class: "login-eyebrow" }, "Cosmos D&D"),
     el("h1", { class: "login-title" }, "Sign in"),
     el("p", { class: "login-sub" }, "Your trainers, teams and campaigns, on every device you sign in on."),
     renderAccountCard({ onAuthenticated: onSignedIn }),

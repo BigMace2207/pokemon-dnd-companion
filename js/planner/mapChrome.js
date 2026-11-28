@@ -62,7 +62,7 @@ export function mountMapChrome(panel, api) {
   mapBtn.addEventListener("click", () => toggleDrawer("maps"));
   const top = el("div", { class: "me-top" }, [
     home,
-    el("div", { class: "hub-title" }, [el("span", { class: "hub-eyebrow" }, api.pokemon ? "Pokémon D&D" : "Dungeons & Dragons"), el("strong", {}, dm ? "Map editor" : "Maps")]),
+    el("div", { class: "hub-title" }, [el("span", { class: "hub-eyebrow" }, api.pokemon ? "Cosmos Pokémon" : "Cosmos Dungeons"), el("strong", {}, dm ? "Map editor" : "Maps")]),
     mapBtn,
   ]);
 

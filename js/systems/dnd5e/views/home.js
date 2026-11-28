@@ -16,7 +16,7 @@ import { hpBar } from "../components/hpBar.js";
 const go = (view) => { location.hash = view; };
 
 export function renderHome(container) {
-  container.replaceChildren(...pageTitle("Dungeons & Dragons", "Your character, your party and the table — all in one place."));
+  container.replaceChildren(...pageTitle("Cosmos Dungeons", "Your character, your party and the table — all in one place."));
   const holder = el("div");
   container.append(holder);
   asyncView(holder, async () => {

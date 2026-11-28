@@ -17,10 +17,10 @@ export function showIntro() {
   if (alreadySeen()) return Promise.resolve();
   return new Promise((resolve) => {
     const play = el("button", { class: "intro-play", type: "button" }, "PLAY");
-    const page = el("div", { class: "intro", role: "dialog", "aria-modal": "true", "aria-label": "D&D Companion" }, [
+    const page = el("div", { class: "intro", role: "dialog", "aria-modal": "true", "aria-label": "Cosmos D&D" }, [
       el("div", { class: "start-bg intro-bg", "aria-hidden": "true" }, [el("i", { class: "start-stars" }), el("i", { class: "start-nebula" })]),
       el("main", { class: "intro-main" }, [
-        el("h1", { class: "intro-title" }, "D&D Companion"),
+        el("h1", { class: "intro-title" }, "Cosmos D&D"),
         play,
       ]),
       el("p", { class: "intro-credit" }, [

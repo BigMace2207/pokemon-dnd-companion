@@ -1,7 +1,7 @@
 {
-  "name": "D&D Companion",
-  "short_name": "D&D",
-  "description": "A tabletop companion for your D&D campaigns: characters, rules, dice, party tools and a campaign planner.",
+  "name": "Cosmos D&D",
+  "short_name": "Cosmos",
+  "description": "Cosmos D&D: a tabletop companion for Cosmos Dungeons and Cosmos Pokémon campaigns: characters, rules, dice, party tools and a campaign planner.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

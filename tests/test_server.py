@@ -112,7 +112,7 @@ class AppDownloads(ServerCase):
         with urllib.request.urlopen(self.base + f"/download/files/{name}") as r:
             self.assertEqual(r.status, 200)
             self.assertEqual(r.headers["Content-Type"], "application/octet-stream")
-            self.assertEqual(r.headers["Content-Disposition"], 'attachment; filename="D&D Companion Installer.exe"')
+            self.assertEqual(r.headers["Content-Disposition"], 'attachment; filename="Cosmos D&D Installer.exe"')
             self.assertEqual(r.read(), b"x" * 5000)
         req = urllib.request.Request(self.base + f"/download/files/{name}", method="HEAD")
         with urllib.request.urlopen(req) as r:

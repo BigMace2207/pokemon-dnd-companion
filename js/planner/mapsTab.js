@@ -917,7 +917,7 @@ function mountHubLayout(panel, { dm, viewerHost, rightHost, pinsHost, mapsCard, 
   home.addEventListener("click", () => (onBack ? onBack() : (location.hash = "hub")));
   const top = el("div", { class: "me-top" }, [
     home,
-    el("div", { class: "hub-title" }, [el("span", { class: "hub-eyebrow" }, "Pokémon D&D"), el("strong", {}, dm ? "Map editor" : "Maps")]),
+    el("div", { class: "hub-title" }, [el("span", { class: "hub-eyebrow" }, "Cosmos Pokémon"), el("strong", {}, dm ? "Map editor" : "Maps")]),
     el("div", { class: "hub-quick", role: "toolbar", "aria-label": "Map editor sections" }, buttons.map(([, b]) => b)),
   ]);
   panel.classList.add("me-hub");

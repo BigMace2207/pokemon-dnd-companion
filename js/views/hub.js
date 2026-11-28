@@ -245,7 +245,7 @@ export function renderHub(container, state) {
     return b;
   }));
   const topbar = el("div", { class: "hub-top" }, [
-    el("div", { class: "hub-top-left" }, [el("div", { class: "hub-title" }, [el("span", { class: "hub-eyebrow" }, DND ? dndKit.TITLE : "Pokémon D&D"), el("strong", {}, "Hub")]), quick]),
+    el("div", { class: "hub-top-left" }, [el("div", { class: "hub-title" }, [el("span", { class: "hub-eyebrow" }, DND ? dndKit.TITLE : "Cosmos Pokémon"), el("strong", {}, "Hub")]), quick]),
     el("div", { class: "hub-top-right" }, [appBtns, people, ...(getForcedTheme() ? [] : [themeBtn]), settingsBtn, accountBtn]),   // a campaign's own theme has no toggle
   ]);
   const toolbar = el("div", { class: "hub-toolbar", role: "toolbar", "aria-label": "Board tools" });

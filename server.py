@@ -1535,8 +1535,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "application/octet-stream")
         self.send_header("Content-Length", str(size))
-        # saved under a plain versioned name; people get it as "D&D Companion Installer.exe"
-        self.send_header("Content-Disposition", f'attachment; filename="D&D Companion Installer.{DOWNLOAD_NAME.match(name)["ext"]}"')
+        # saved under a plain versioned name; people get it as "Cosmos D&D Installer.exe"
+        self.send_header("Content-Disposition", f'attachment; filename="Cosmos D&D Installer.{DOWNLOAD_NAME.match(name)["ext"]}"')
         self.end_headers()
         if not head:
             try:

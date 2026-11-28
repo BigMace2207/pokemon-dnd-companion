@@ -14,8 +14,8 @@ import { logout } from "../account.js";
 
 // the two sides: which game, what to call it, and the picture at the top
 const SIDES = [
-  { id: "dnd5e", cls: "dnd", title: "Dungeons & Dragons", blurb: "Characters, spells, monsters, dice and combat. A hub of lava and iron.", create: "Start a D&D campaign" },
-  { id: "pokemon-dnd", cls: "pokemon", title: "Pokémon D&D", blurb: "Trainers, Pokémon, dice-based battles and catching, under a sky full of stars.", create: "Start a Pokémon campaign" },
+  { id: "dnd5e", cls: "dnd", title: "Cosmos Dungeons", blurb: "Characters, spells, monsters, dice and combat. A hub of lava and iron.", create: "Start a D&D campaign" },
+  { id: "pokemon-dnd", cls: "pokemon", title: "Cosmos Pokémon", blurb: "Trainers, Pokémon, dice-based battles and catching, under a sky full of stars.", create: "Start a Pokémon campaign" },
 ];
 
 // a d20 in lava colours: the Dungeons & Dragons side's logo

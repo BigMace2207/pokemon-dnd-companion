@@ -177,7 +177,7 @@ export function renderAdmin(container) {
         el("div", { class: "adm-tr adm-th", role: "row" }, ["Name", "Game", "Owner", "Members", "Online", "Maps", ""].map((h) => el("span", { role: "columnheader" }, h))),
         ...data.campaigns.map((c) => el("div", { class: "adm-tr", role: "row" }, [
           el("span", { role: "cell", class: "adm-email" }, c.name || "Untitled"),
-          el("span", { role: "cell" }, c.system === "dnd5e" ? "D&D 5e" : "Pokémon D&D"),
+          el("span", { role: "cell" }, c.system === "dnd5e" ? "Cosmos Dungeons" : "Cosmos Pokémon"),
           el("span", { role: "cell", class: "adm-email" }, c.owner),
           el("span", { role: "cell" }, String(c.members)),
           el("span", { role: "cell" }, c.online ? el("span", { class: "adm-live" }, String(c.online)) : "0"),
@@ -194,7 +194,7 @@ export function renderAdmin(container) {
         el("div", { class: "adm-tr adm-th", role: "row" }, ["Name", "Game", "Owner", "Members", "Deleted", "", ""].map((h) => el("span", { role: "columnheader" }, h))),
         ...(data.archived || []).map((c) => el("div", { class: "adm-tr", role: "row" }, [
           el("span", { role: "cell", class: "adm-email" }, c.name || "Untitled"),
-          el("span", { role: "cell" }, c.system === "dnd5e" ? "D&D 5e" : "Pokémon D&D"),
+          el("span", { role: "cell" }, c.system === "dnd5e" ? "Cosmos Dungeons" : "Cosmos Pokémon"),
           el("span", { role: "cell", class: "adm-email" }, c.owner),
           el("span", { role: "cell" }, String(c.members)),
           el("span", { role: "cell", title: c.archivedBy ? `by ${c.archivedBy}` : "" }, ago(c.archivedAt)),

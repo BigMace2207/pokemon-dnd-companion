@@ -44,7 +44,7 @@ def main():
         print(f"(this PC's own local server is also running at http://localhost:{server.PORT} if you ever need it)")
     elif ip:
         print(f"Other players on your Wi-Fi can join at: http://{ip}:{server.PORT}")
-    title = "Pokémon D&D Companion" + (f"  —  {app_url}" if REMOTE_SERVER_URL else (f"  —  others on your Wi-Fi: http://{ip}:{server.PORT}" if ip else ""))
+    title = "Cosmos D&D" + (f"  —  {app_url}" if REMOTE_SERVER_URL else (f"  —  others on your Wi-Fi: http://{ip}:{server.PORT}" if ip else ""))
     shell.run(app_url, title, server.DATA_DIR)
 
 

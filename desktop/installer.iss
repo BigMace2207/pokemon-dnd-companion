@@ -5,7 +5,7 @@
 ; Per-user by default (no administrator prompt, installs under %LOCALAPPDATA%\Programs), and the person can choose "all users".
 ; Files written by Setup carry no "downloaded from the internet" mark, which the zip download did and which stopped the app starting.
 
-#define AppName "D&D Companion"
+#define AppName "Cosmos D&D"
 #define AppExe "DnD Companion.exe"
 
 [Setup]

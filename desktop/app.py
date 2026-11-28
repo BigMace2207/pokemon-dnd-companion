@@ -14,7 +14,7 @@ from pathlib import Path
 import shell
 
 SITE_URL = os.environ.get("PKDND_URL") or "https://fluxdev.org"
-TITLE = "Pokémon D&D Companion"
+TITLE = "Cosmos D&D"
 
 
 def data_dir():
