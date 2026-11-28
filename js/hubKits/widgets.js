@@ -22,6 +22,7 @@ import { diceRollSound } from "../hubSound.js";
 import { activeCharacter } from "../systems/dnd5e/store.js";
 import { getPlan } from "../planner/store.js";
 import { kindOf } from "../planner/kinds.js";
+import { buildRecap } from "../sessionRecap.js";
 
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICONS = {
@@ -42,6 +43,7 @@ const ICONS = {
   partyhp: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",
   money: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v10M9.5 9.5c0-1 1-1.7 2.5-1.7s2.5.7 2.5 1.7-1 1.5-2.5 1.8-2.5.8-2.5 1.8 1 1.7 2.5 1.7 2.5-.7 2.5-1.7",
   battle: "M13 2L4 14h7l-1 8 9-12h-7z",
+  recap: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",
 };
 export const widgetIcon = (id) => svg(ICONS[id] || ICONS.order);
 
@@ -414,6 +416,34 @@ export const WIDGETS = [
       if (!m.rows.length) return empty("Nothing in the battle log yet.");
       const lv = LV[size];
       return m.rows.slice(0, lv === 0 ? 1 : lv === 1 ? 3 : 6).map((r) => el("div", { class: `hub-wcard${lv === 1 ? " tight" : ""}` }, [el("div", { class: "hub-wline" }, [el("strong", {}, r.who || "Someone"), el("small", {}, ago(r.ts))]), el("p", { class: `hub-wtext${lv < 2 ? " clamp" : ""}` }, r.text)]));
+    },
+  },
+  {
+    id: "recap", size: "1x2", title: "Session recap", every: 15000, blurb: "What happened this session, from the battle log: the big moments and who was there. Copy it for anyone who missed it.",
+    async load() {
+      const r = buildRecap((await data.battles()) || []);
+      if (!r) return { none: true };
+      return { recent: r.recent, start: Math.floor(r.start / 60) * 60, count: r.count, players: r.players, shown: r.shown.map((h) => ({ who: h.who, text: h.text })), big: r.highlights.length, text: r.text };
+    },
+    view(m, ctx, _g, st, size) {
+      if (m.none) return empty("Nothing in the battle log yet. The recap fills in as the table plays.");
+      const lv = LV[size];
+      const copy = pill(st.copied ? "Copied" : "Copy recap", async () => {
+        try { await navigator.clipboard.writeText(m.text); st.copied = true; ctx.say("Recap copied: paste it wherever your group chats."); }
+        catch { ctx.say("Couldn't copy here: select the recap and copy it by hand."); }
+      });
+      const head = el("div", { class: "hub-recap-head" }, [
+        el("strong", {}, m.recent ? "This session" : "Last session"),
+        el("small", {}, `${ago(m.start)} · ${m.count} entr${m.count === 1 ? "y" : "ies"}${m.big ? ` · ${m.big} big moment${m.big === 1 ? "" : "s"}` : ""}`),
+      ]);
+      if (lv === 0) return [head, el("div", { class: "hub-wacts" }, [copy])];
+      const rows = m.shown.slice(-(lv === 1 ? 3 : 8)).map((h) => el("li", {}, [h.who ? el("strong", {}, `${h.who}: `) : null, h.text].filter(Boolean)));
+      return [
+        head,
+        el("ul", { class: `hub-recap-list${lv === 1 ? " tight" : ""}` }, rows),
+        lv === 2 && m.players.length ? el("div", { class: "hub-wchips" }, [el("small", { class: "hub-wround" }, "At the table"), ...m.players.map((n) => el("span", { class: "dnd-cond" }, n))]) : null,
+        el("div", { class: "hub-wacts" }, [copy]),
+      ].filter(Boolean);
     },
   },
   {
