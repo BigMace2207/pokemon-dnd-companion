@@ -1487,8 +1487,6 @@ html[data-glass] .hub .hub-round.hub-account.has-face, .hub .hub-round.hub-accou
   color: #1a1206; background: #ffd27a; box-shadow: 0 10px 40px rgba(0, 0, 0, .45); }
 .hub-viewas[hidden] { display: none; }
 .hub-viewas-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #c2410c; }
-@media (prefers-reduced-motion: no-preference) { .hub-viewas-dot { animation: viewas-pulse 1.6s ease-in-out infinite; } }
-@keyframes viewas-pulse { 50% { opacity: .35; } }
 .hub-viewas-exit { flex: none; font: inherit; font-weight: 700; color: #fff; background: #1a1206; border: 0; border-radius: 999px; padding: calc(7px * var(--s)) calc(14px * var(--s)); cursor: pointer; }
 .hub-viewas-exit:hover { background: #3a2a10; }
 .hub.viewing-as .hub-stage { outline: 3px solid rgba(255, 210, 122, .55); outline-offset: -3px; }
