@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseMoveLine } from "../../js/moveFx.js";
-import { showdownCryName } from "../../js/hubSound.js";
+import { parseMoveLine } from "../../js/fx/moveFx.js";
+import { showdownCryName } from "../../js/fx/hubSound.js";
 
 const ash = { id: "a", sourceLabel: "Ash", mon: { name: "Pikachu" } };
 const gary = { id: "b", sourceLabel: "Gary", mon: { name: "Eevee", nickname: "Ev" } };

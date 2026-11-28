@@ -2,8 +2,8 @@
 // (server.py "Admin console"). Every account with its permissions as switches, storage and disk use, whether login
 // emails are set up, every campaign, and a small command line (grant / revoke / perms / signout / who / help).
 
-import { el } from "../components.js";
-import { adminOverview, adminSetPerm, adminCommand, adminCampaign } from "../network.js";
+import { el } from "../ui/components.js";
+import { adminOverview, adminSetPerm, adminCommand, adminCampaign } from "../core/network.js";
 
 const KB = 1024, MB = KB * 1024, GB = MB * 1024;
 const trim = (x) => String(Number(x.toFixed(1)));

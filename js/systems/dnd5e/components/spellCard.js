@@ -3,7 +3,7 @@
 // compendium, the character sheet's spell lists and the DM tools.
 
 import { el, btn, selectEl, chip } from "../ui.js";
-import { renderDesc } from "../../../markdown.js";
+import { renderDesc } from "../../../ui/markdown.js";
 import { damageRoll } from "../rolls.js";
 import { scaleDice } from "../engine/dice.js";
 import { ordinal } from "../engine/rules.js";

@@ -1,7 +1,7 @@
 // Small UI helpers shared by every D&D view.
 
-import { el, field } from "../../components.js";
-import { getViewState, setViewState } from "../../viewState.js";
+import { el, field } from "../../ui/components.js";
+import { getViewState, setViewState } from "../../core/viewState.js";
 
 export { el, field };
 

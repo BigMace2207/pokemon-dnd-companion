@@ -4,7 +4,7 @@
 
 import { el, field, btn, chip, selectEl, numInput, textInput, checkbox, toast, asyncView, section, confirmDialog } from "../ui.js";
 import { loadCtx, loadSet } from "../data.js";
-import { renderDesc } from "../../../markdown.js";
+import { renderDesc } from "../../../ui/markdown.js";
 import { pickMany, pickOne } from "../components/choiceUi.js";
 import { spellPicker } from "../components/spellPicker.js";
 import {

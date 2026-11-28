@@ -11,18 +11,18 @@
 // ctx (built by js/views/hub.js): { me: {id, name}, dm(): bool, dmToken(): string, say(text), open(view), update(item, patch),
 //   mine(): the active character's summary, openPlace(pinId, mapId) }.
 
-import { el } from "../components.js";
+import { el } from "../ui/components.js";
 import { SIZES } from "./paper.js";
-import { getPartyMap, listTrainers, getTrainerTeam, getBattleLog, getFullTurn, sendNoteToDm } from "../network.js";
-import { gridRef, areaAt } from "../mapView.js";
+import { getPartyMap, listTrainers, getTrainerTeam, getBattleLog, getFullTurn, sendNoteToDm } from "../core/network.js";
+import { gridRef, areaAt } from "../hub/mapView.js";
 import { fetchPublicCombat, getCombat, mutateCombat, publishCombat } from "../systems/dnd5e/combatState.js";
 import { orderedCombatants, currentCombatant, nextTurn, prevTurn } from "../systems/dnd5e/engine/encounter.js";
 import { roll, rollD20 } from "../systems/dnd5e/engine/dice.js";
-import { diceRollSound } from "../hubSound.js";
+import { diceRollSound } from "../fx/hubSound.js";
 import { activeCharacter } from "../systems/dnd5e/store.js";
 import { getPlan } from "../planner/store.js";
 import { kindOf } from "../planner/kinds.js";
-import { buildRecap } from "../sessionRecap.js";
+import { buildRecap } from "../hub/sessionRecap.js";
 
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICONS = {

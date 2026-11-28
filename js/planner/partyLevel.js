@@ -7,9 +7,9 @@
 // The pure parts (encounterLevel, partyAverage, spreadLevels) live in pokeGenerators.js and are tested in
 // tests/js/partyLevel.test.mjs.
 
-import { getRoster } from "../network.js";
+import { getRoster } from "../core/network.js";
 import { getDmToken } from "../systems/dnd5e/dmAccess.js";
-import { loadSave } from "../storage.js";
+import { loadSave } from "../core/storage.js";
 import { learnedMoves, spreadLevels, encounterLevel, partyAverage } from "./pokeGenerators.js";
 
 export { spreadLevels, encounterLevel, partyAverage };

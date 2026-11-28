@@ -9,8 +9,8 @@ import { saveCharacter } from "../store.js";
 import { expressionRoll } from "../rolls.js";
 import { attribution, pageTitle } from "./common.js";
 import { fetchPublicCombat } from "../combatState.js";
-import { listTrainers, getTrainerTeam } from "../../../network.js";
-import { loadSave } from "../../../storage.js";
+import { listTrainers, getTrainerTeam } from "../../../core/network.js";
+import { loadSave } from "../../../core/storage.js";
 import { hpBar } from "../components/hpBar.js";
 
 const go = (view) => { location.hash = view; };

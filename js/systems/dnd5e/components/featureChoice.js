@@ -3,7 +3,7 @@
 // stored on the character (char.choices[featureId]) and read back by the rules engine.
 
 import { el, modal, chip } from "../ui.js";
-import { renderDesc } from "../../../markdown.js";
+import { renderDesc } from "../../../ui/markdown.js";
 import { pickMany } from "./choiceUi.js";
 import { SKILLS } from "../engine/rules.js";
 

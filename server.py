@@ -112,7 +112,7 @@ TRAINER_SPRITES_DIR = ROOT / "sprites" / "trainers"
 
 # Item icons (legacy Bulbapedia-style set, already bundled with the repo) —
 # one subfolder per category (ball, medicine, hold-item, tm, ...), each full
-# of plain <slug>.png files. See js/itemIcons.js for how a bag entry's name
+# of plain <slug>.png files. See js/pokemon/itemIcons.js for how a bag entry's name
 # gets matched to one of these. Shared across every campaign -- these are
 # static asset folders on disk, not per-campaign game state.
 ICONS_DIR = ROOT / "sprites" / "icons"
@@ -1467,7 +1467,7 @@ MAX_PLAN = 200_000  # largest planner document (notes + checklists) one player m
 MAX_NAME = 60
 MAX_TEXT = 1000
 MAX_INBOX = 100
-BALL_NAMES = ("Poké Ball", "Great Ball", "Ultra Ball", "Master Ball")   # js/calc.js BALL_TYPES
+BALL_NAMES = ("Poké Ball", "Great Ball", "Ultra Ball", "Master Ball")   # js/pokemon/calc.js BALL_TYPES
 
 # Only the sign-in providers' own hosts may be scripted/framed/contacted, and
 # nothing but this site may frame us. 'unsafe-inline' is for style
@@ -1478,7 +1478,7 @@ CONTENT_SECURITY_POLICY = "; ".join([
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
     "font-src https://fonts.gstatic.com",
     "img-src 'self' data: blob:",   # blob: shows map images fetched with the session (never a URL with a token in it)
-    # Pokémon cries are streamed from the PokeAPI cries collection, or Showdown's MP3s for browsers without Ogg (js/hubSound.js)
+    # Pokémon cries are streamed from the PokeAPI cries collection, or Showdown's MP3s for browsers without Ogg (js/fx/hubSound.js)
     "media-src 'self' https://raw.githubusercontent.com https://play.pokemonshowdown.com",
     "frame-src https://accounts.google.com https://appleid.apple.com https://open.spotify.com",   # the portfolio's song player
     "connect-src 'self' https://accounts.google.com https://appleid.apple.com",
@@ -3315,7 +3315,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         but never add, remove, or otherwise restructure the roster the way a
         DM action can, and never move the turn on: the move is recorded as
         this turn's choice and the DM starts the next turn -- the damage number itself is
-        still computed on the trainer's own client (js/battleMath.js),
+        still computed on the trainer's own client (js/pokemon/battleMath.js),
         same trust model the DM's own forceMove action already uses.
         """
         ft = state.get("fullTurn") or {}

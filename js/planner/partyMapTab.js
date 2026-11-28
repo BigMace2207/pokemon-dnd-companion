@@ -1,12 +1,12 @@
 // The hub map, in the Whiteboard: the map the DM shows on the hub, as you see it there (the places they've made
 // visible, the tokens and the fog of war you're allowed to see; the server decides all of that). Refreshes while open.
-// The hub's minimap and full map (js/hubMap.js) are the main way to use it; this is the same view beside your notes.
+// The hub's minimap and full map (js/hub/hubMap.js) are the main way to use it; this is the same view beside your notes.
 
 import { el, chip } from "../systems/dnd5e/ui.js";
-import { getPartyMap } from "../network.js";
-import { loadSave } from "../storage.js";
+import { getPartyMap } from "../core/network.js";
+import { loadSave } from "../core/storage.js";
 import { getDmToken } from "../systems/dnd5e/dmAccess.js";
-import { mapStage, panZoom } from "../mapView.js";
+import { mapStage, panZoom } from "../hub/mapView.js";
 
 export function renderPartyMapTab(panel) {
   const host = el("div", { class: "pl-party-map" });

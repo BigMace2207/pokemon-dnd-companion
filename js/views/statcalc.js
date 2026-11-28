@@ -1,9 +1,9 @@
-import { el, field, makeCombo } from "../components.js";
-import { calcAllStats } from "../calc.js";
-import { NATURE_OPTIONS } from "../calc.js";
-import { makeSavedMonPicker } from "../savedMonPicker.js";
-import { getViewState, setViewState } from "../viewState.js";
-import { consumePendingStatCalc } from "../navState.js";
+import { el, field, makeCombo } from "../ui/components.js";
+import { calcAllStats } from "../pokemon/calc.js";
+import { NATURE_OPTIONS } from "../pokemon/calc.js";
+import { makeSavedMonPicker } from "../ui/savedMonPicker.js";
+import { getViewState, setViewState } from "../core/viewState.js";
+import { consumePendingStatCalc } from "../core/navState.js";
 
 export function renderStatCalc(container, state) {
   container.innerHTML = "";

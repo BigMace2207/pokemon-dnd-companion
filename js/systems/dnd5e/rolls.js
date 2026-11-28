@@ -3,10 +3,10 @@
 // session feed, shown in a small card, and -- if "share rolls" is on -- posted to
 // the campaign's Battle Log so the table sees it.
 
-import { el } from "../../components.js";
+import { el } from "../../ui/components.js";
 import { rollD20, roll as rollExpr, fmtMod } from "./engine/dice.js";
 import { getSettings, setSettings } from "./store.js";
-import { postBattleLog } from "../../network.js";
+import { postBattleLog } from "../../core/network.js";
 
 const feed = [];
 const subs = new Set();

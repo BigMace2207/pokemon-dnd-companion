@@ -10,7 +10,7 @@
 
 import { el, asyncView, textInput, field } from "../systems/dnd5e/ui.js";
 import { getDmToken, withDm } from "../systems/dnd5e/dmAccess.js";
-import { checkDmToken } from "../network.js";
+import { checkDmToken } from "../core/network.js";
 import { activeSystem } from "../systems/registry.js";
 import { setDmMode, pushShared, getPlan, mutatePlan, batched, displayName } from "../planner/store.js";
 import { renderMapsTab } from "../planner/mapsTab.js";

@@ -8,7 +8,7 @@
 
 import { Zip } from "./zip.js";
 import { sanitizeChildren, bytesToDataUrl, IMAGE_MIME, extOf, resolvePath, textOf } from "./sanitize.js";
-import { renderMarkdown } from "../markdown.js";
+import { renderMarkdown } from "../ui/markdown.js";
 
 export const FORMATS = {
   pdf: "PDF", epub: "EPUB", docx: "Word", txt: "Text", md: "Markdown", html: "Web page", image: "Image", cbz: "Comic",

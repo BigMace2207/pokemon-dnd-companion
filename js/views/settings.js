@@ -1,21 +1,21 @@
-import { el, field } from "../components.js";
-import { getGfx, setGfx } from "../gfx.js";
-import { hubSound, hubSoundOn, setHubSoundOn, getAudioLevels, setAudioLevel, playCry } from "../hubSound.js";
-import { turnAlertsOn, setTurnAlertsOn, notificationsSupported, askForNotifications } from "../turnAlert.js";
-import { getForcedTheme, getTheme, setTheme, getLavaFx, setLavaFx, getHiddenViews, setViewHidden, getSelectedCampaignId, clearSelectedCampaignId } from "../deviceSettings.js";
+import { el, field } from "../ui/components.js";
+import { getGfx, setGfx } from "../ui/gfx.js";
+import { hubSound, hubSoundOn, setHubSoundOn, getAudioLevels, setAudioLevel, playCry } from "../fx/hubSound.js";
+import { turnAlertsOn, setTurnAlertsOn, notificationsSupported, askForNotifications } from "../ui/turnAlert.js";
+import { getForcedTheme, getTheme, setTheme, getLavaFx, setLavaFx, getHiddenViews, setViewHidden, getSelectedCampaignId, clearSelectedCampaignId } from "../core/deviceSettings.js";
 import {
   getCampaign, renameCampaign, setCampaignEdition, regenerateInviteCode, setCampaignDm, getRoster,
   removeCampaignMember, transferCampaignOwnership, deleteCampaign, listTrainers,
-} from "../network.js";
-import { loadSave, writeSave } from "../storage.js";
-import { CURSOR_COLORS, cursorColorOf } from "../cursorColor.js";
-import { getLayoutPref, setLayoutPref } from "../mobileMode.js";
-import { renderAccountCard } from "../accountCard.js";
-import { fetchMe } from "../account.js";
+} from "../core/network.js";
+import { loadSave, writeSave } from "../core/storage.js";
+import { CURSOR_COLORS, cursorColorOf } from "../ui/cursorColor.js";
+import { getLayoutPref, setLayoutPref } from "../ui/mobileMode.js";
+import { renderAccountCard } from "../account/accountCard.js";
+import { fetchMe } from "../account/account.js";
 import { renderAdmin } from "./admin.js";
-import { getViewState, setViewState } from "../viewState.js";
+import { getViewState, setViewState } from "../core/viewState.js";
 import { activeSystem } from "../systems/registry.js";
-import { SIZE_PARTS, SIZE_RANGE, TEXT_RANGE, GLASS_RANGE, GLASS_DEFAULT, clampPct, getDraft as getUi, stageUi, hasDraft, commitUi, discardUi } from "../uiPrefs.js";
+import { SIZE_PARTS, SIZE_RANGE, TEXT_RANGE, GLASS_RANGE, GLASS_DEFAULT, clampPct, getDraft as getUi, stageUi, hasDraft, commitUi, discardUi } from "../ui/uiPrefs.js";
 import { confirmDialog } from "../systems/dnd5e/ui.js";
 
 // Same grouping the sidebar itself uses (the active game system's nav, see
@@ -139,7 +139,7 @@ export function renderSettings(container) {
     ]);
   }
 
-  // Graphics (js/gfx.js): how much of the cosmic sky moves, for slower phones and laptops
+  // Graphics (js/ui/gfx.js): how much of the cosmic sky moves, for slower phones and laptops
   function graphicsCard() {
     const group = pillGroup([["low", "Low"], ["medium", "Medium"], ["high", "High"]], getGfx(), (level) => setGfx(level));
     return el("div", { class: "card" }, [
@@ -148,8 +148,8 @@ export function renderSettings(container) {
     ]);
   }
 
-  // Sound for this device (js/hubSound.js): on or off, and a level each for everything, the sound effects, the
-  // background ambience (js/ambience.js) and the Pokémon cries. Letting go of a slider plays a sample at the new level.
+  // Sound for this device (js/fx/hubSound.js): on or off, and a level each for everything, the sound effects, the
+  // background ambience (js/fx/ambience.js) and the Pokémon cries. Letting go of a slider plays a sample at the new level.
   function soundCard() {
     const lv = getAudioLevels();
     const dnd = activeSystem()?.id === "dnd5e";   // a D&D campaign has no Pokémon cries
@@ -196,7 +196,7 @@ export function renderSettings(container) {
     return el("div", { class: "aud-row" }, [el("label", { class: "aud-text", for: id }, [el("strong", {}, label), el("span", {}, hint)]), el("div", { class: "aud-ctl end" }, [sw])]);
   }
 
-  // Turn alerts (js/turnAlert.js): a chime and toast when a fight's turn passes to you, and optionally a system
+  // Turn alerts (js/ui/turnAlert.js): a chime and toast when a fight's turn passes to you, and optionally a system
   // notification while this tab is in the background.
   function turnAlertRows() {
     const badge = el("span", { class: "aud-badge" });

@@ -3,7 +3,7 @@
 // expertise...) handled in place.
 
 import { el, btn, chip, section, modal, field, textInput, selectEl, toast, confirmDialog } from "../../ui.js";
-import { renderDesc } from "../../../../markdown.js";
+import { renderDesc } from "../../../../ui/markdown.js";
 import { loadSet } from "../../data.js";
 import { pendingChoices } from "../../engine/character.js";
 import { openFeatureChoice, chosenNames, choiceCount } from "../../components/featureChoice.js";

@@ -8,9 +8,9 @@
 // Control. The server knows whose turn it is from the DM's console (fullTurn.turnId).
 //
 // Playing a move on your own turn actually resolves it — rolls to-hit and
-// damage client-side (js/moveResolution.js, the same battleMath.js engine
+// damage client-side (js/pokemon/moveResolution.js, the same battleMath.js engine
 // the DM's Full Turn console uses) and submits the result to the server via
-// a trainer-scoped action (js/network.js's playMove) that can only change
+// a trainer-scoped action (js/core/network.js's playMove) that can only change
 // HP/status on the existing roster and advance the turn, never touch the
 // roster's composition — see server.py's _handle_player_move. Bag items and
 // Run still just send the DM a note, same as always, since catching/healing
@@ -21,21 +21,21 @@
 // teams (NPCs, wild Pokémon, every online player) at once, not one lead
 // Pokémon in a scene.
 
-import { combatantLabel, ownerName, levelText, monName } from "../battleLabels.js";
-import { el } from "../components.js";
-import { calcAllStats, BALL_TYPES } from "../calc.js";
-import { HEAL_ITEMS } from "../battleItems.js";
-import { spriteImg } from "../sprites.js";
-import { loadSave } from "../storage.js";
-import { getFullTurn, getBattleLog, playMove, playerAction, listTrainers, getNpcs } from "../network.js";
-import { trainerSpriteUrl } from "../trainerSpritePicker.js";
-import { registerInterval } from "../intervals.js";
-import { targetKindForMove, enemiesOf, resolveSpreadTargets, sideOf, combatantsBySide, sideIsDefeated } from "../moveTargeting.js";
-import { rollMove, damageAgainst } from "../moveResolution.js";
-import { moveEffectivenessSummary } from "../battleMath.js";
-import { showDiceRollFx } from "../diceRollFx.js";
-import { attachCombatantInfo } from "../combatantInfo.js";
-import { playMoveFx, parseMoveLine } from "../moveFx.js";
+import { combatantLabel, ownerName, levelText, monName } from "../pokemon/battleLabels.js";
+import { el } from "../ui/components.js";
+import { calcAllStats, BALL_TYPES } from "../pokemon/calc.js";
+import { HEAL_ITEMS } from "../pokemon/battleItems.js";
+import { spriteImg } from "../pokemon/sprites.js";
+import { loadSave } from "../core/storage.js";
+import { getFullTurn, getBattleLog, playMove, playerAction, listTrainers, getNpcs } from "../core/network.js";
+import { trainerSpriteUrl } from "../ui/trainerSpritePicker.js";
+import { registerInterval } from "../core/intervals.js";
+import { targetKindForMove, enemiesOf, resolveSpreadTargets, sideOf, combatantsBySide, sideIsDefeated } from "../pokemon/moveTargeting.js";
+import { rollMove, damageAgainst } from "../pokemon/moveResolution.js";
+import { moveEffectivenessSummary } from "../pokemon/battleMath.js";
+import { showDiceRollFx } from "../ui/diceRollFx.js";
+import { attachCombatantInfo } from "../pokemon/combatantInfo.js";
+import { playMoveFx, parseMoveLine } from "../fx/moveFx.js";
 
 const POLL_MS = 3000;
 const EMPTY_FULLTURN = { combatants: [], currentIndex: 0, round: 1, background: "", spreadHitsAllies: false, phase: "draft" };
@@ -166,7 +166,7 @@ export function renderBattleView(container, state, options = {}) {
     }).observe(dialogEl, { childList: true });
   }
 
-  // ---------------- Move animations (js/moveFx.js) ----------------
+  // ---------------- Move animations (js/fx/moveFx.js) ----------------
   // Your own move animates as you use it (its damage lands with the hit); everyone else's animates when its line
   // turns up in the Battle Log, on the scene as it was, before the new HP is drawn. Only lines that are new since
   // this screen opened, never a backlog, and never twice (playedHere remembers the lines this screen played itself).

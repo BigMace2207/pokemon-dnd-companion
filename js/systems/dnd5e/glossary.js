@@ -5,8 +5,8 @@
 
 import { loadSet } from "./data.js";
 import { getSettings } from "./store.js";
-import { getViewState, setViewState } from "../../viewState.js";
-import { plainText, joinParagraphs } from "../../markdown.js";
+import { getViewState, setViewState } from "../../core/viewState.js";
+import { plainText, joinParagraphs } from "../../ui/markdown.js";
 import { DRAGONS } from "./engine/dragons.js";
 
 // Entries the SRD data has no page for, written out so the keywords that mention them have somewhere to go.

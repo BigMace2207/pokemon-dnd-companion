@@ -12,23 +12,23 @@
 // only the DM needs, so it's saved server-side as STATE.fullTurn via the
 // fullTurnSave dmAction and loaded once per visit rather than polled.
 
-import { combatantLabel, ownerName, monName } from "../battleLabels.js";
-import { el, field } from "../components.js";
+import { combatantLabel, ownerName, monName } from "../pokemon/battleLabels.js";
+import { el, field } from "../ui/components.js";
 import {
   calcAllStats, checkHit, d20Roll, rollMoveDice, successThreshold,
   catchChance, toCatchStatusBucket, BALL_TYPES,
-} from "../calc.js";
-import { megaFormFor } from "../data.js";
-import { makeSavedMonPicker } from "../savedMonPicker.js";
-import { HEAL_ITEMS } from "../battleItems.js";
-import { dmAction, postBattleLog, getFullTurn, sendToTrainer, getBackgroundFiles } from "../network.js";
-import { computeBattleDamage, moveEffectivenessSummary } from "../battleMath.js";
-import { targetKindForMove, resolveSpreadTargets, sideIsDefeated } from "../moveTargeting.js";
-import { registerInterval } from "../intervals.js";
+} from "../pokemon/calc.js";
+import { megaFormFor } from "../core/data.js";
+import { makeSavedMonPicker } from "../ui/savedMonPicker.js";
+import { HEAL_ITEMS } from "../pokemon/battleItems.js";
+import { dmAction, postBattleLog, getFullTurn, sendToTrainer, getBackgroundFiles } from "../core/network.js";
+import { computeBattleDamage, moveEffectivenessSummary } from "../pokemon/battleMath.js";
+import { targetKindForMove, resolveSpreadTargets, sideIsDefeated } from "../pokemon/moveTargeting.js";
+import { registerInterval } from "../core/intervals.js";
 import { renderBattleView } from "./battleview.js";
-import { loadSave } from "../storage.js";
-import { showDiceRollFx } from "../diceRollFx.js";
-import { hubSound } from "../hubSound.js";
+import { loadSave } from "../core/storage.js";
+import { showDiceRollFx } from "../ui/diceRollFx.js";
+import { hubSound } from "../fx/hubSound.js";
 
 // The server only distinguishes "online" (has a live client that applies
 // directives itself) from "npc"/"wild" (no client — the DM's action IS the
@@ -413,7 +413,7 @@ export function renderFullTurn(container, state, token) {
     render();
   }
   // ---------------- Catching: a d20 roll on the screen, the chance from the Pokémon's catch rate, HP, level, status
-  // and the ball (js/calc.js catchChance). Used by DM Control's ball buttons, the DM's own throws on the battle screen
+  // and the ball (js/pokemon/calc.js catchChance). Used by DM Control's ball buttons, the DM's own throws on the battle screen
   // and a player's throw (their BAG choice carries the ball and the target, and the DM rolls it from the top bar).
   async function rollCatch(thrower, ball, target) {
     const species = speciesFor(target.mon);
@@ -567,7 +567,7 @@ export function renderFullTurn(container, state, token) {
 
     // target is only used for "single"-target moves (picked from the
     // Target dropdown above) — spread moves (Earthquake, Rock Slide, ...;
-    // see js/moveTargeting.js) work out their own target list from sides
+    // see js/pokemon/moveTargeting.js) work out their own target list from sides
     // and the DM's "Spread moves also hit allies" toggle instead.
     async function useMove(attacker, moveName, target) {
       const move = state.moves[state.moveByName.get(moveName)];

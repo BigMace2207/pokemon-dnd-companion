@@ -5,8 +5,8 @@
 import { el, btn, chip, section } from "../ui.js";
 import { pageTitle } from "./common.js";
 import { hpBar } from "../components/hpBar.js";
-import { listTrainers, getTrainerTeam } from "../../../network.js";
-import { loadSave } from "../../../storage.js";
+import { listTrainers, getTrainerTeam } from "../../../core/network.js";
+import { loadSave } from "../../../core/storage.js";
 
 export function renderParty(container) {
   container.replaceChildren();

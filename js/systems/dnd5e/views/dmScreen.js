@@ -11,9 +11,9 @@ import { getCombat } from "../combatState.js";
 import { orderedCombatants, currentCombatant } from "../engine/encounter.js";
 import { DC_TABLE, COVER, ACTIONS_IN_COMBAT, TRAVEL_PACE } from "../engine/rules.js";
 import { expressionRoll } from "../rolls.js";
-import { renderDesc } from "../../../markdown.js";
+import { renderDesc } from "../../../ui/markdown.js";
 import { genName, genNpc, genRumor } from "../engine/generators.js";
-import { listTrainers, getTrainerTeam } from "../../../network.js";
+import { listTrainers, getTrainerTeam } from "../../../core/network.js";
 
 export function renderDmScreen(container) {
   container.replaceChildren(...pageTitle("DM Screen", "Everything you need at the table, on one page."));

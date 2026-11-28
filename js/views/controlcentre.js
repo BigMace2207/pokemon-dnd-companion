@@ -1,28 +1,28 @@
-import { combatantLabel, ownerName } from "../battleLabels.js";
-import { el, field, makeCombo } from "../components.js";
-import { calcAllStats, checkHit, d20Roll, rollMoveDice, BALL_TYPES } from "../calc.js";
-import { battleMoves } from "../data.js";
-import { STATUS_OPTIONS } from "../statusEffects.js";
-import { newMon } from "../storage.js";
+import { combatantLabel, ownerName } from "../pokemon/battleLabels.js";
+import { el, field, makeCombo } from "../ui/components.js";
+import { calcAllStats, checkHit, d20Roll, rollMoveDice, BALL_TYPES } from "../pokemon/calc.js";
+import { battleMoves } from "../core/data.js";
+import { STATUS_OPTIONS } from "../pokemon/statusEffects.js";
+import { newMon } from "../core/storage.js";
 import {
   dmLogin, dmAction, checkDmToken, listTrainers, getMusicSlots, postBattleLog,
   getNpcs, getNpc, getWildList, getWildMon, getSfxFiles, getSfxBlobUrl, getDmInbox, getFullTurn,
-} from "../network.js";
-import { monIsLiveCombatant } from "../battleGate.js";
+} from "../core/network.js";
+import { monIsLiveCombatant } from "../pokemon/battleGate.js";
 import { renderFullTurn } from "./fullturn.js";
-import { computeBattleDamage } from "../battleMath.js";
-import { makeTrainerSpritePicker } from "../trainerSpritePicker.js";
-import { npcToText, parseNpcText, parseTeamText } from "../teamExport.js";
-import { getViewState, setViewState } from "../viewState.js";
+import { computeBattleDamage } from "../pokemon/battleMath.js";
+import { makeTrainerSpritePicker } from "../ui/trainerSpritePicker.js";
+import { npcToText, parseNpcText, parseTeamText } from "../pokemon/teamExport.js";
+import { getViewState, setViewState } from "../core/viewState.js";
 import { renderDmParty } from "./dmParty.js";
-import { getRoster } from "../network.js";
+import { getRoster } from "../core/network.js";
 import { renderDmOverview } from "./dmOverview.js";
-import { refreshPullTabs } from "../logDrawer.js";
-import { makeSavedMonPicker } from "../savedMonPicker.js";
-import { goToPokemon, goToStatCalc } from "../navState.js";
-import { learnableMoveNames } from "../levelUp.js";
-import { HEAL_ITEMS, STATUS_HEAL_ITEMS } from "../battleItems.js";
-import { tmMoveNames, tmName } from "../bagItems.js";
+import { refreshPullTabs } from "../ui/logDrawer.js";
+import { makeSavedMonPicker } from "../ui/savedMonPicker.js";
+import { goToPokemon, goToStatCalc } from "../core/navState.js";
+import { learnableMoveNames } from "../pokemon/levelUp.js";
+import { HEAL_ITEMS, STATUS_HEAL_ITEMS } from "../pokemon/battleItems.js";
+import { tmMoveNames, tmName } from "../pokemon/bagItems.js";
 
 import { ensureDmToken, NO_DM_TEXT } from "../systems/dnd5e/dmAccess.js";
 
@@ -238,7 +238,7 @@ function renderDmTools(body, state, token) {
     }
     const diceRoll = rollMoveDice(move).total;
     // Same engine the Damage Calculator and Full Turn console use (see
-    // js/battleMath.js) — each combatant's own item/ability/status feeds
+    // js/pokemon/battleMath.js) — each combatant's own item/ability/status feeds
     // the same curated modifier pipeline, instead of a bare base-formula hit.
     const { result } = computeBattleDamage({
       state, move,
@@ -278,7 +278,7 @@ function renderDmTools(body, state, token) {
 
   // --- Give: levels or a Bag item ---
   // Auto-applied client-side via the same directive channel as setHp/
-  // setStatus/personalNote above (js/directives.js) — no manual Accept
+  // setStatus/personalNote above (js/core/directives.js) — no manual Accept
   // needed, lands next time that trainer's app polls (a few seconds if
   // they're online now). Only makes sense for a live trainer's own save —
   // an NPC/Wild Library entry has no client polling for directives, so
@@ -304,7 +304,7 @@ function renderDmTools(body, state, token) {
       trainerName: ownerName(giveLevelEntry), monName: giveLevelEntry.mon.nickname || giveLevelEntry.mon.name,
     });
     giveLevelInput.value = level;
-    // Levels can't land mid-fight (see js/battleGate.js) — let the DM know
+    // Levels can't land mid-fight (see js/pokemon/battleGate.js) — let the DM know
     // which case they're in instead of always saying the same thing.
     const ft = await getFullTurn();
     const midBattle = monIsLiveCombatant(ft, giveLevelEntry.sourceId, giveLevelEntry.mon.id);
@@ -360,7 +360,7 @@ function renderDmTools(body, state, token) {
     ]),
   ]));
 
-  // --- Give: Egg. The player gets a Mystery Egg; only the server knows what's inside until they hatch it (js/eggs.js).
+  // --- Give: Egg. The player gets a Mystery Egg; only the server knows what's inside until they hatch it (js/pokemon/eggs.js).
   const eggTrainer = el("select", {}, [el("option", { value: "" }, "Loading trainers…")]);
   getRoster(token).then((rows) => {
     eggTrainer.replaceChildren(...((rows || []).length ? rows.map((t) => el("option", { value: t.id }, `${t.name}${t.online ? "" : " (offline)"}`)) : [el("option", { value: "" }, "Nobody in the campaign yet")]));

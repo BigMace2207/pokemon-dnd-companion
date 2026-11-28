@@ -3,7 +3,7 @@
    (js/systems/dnd5e: theme "lava"; deviceSettings.js setForcedTheme). It shares the Cosmic theme's shape (css/cosmic.css
    and css/vvd.css apply to both: glass cards with hairlines, pill buttons, Space Grotesk tools and serif titles) and
    swaps the colours: warm basalt instead of space, molten orange and D&D gold instead of white and violet, and behind
-   every page a blurred, slowly churning lava sea with embers rising through it (#lavaSky, js/lavaTheme.js; the hub
+   every page a blurred, slowly churning lava sea with embers rising through it (#lavaSky, js/fx/lavaTheme.js; the hub
    draws its own). The sea moves by transform/opacity only and stands still for prefers-reduced-motion, Low graphics
    or Settings -> Appearance -> Lava effects: Calm.
    Loaded after cosmic.css and vvd.css, so these win. (The old Lava Tower theme is archived in the second brain.)
@@ -57,7 +57,7 @@
   background-attachment: fixed;
 }
 
-/* ---- the lava sea behind every page (js/lavaTheme.js builds #lavaSky; the hub and full-screen pages draw their own) ---- */
+/* ---- the lava sea behind every page (js/fx/lavaTheme.js builds #lavaSky; the hub and full-screen pages draw their own) ---- */
 #lavaSky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; display: none; }
 :root[data-theme="lava"] #lavaSky { display: block; }
 :root[data-theme="lava"]:is(.hub-full, .admin-full) #lavaSky { display: none; }

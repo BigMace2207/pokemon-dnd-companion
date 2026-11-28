@@ -2,9 +2,9 @@
 // server (the same transport the Pokémon system uses); each player's own browser
 // polls for them and applies them to their active character, then acknowledges.
 
-import { loadSave } from "../../storage.js";
-import { getDirectives, ackDirectives } from "../../network.js";
-import { addLogEntry } from "../../log.js";
+import { loadSave } from "../../core/storage.js";
+import { getDirectives, ackDirectives } from "../../core/network.js";
+import { addLogEntry } from "../../core/log.js";
 import { getDnd, saveCharacter } from "./store.js";
 import { peekCtx } from "./data.js";
 import { derive, applyDamage, applyHeal, newItem } from "./engine/character.js";

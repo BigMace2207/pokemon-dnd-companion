@@ -98,7 +98,7 @@
   leader and wild card has a Level box; changing it re-levels the team around it (e.g. 15 -> 14 and 16) and gives
   generated Pokémon the moves they'd know at that level.
 - Audio (Settings -> Appearance -> Audio): sound on/off and sliders for Master, Sound effects, Ambience and Pokémon
-  (cries). Pokémon campaigns play a slow, spatial background soundscape (js/ambience.js). Placing hub encounters and
+  (cries). Pokémon campaigns play a slow, spatial background soundscape (js/fx/ambience.js). Placing hub encounters and
   cards, and everything on the Whiteboard (adding, moving, removing, snapping into slots, linking, re-rolling,
   re-levelling), has its own sound and a short animation.
 - Catching: a thrown ball rolls a d20 on screen (with the ball wobbling and a caught / broke-free sound). The chance

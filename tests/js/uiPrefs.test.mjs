@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SIZE_PARTS, SIZE_RANGE, TEXT_RANGE, GLASS_RANGE, clampPct, cleanUi, cssVars } from "../../js/uiPrefs.js";
+import { SIZE_PARTS, SIZE_RANGE, TEXT_RANGE, GLASS_RANGE, clampPct, cleanUi, cssVars } from "../../js/ui/uiPrefs.js";
 
 test("sizes are rounded to the step and kept inside the range; junk is 100", () => {
   assert.equal(clampPct(100, SIZE_RANGE), 100);

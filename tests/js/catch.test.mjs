@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catchChance, levelCatchMultiplier } from "../../js/calc.js";
+import { catchChance, levelCatchMultiplier } from "../../js/pokemon/calc.js";
 
 test("level makes a Pokémon easier or harder to catch", () => {
   assert.ok(levelCatchMultiplier(5) > levelCatchMultiplier(30));

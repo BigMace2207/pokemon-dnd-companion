@@ -1,0 +1,55 @@
+# Code map: where to look for a change
+
+Open only the files a change needs. This page says which those are, so nobody (person or Claude) has to read the whole
+app to change one thing. Each folder holds one concern; a file's first comment says what it does and what it talks to.
+
+**Never read these to make a change** (built, generated or bulky): `assets/portfolio/` (built bundle), `data/**/*.json`
+(rules data exported by `tools/`), `sprites/`, `sfx/`, `js/vendor/`, `build-app/`, `dist-app/`, `portfolio/node_modules/`.
+
+## The folders
+
+| Folder | What lives there |
+|---|---|
+| `js/app.js` | Router, the login and campaign gates, mounting the always-on pieces. Start here only for app start-up or page switching. |
+| `js/core/` | No UI: the API client (`network.js`), the local save (`storage.js`), rules data loading (`data.js`), device settings and the selected campaign (`deviceSettings.js`), presence, DM directives, logs, view/nav state. |
+| `js/account/` | Signing in and the session (`account.js`, `session.js`), the account card and chip. |
+| `js/ui/` | Pieces shared by many pages: `components.js` (`el()` and form bits), menus (`appMenus.js`), the title screen (`intro.js`), pull tabs (`logDrawer.js`), dice, pings (`dmPings.js`), turn alerts (`turnAlert.js` + `turnOf.js`), tooltips, settings helpers (`uiPrefs.js`, `gfx.js`), the phone-layout switch (`mobileMode.js`). |
+| `js/fx/` | Looks and sound only: ambience, star canvas, nebula, constellation, parallax, the lava sea (`lavaTheme.js`), hub sound effects (`hubSound.js`), battle move animations (`moveFx.js`). |
+| `js/hub/` | Hub helpers: the minimap and full map (`hubMap.js`, `mapView.js`), the Pokédex pull-outs (`hubDex.js`), the session recap logic (`sessionRecap.js`). |
+| `js/hubKits/` | The hub's per-system kits: `dnd.js` (D&D pieces), `widgets.js` (all widgets), `paper.js` (pages, snapping, layout maths; DOM-free). |
+| `js/pokemon/` | Pokémon rules and data helpers (DOM-free where possible): stats (`calc.js`), battle maths, moves, items, abilities, eggs, sprites. |
+| `js/views/` | One file per page (`hub.js`, `settings.js`, `trainer.js`, `battleview.js`, `mapEditor.js`...). |
+| `js/planner/` | The Whiteboard (`boardView.js`), the Map editor's engine (`mapsTab.js`, `mapChrome.js`), generators, places. |
+| `js/systems/` | Per-game manifests and the D&D 5e system (`dnd5e/engine` is DOM-free and tested). |
+| `js/library/` | The e-reader. |
+| `js/mobile/` | The phone layout's wheel and touch dragging. |
+| `css/` | `style.css` base; one sheet per area (`hub.css`, `whiteboard.css`, `settings.css`, `lava.css`, `cosmic.css`, `mobile.css`...). |
+| `server.py` | Every API route. Search for the route (`["hub", "op"]`, `["partymap"]`, `["savedpages"]`), don't read it top to bottom. |
+
+## Common changes and the files they need
+
+| Change | Open | Leave alone |
+|---|---|---|
+| Campaign list / start screen / creating or joining | `js/views/campaignSelect.js`, `css/start.css`, `js/core/network.js` (campaign calls) | the hub, maps, Whiteboard |
+| Loading a campaign, page routing | `js/app.js`, `js/systems/registry.js` | page files |
+| Hub account menu, campaign switcher, icon colour, "view as a player" | `js/views/hub.js` (search `openAccountMenu`, `enterViewAs`), `css/hub.css` (search `account`) | everything else |
+| Hub board items, dragging, snapping, tidy, arrow keys | `js/views/hub.js` sections `items`, `pointer: pan, drag, draw, place`, `drag effects`; `js/hubKits/paper.js` | maps, widgets |
+| Hub widgets | `js/hubKits/widgets.js` (+ `HUB_WIDGETS` in `server.py` for a new id) | hub.js |
+| Hub minimap / full map | `js/hub/hubMap.js`, `js/hub/mapView.js` | campaign loading |
+| Map editor, importing maps | `js/views/mapEditor.js`, `js/planner/mapsTab.js` (section `importing and managing maps`), `js/planner/mapChrome.js` | the hub |
+| Whiteboard | `js/planner/boardView.js` (view/zoom near the top), `css/whiteboard.css` | the hub |
+| Settings pages | `js/views/settings.js` (one function per card: `soundCard`, `layoutCard`...), `css/settings.css` | |
+| Sounds | `js/fx/hubSound.js` (the `hubSound` switch), `js/fx/ambience.js` | |
+| Turn alerts | `js/ui/turnAlert.js`, `js/ui/turnOf.js` (tested) | |
+| Pokémon battle | `js/views/battleview.js`, `js/views/fullturn.js`, `js/pokemon/*` | the hub |
+| Side pull tabs (LOG, RULES...) | `js/ui/logDrawer.js`, `css/style.css` (search `pull-`) | |
+| Branding (names, logo) | `js/systems/*/index.js` (`brand`), `index.html`, `js/ui/intro.js`, `assets/cosmos-logo.svg` | |
+
+## The hub file
+
+`js/views/hub.js` is the biggest file. It is split into marked sections; jump to one with a search for its marker
+(`// ---... <name>`): `layout`, `view (pan / zoom)`, `toolbar`, `server`, `cursors`, `items`, `backdrop`,
+`text, typed where you click`, `drag effects`, `click effects`, `pings`, `hover card on encounter buttons`,
+`all pages (D&D)`, `button menu (DM) and clicks`, `starting a battle (DM)`, `the DM's encounter drawer`,
+`pointer: pan, drag, draw, place`, `start`. New self-contained features belong in their own module under `js/hub/`
+(like `sessionRecap.js`), with only the wiring in `hub.js`.

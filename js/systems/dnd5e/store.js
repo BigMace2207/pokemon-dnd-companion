@@ -3,7 +3,7 @@
 // mirrored to the server like the Pokémon fields -- characters survive a wiped
 // browser and follow the account to a new device.
 
-import { loadSave, writeSave, getSystemData } from "../../storage.js";
+import { loadSave, writeSave, getSystemData } from "../../core/storage.js";
 import { newCharacter, uid } from "./engine/character.js";
 
 const SYSTEM_ID = "dnd5e";

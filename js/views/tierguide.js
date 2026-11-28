@@ -1,4 +1,4 @@
-import { el } from "../components.js";
+import { el } from "../ui/components.js";
 
 export function renderTierGuide(container, state) {
   container.innerHTML = "";

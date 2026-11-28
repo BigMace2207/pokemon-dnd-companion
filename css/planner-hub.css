@@ -109,7 +109,7 @@ html.planner-full body { background: #09090b; }
   .pl-wb.full .pl-rail-btn { min-width: 46px; padding: 0 10px; }
 }
 
-/* the Dex pull-out on the Whiteboard (the hub's, js/hubDex.js): above the board, on the left */
+/* the Dex pull-out on the Whiteboard (the hub's, js/hub/hubDex.js): above the board, on the left */
 .pl-wb .pl-dex { position: absolute; z-index: 22; left: 16px; top: 70px; bottom: calc(96px * var(--s)); color: #fafafa; font-family: "Space Grotesk", system-ui, sans-serif;
   --h-text: #fafafa; --h-dim: #a1a1aa; --h-faint: #71717a; --h-line: rgba(255, 255, 255, .09); --h-line-2: rgba(255, 255, 255, .16); --h-ease: cubic-bezier(.32, .72, 0, 1); }
 

@@ -1,21 +1,21 @@
 // A trainer's full Bag — every item they've picked up, sorted into the
 // same sections the games use (Poké Balls, Medicine, TMs, Held Items, Key
 // Items) and colour-coded by rarity. Reads/writes the exact same
-// save.bag the floating Quick Console (js/console.js) does, so adding an
+// save.bag the floating Quick Console (js/ui/console.js) does, so adding an
 // item there shows up here and vice versa.
 
-import { el, field, makeCombo } from "../components.js";
-import { loadSave, writeSave, addBagItem, useBagItem, bagEntries } from "../storage.js";
-import { categorizeItem, SECTION_LABELS, SECTION_ORDER, tmMoveNames, tmName, tmMoveName } from "../bagItems.js";
-import { rarityOf, rarityColor, rarityLabel } from "../itemRarity.js";
-import { loadIconIndex, resolveIcon, iconPath, PLACEHOLDER_ICON } from "../itemIcons.js";
-import { openIconPicker } from "../iconPicker.js";
-import { BALL_TYPES } from "../calc.js";
-import { HEAL_ITEMS, STATUS_HEAL_ITEMS } from "../battleItems.js";
-import { addLogEntry } from "../log.js";
-import { attachInfoTooltip, tooltipTitle, tooltipRow } from "../infoTooltip.js";
-import { describeItem } from "../itemDescriptions.js";
-import { MONEY } from "../bagIcon.js";
+import { el, field, makeCombo } from "../ui/components.js";
+import { loadSave, writeSave, addBagItem, useBagItem, bagEntries } from "../core/storage.js";
+import { categorizeItem, SECTION_LABELS, SECTION_ORDER, tmMoveNames, tmName, tmMoveName } from "../pokemon/bagItems.js";
+import { rarityOf, rarityColor, rarityLabel } from "../pokemon/itemRarity.js";
+import { loadIconIndex, resolveIcon, iconPath, PLACEHOLDER_ICON } from "../pokemon/itemIcons.js";
+import { openIconPicker } from "../ui/iconPicker.js";
+import { BALL_TYPES } from "../pokemon/calc.js";
+import { HEAL_ITEMS, STATUS_HEAL_ITEMS } from "../pokemon/battleItems.js";
+import { addLogEntry } from "../core/log.js";
+import { attachInfoTooltip, tooltipTitle, tooltipRow } from "../ui/infoTooltip.js";
+import { describeItem } from "../pokemon/itemDescriptions.js";
+import { MONEY } from "../pokemon/bagIcon.js";
 
 export function renderBag(container, state) {
   container.innerHTML = "";

@@ -1,4 +1,4 @@
-// Generators for a Pokémon D&D campaign, built on the app's own data (js/data.js loadData(): species, moves,
+// Generators for a Pokémon D&D campaign, built on the app's own data (js/core/data.js loadData(): species, moves,
 // learnsets, evolutions, items). Pure functions of (state, rng, options) so they can be tested in Node.
 // Every generator returns { title, lines: [string], mons?: [...] } -- the planner shows these as cards and
 // can drop them straight into a note or a scenario scene as text.

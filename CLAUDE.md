@@ -29,18 +29,24 @@ a proxy), `PKDND_BACKUP_DIR`, `PKDND_BACKUP_INTERVAL`, `PKDND_GOOGLE_CLIENT_ID`,
 
 ## Where things are
 
+**Start with `docs/code-map.md`:** it says which files a change needs (and which to leave alone), so read only those.
+`js/` is grouped by concern: `core/` (API, save, data), `account/`, `ui/` (shared pieces), `fx/` (looks and sound), `hub/`,
+`hubKits/`, `pokemon/` (rules), `views/` (one file per page), `planner/`, `systems/`. Search big files (`hub.js`, `server.py`)
+for the section or route you need instead of reading them whole.
+
+
 - `server.py` all API routes, campaigns, accounts/sessions, device codes, admin console, uploaded files, the hub,
   autosave, hourly backups. `mailer.py` sends the sign-in codes.
 - `auth.py` password hashing and Google/Apple ID-token verification (stdlib RSA).
-- `js/app.js` router + login/campaign gates; `js/network.js` API client;
-  `js/storage.js` local save mirrored to the server; `js/views/*` pages;
+- `js/app.js` router + login/campaign gates; `js/core/network.js` API client;
+  `js/core/storage.js` local save mirrored to the server; `js/views/*` pages;
   `js/systems/*` per-game manifests (add a game there, see docs/architecture.md).
 - `css/style.css` base stylesheet; `dnd5e.css`, `library.css`, `lava.css` (the D&D side's theme: cosmic.css's shape in
   warm colours over a blurred lava sea) sit beside it. `data/` rules JSON. `sprites/` images.
 - `js/systems/dnd5e/` the D&D 5e system (engine is DOM-free, tested in `tests/js`); `js/library/` the
-  e-reader; `js/lavaTheme.js` the lava sea behind every D&D page (`#lavaSky`). See docs/architecture.md.
+  e-reader; `js/fx/lavaTheme.js` the lava sea behind every D&D page (`#lavaSky`). See docs/architecture.md.
 - `css/vvd.css` vvd.world's taste over the Pokémon (cosmic) theme: white-at-opacity text, glass with hairlines instead of
-  shadows, white pills, serif titles. `css/mobile.css` + `js/mobile/` + `js/mobileMode.js` the separate phone layout,
+  shadows, white pills, serif titles. `css/mobile.css` + `js/mobile/` + `js/ui/mobileMode.js` the separate phone layout,
   on when `<html>` has class `m` (`js/layout-init.js` sets it before first paint: coarse pointer and up to 820px, or
   Settings -> Appearance -> Phone layout). Scope every phone rule under `html.m`.
 - `js/views/hub.js` the hub, both systems' home page (shared board, live cursors, the DM's encounter buttons; the only
@@ -85,7 +91,7 @@ sizes that way, with a 12px minimum for text. Layouts must work at 1920x1080,
 3440x1440 and iPhone widths (390px). Animations: opacity/transform only, under
 0.25s, never on background re-renders, respect `prefers-reduced-motion`.
 
-**Battle move animations** (`js/moveFx.js`) also run up to ~1s at the user's request: once per move used, never on a
+**Battle move animations** (`js/fx/moveFx.js`) also run up to ~1s at the user's request: once per move used, never on a
 re-render, transform/opacity only, a glow only under reduced motion. Page changes (app.js setView) blur and fade the
 page (filter + opacity, ~0.4s, the user's request): not on the phone layout, no blur on Low graphics, off for reduced motion.
 

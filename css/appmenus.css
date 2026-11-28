@@ -1,4 +1,4 @@
-/* Right-click menu and Escape menu (js/appMenus.js), the Ping button and the DM's PINGS tab (js/dmPings.js). Glass over the page, white-at-opacity text. */
+/* Right-click menu and Escape menu (js/ui/appMenus.js), the Ping button and the DM's PINGS tab (js/ui/dmPings.js). Glass over the page, white-at-opacity text. */
 .am-layer { position: fixed; inset: 0; z-index: 2147482000; }
 .am-layer.dim { display: grid; place-items: center; background: rgba(4, 4, 10, .55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: am-fade .16s ease-out; }
 .am-menu { position: fixed; min-width: calc(220px * var(--s)); padding: calc(6px * var(--s)); border-radius: calc(14px * var(--s)); background: rgba(16, 16, 22, .86); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 18px 50px rgba(0, 0, 0, .5); color: #f4f4f5; font-family: var(--font-body, system-ui, sans-serif); animation: am-pop .14s cubic-bezier(.2, .9, .3, 1.05); transform-origin: top left; }
@@ -45,7 +45,7 @@ html:has(#mainView[data-view="planner"]) :is(#quickConsoleBtn, .quick-console-pa
 @keyframes ping-tab-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 90, 78, .65); } 70%, 100% { box-shadow: 0 0 0 12px rgba(255, 90, 78, 0); } }
 @media (prefers-reduced-motion: reduce) { .pull-tab[data-count]:not([data-count=""]) { animation: none; } }
 
-/* F1: the interface steps aside so the board can be seen on its own (js/shortcuts.js) */
+/* F1: the interface steps aside so the board can be seen on its own (js/ui/shortcuts.js) */
 html.ui-hidden :is(.topbar, .sidenav, .pull-tabs, .pull-panel, .widget-dock, .dice-widget-panel, .quick-console-panel, .hub-top, .hub-toolbar, .hub-subbar, .hub-zoom, .hub-left-dock, .hub-drawer, .hub-team, .hub-mini, .hub-people-drop, .hub-bag-drop, .hub-sendto, .hub-empty, .pl-top, .pl-rail, .pl-fly, .pl-legend, .pl-focusbar, .pl-drawer, .pl-bgpanel, .ui-savebar) { opacity: 0 !important; pointer-events: none !important; }
 :is(.topbar, .sidenav, .pull-tabs, .pull-panel, .widget-dock, .hub-top, .hub-toolbar, .hub-subbar, .hub-zoom, .hub-left-dock, .hub-mini, .pl-top, .pl-rail, .pl-legend) { transition: opacity .25s ease; }
 html.ui-hidden { cursor: default; }

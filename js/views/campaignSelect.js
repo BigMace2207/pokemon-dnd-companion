@@ -3,14 +3,14 @@
 // Dungeons & Dragons side, lava, and the Pokémon D&D side, deep space with Rayquaza's constellation as its logo. Each side lists
 // that game's campaigns and creates new ones for that game. Not part of the normal VIEWS router (see js/app.js): it renders straight
 // into the main container and only calls onEnter() once a campaign has actually been chosen, at which point app.js mounts the real
-// app scoped to that campaign (js/network.js's setActiveCampaign).
+// app scoped to that campaign (js/core/network.js's setActiveCampaign).
 
-import { el } from "../components.js";
-import { listMyCampaigns, createCampaign, joinCampaign } from "../network.js";
+import { el } from "../ui/components.js";
+import { listMyCampaigns, createCampaign, joinCampaign } from "../core/network.js";
 import { getSystem } from "../systems/registry.js";
-import { rayquazaConstellation } from "../constellation.js";
-import { lavaSky } from "../lavaTheme.js";
-import { logout } from "../account.js";
+import { rayquazaConstellation } from "../fx/constellation.js";
+import { lavaSky } from "../fx/lavaTheme.js";
+import { logout } from "../account/account.js";
 
 // the two sides: which game, what to call it, and the picture at the top
 const SIDES = [

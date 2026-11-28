@@ -1,9 +1,9 @@
-import { monWithLevel } from "../battleLabels.js";
-import { el, field, typePill } from "../components.js";
-import { loadSave, writeSave, newMon, addBagItem } from "../storage.js";
-import { pingTrainer, listTrainers, getTrainerTeam, sendToTrainer, getInbox, ackInbox, sendNoteToDm } from "../network.js";
-import { registerInterval } from "../intervals.js";
-import { getHiddenTrainerIds, hideTrainerId, unhideTrainerId } from "../hiddenTrainers.js";
+import { monWithLevel } from "../pokemon/battleLabels.js";
+import { el, field, typePill } from "../ui/components.js";
+import { loadSave, writeSave, newMon, addBagItem } from "../core/storage.js";
+import { pingTrainer, listTrainers, getTrainerTeam, sendToTrainer, getInbox, ackInbox, sendNoteToDm } from "../core/network.js";
+import { registerInterval } from "../core/intervals.js";
+import { getHiddenTrainerIds, hideTrainerId, unhideTrainerId } from "../core/hiddenTrainers.js";
 
 const POLL_MS = 4000;
 

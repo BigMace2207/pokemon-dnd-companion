@@ -6,7 +6,7 @@
 
 import { el } from "../ui.js";
 import { getSettings } from "../store.js";
-import { getViewState, setViewState } from "../../../viewState.js";
+import { getViewState, setViewState } from "../../../core/viewState.js";
 
 const SECTIONS = [
   ["spells", "Spells", () => import("./spells.js").then((m) => m.renderSpells)],

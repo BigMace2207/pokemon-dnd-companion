@@ -2,35 +2,35 @@ import { renderSettings } from "./views/settings.js";
 import { renderLibrary } from "./views/library.js";
 import { renderPlanner } from "./views/planner.js";
 import { renderAdmin } from "./views/admin.js";
-import { el } from "./components.js";
-import { showIntro } from "./intro.js";
+import { el } from "./ui/components.js";
+import { showIntro } from "./ui/intro.js";
 import "./systems/index.js"; // registers every game system
 import { setActiveSystem, activeSystem, viewsOf } from "./systems/registry.js";
-import { clearAllIntervals } from "./intervals.js";
-import { loadSave, writeSave, pullFromServer } from "./storage.js";
-import { pingTrainer, getCampaign, setActiveCampaign } from "./network.js";
+import { clearAllIntervals } from "./core/intervals.js";
+import { loadSave, writeSave, pullFromServer } from "./core/storage.js";
+import { pingTrainer, getCampaign, setActiveCampaign } from "./core/network.js";
 import { renderCampaignSelect } from "./views/campaignSelect.js";
 import { renderLoginGate, renderServerUnreachable } from "./views/loginGate.js";
-import { checkSession } from "./account.js";
-import { mountAccountChip } from "./accountChip.js";
-import { mountLogDrawer } from "./logDrawer.js";
-import { mountDiceWidget } from "./diceWidget.js";
-import { mountAppMenus } from "./appMenus.js";
-import { mountPingWidget, startDmPings } from "./dmPings.js";
-import { startTrainerPresenceWatcher } from "./trainerPresence.js";
-import { mountShortcuts } from "./shortcuts.js";
-import { installTooltips } from "./tooltip.js";
-import { mountCosmicParallax } from "./cosmicParallax.js";
-import { watchLayout } from "./mobileMode.js";
-import { NAV_ICONS } from "./navIcons.js";
+import { checkSession } from "./account/account.js";
+import { mountAccountChip } from "./account/accountChip.js";
+import { mountLogDrawer } from "./ui/logDrawer.js";
+import { mountDiceWidget } from "./ui/diceWidget.js";
+import { mountAppMenus } from "./ui/appMenus.js";
+import { mountPingWidget, startDmPings } from "./ui/dmPings.js";
+import { startTrainerPresenceWatcher } from "./core/trainerPresence.js";
+import { mountShortcuts } from "./ui/shortcuts.js";
+import { installTooltips } from "./ui/tooltip.js";
+import { mountCosmicParallax } from "./fx/cosmicParallax.js";
+import { watchLayout } from "./ui/mobileMode.js";
+import { NAV_ICONS } from "./ui/navIcons.js";
 import { enableTouchDrag } from "./mobile/touchDrag.js";
-import { initWindowControls } from "./windowControls.js";
+import { initWindowControls } from "./ui/windowControls.js";
 initWindowControls();   // the desktop app's own minimise / maximise / close (does nothing in a browser)
 enableTouchDrag();   // press-and-hold dragging for fingers on the phone layout (team, trainer, bag, Dex, Whiteboard)
 import {
   applyTheme, getTheme, setTheme, getHiddenViews, onHiddenViewsChanged,
   getSelectedCampaignId, setSelectedCampaignId, clearSelectedCampaignId, setForcedTheme,
-} from "./deviceSettings.js";
+} from "./core/deviceSettings.js";
 
 // The router's lookup table, rebuilt for whichever game system the active
 // campaign uses (see js/systems/). Settings is shared by every system.
@@ -59,7 +59,7 @@ let pageSwap = 0;
 function setView(name, opts = {}) {
   const phone = document.documentElement.classList.contains("m");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!opts.initial && VIEWS[name] && name !== current && !document.hidden) import("./hubSound.js").then((m) => m.hubSound("page")).catch(() => {});
+  if (!opts.initial && VIEWS[name] && name !== current && !document.hidden) import("./fx/hubSound.js").then((m) => m.hubSound("page")).catch(() => {});
   if (!phone && !opts.initial && !calm && !document.hidden && VIEWS[name] && name !== current && mainView.animate) {
     const mine = ++pageSwap;
     const blur = document.documentElement.dataset.gfx === "low" ? "blur(0px)" : "blur(8px)";
@@ -253,9 +253,9 @@ applyTheme();
 installTooltips();
 // No browser right-click menu anywhere in the app (it reads as a web page, and the board has its own menus). Text
 // boxes keep it, so copy and paste still work there.
-mountAppMenus();   // right-click and Escape menus (js/appMenus.js); text boxes keep the browser's own right-click menu
+mountAppMenus();   // right-click and Escape menus (js/ui/appMenus.js); text boxes keep the browser's own right-click menu
 mountCosmicParallax();
-watchLayout();   // the phone layout follows the device (js/mobileMode.js)
+watchLayout();   // the phone layout follows the device (js/ui/mobileMode.js)
 
 // Every trainer/battle/NPC/etc. endpoint is scoped to one campaign now (see
 // server.py) -- nothing past this point can run until one is selected.
@@ -372,13 +372,13 @@ async function startApp() {
   // mounted once, present no matter which view is open.
   system.mount?.(state);
   // the background soundscape: cosmic for Pokémon D&D, a lava river and embers for D&D
-  if (system?.id === "pokemon-dnd" || system?.id === "dnd5e") import("./ambience.js").then((m) => m.startAmbience(system.id === "dnd5e" ? "lava" : "cosmic")).catch(() => {});
+  if (system?.id === "pokemon-dnd" || system?.id === "dnd5e") import("./fx/ambience.js").then((m) => m.startAmbience(system.id === "dnd5e" ? "lava" : "cosmic")).catch(() => {});
   mountLogDrawer(document.body, { tabs: system.pullTabs || [], state });   // LOG plus the system's own pull tabs
   mountDiceWidget();
   mountPingWidget();   // players only: ask the DM for attention
   startDmPings();      // the DM only: the count on the PINGS tab
-  // a chime, toast and (if allowed) a notification when a fight's turn passes to you, on any page (js/turnAlert.js)
-  import("./turnAlert.js").then(async (m) => {
+  // a chime, toast and (if allowed) a notification when a fight's turn passes to you, on any page (js/ui/turnAlert.js)
+  import("./ui/turnAlert.js").then(async (m) => {
     const myChar = system.id === "dnd5e" ? (await import("./systems/dnd5e/store.js").catch(() => null))?.activeCharacter : null;
     m.startTurnAlerts({
       meId: loadSave().networkId,

@@ -24,43 +24,44 @@
 // buttons under the menu); drag a Pokémon or a move from them onto the board as a card. With Ping, hovering something on
 // the board highlights it and clicking it sends ripples round it for everyone.
 
-import { el, makeCombo } from "../components.js";
+import { el, makeCombo } from "../ui/components.js";
 import { confirmDialog, promptDialog } from "../systems/dnd5e/ui.js";
-import { loadSave, writeSave, addBagItem, useBagItem, bagEntries, newMon } from "../storage.js";
+import { loadSave, writeSave, addBagItem, useBagItem, bagEntries, newMon } from "../core/storage.js";
 import {
   hubSync, hubOp, getNpcs, getNpc, getWildList, getWildMon, listTrainers, getTrainerTeam, getFullTurn, dmAction,
   getActiveCampaign, getRoster, sendToTrainer, getInbox, ackInbox,
-} from "../network.js";
-import { categorizeItem, SECTION_LABELS, SECTION_ORDER, tmMoveNames, tmName } from "../bagItems.js";
-import { BALL_TYPES } from "../calc.js";
-import { HEAL_ITEMS, STATUS_HEAL_ITEMS } from "../battleItems.js";
-import { openIconPicker } from "../iconPicker.js";
-import { addLogEntry } from "../log.js";
-import { describeItem } from "../itemDescriptions.js";
-import { itemIconSrc, MONEY } from "../bagIcon.js";
-import { myEggs, hatch, EGG_ICON } from "../eggs.js";
-import { hubSound, itemSound, playCry, nodeSound } from "../hubSound.js";
+} from "../core/network.js";
+import { categorizeItem, SECTION_LABELS, SECTION_ORDER, tmMoveNames, tmName } from "../pokemon/bagItems.js";
+import { BALL_TYPES } from "../pokemon/calc.js";
+import { HEAL_ITEMS, STATUS_HEAL_ITEMS } from "../pokemon/battleItems.js";
+import { openIconPicker } from "../ui/iconPicker.js";
+import { addLogEntry } from "../core/log.js";
+import { describeItem } from "../pokemon/itemDescriptions.js";
+import { itemIconSrc, MONEY } from "../pokemon/bagIcon.js";
+import { myEggs, hatch, EGG_ICON } from "../pokemon/eggs.js";
+import { hubSound, itemSound, playCry, nodeSound } from "../fx/hubSound.js";
 // each kind of thing on the board, and each widget, has its own voice (hubSound.js NODE_VOICES)
 const voiceOfItem = (it) => (it?.type === "widget" ? `w-${it.widget}` : `hub-${it?.type}`);
 const sfx = (action, node, x = null) => nodeSound(action, voiceOfItem(node?.__item), x);
 const sfxCard = (card, x = null) => nodeSound("place", card?.type === "widget" ? `w-${card.widget}` : `hub-${card?.type}`, x);
-import { wheelIntent, wheelPx } from "../wheelIntent.js";
-import { constellation as makeConstellation, cycleConstellations } from "../constellation.js";
-import { nebulaLayer } from "../nebula.js";
-import { createStarCanvas, HUB_STAR_LAYERS } from "../starCanvas.js";
-import { cursorColorOf } from "../cursorColor.js";
-import { listFiles, uploadFile, fileUrl, listMyCampaigns, getSavedPages, putSavedPages } from "../network.js";
-import { fetchMe, logout } from "../account.js";
-import { getForcedTheme, getSelectedCampaignId, setSelectedCampaignId, clearSelectedCampaignId } from "../deviceSettings.js";
-import { dexPanel, makeCard, fillCard, CARD_MIME } from "../hubDex.js";
-import { NAV_ICONS } from "../navIcons.js";
-import { refreshPullTabs } from "../logDrawer.js";
-import { calcAllStats } from "../calc.js";
-import { askLevel, askNumber } from "../levelAsk.js";
-import { mountHubMap } from "../hubMap.js";
-import { openPullTab } from "../logDrawer.js";
+import { wheelIntent, wheelPx } from "../ui/wheelIntent.js";
+import { constellation as makeConstellation, cycleConstellations } from "../fx/constellation.js";
+import { nebulaLayer } from "../fx/nebula.js";
+import { createStarCanvas, HUB_STAR_LAYERS } from "../fx/starCanvas.js";
+import { cursorColorOf } from "../ui/cursorColor.js";
+import { listFiles, uploadFile, fileUrl, getSavedPages, putSavedPages } from "../core/network.js";
+import { fetchMe } from "../account/account.js";
+import { getForcedTheme } from "../core/deviceSettings.js";
+import { accountMenu, paintAccountColour as paintAcctColour } from "../hub/accountMenu.js";
+import { dexPanel, makeCard, fillCard, CARD_MIME } from "../hub/hubDex.js";
+import { NAV_ICONS } from "../ui/navIcons.js";
+import { refreshPullTabs } from "../ui/logDrawer.js";
+import { calcAllStats } from "../pokemon/calc.js";
+import { askLevel, askNumber } from "../ui/levelAsk.js";
+import { mountHubMap } from "../hub/hubMap.js";
+import { openPullTab } from "../ui/logDrawer.js";
 import { mountWheel, sheetDrag, spring } from "../mobile/wheel.js";
-import { trainerSpriteUrl } from "../trainerSpritePicker.js";
+import { trainerSpriteUrl } from "../ui/trainerSpritePicker.js";
 import { PAGE_W, PAGE_H, PAGE, UNIT, GAP, sizePx, nearestSize, pageAt, snapToCell, snapToLine, cellXY, flowText, TEXT_SIZE_ON_PAGE, TEXT_STYLES, DEFAULT_TEXT_STYLE, snapTextX, textDy, resolveOverlap, overlaps, packPage, unpackPage, PAGE_TEMPLATES, POKEMON_PAGE_TEMPLATES } from "../hubKits/paper.js";
 
 // Buttons for the rest of the app. Beside the "Hub" title (a bar like the tool bar at the bottom): your trainer's
@@ -96,8 +97,8 @@ const PROP_BY_ID = new Map(PROPS.map(([id, glyph, label]) => [id, { glyph, label
 const POKEMON_PROPS = new Set(["center", "egg", "berry"]);   // left out of a D&D campaign's prop library
 const SHAPES = [["rect", "Box", "M4 6h16v12H4z"], ["ellipse", "Circle", "M12 5a8 6.5 0 1 0 .01 0z"], ["line", "Line", "M5 19L19 5"], ["arrow", "Arrow", "M5 19L19 5M10 5h9v9"]];
 import { getPlan } from "../planner/store.js";
-import { spriteUrl } from "../sprites.js";
-import { setViewState } from "../viewState.js";
+import { spriteUrl } from "../pokemon/sprites.js";
+import { setViewState } from "../core/viewState.js";
 import { ensureDmToken, clearDmToken } from "../systems/dnd5e/dmAccess.js";
 import * as dndKit from "../hubKits/dnd.js";
 import { activeSystem } from "../systems/registry.js";
@@ -161,7 +162,7 @@ export function renderHub(container, state) {
   const backdropLayer = el("div", { class: "hub-backdrop", "aria-hidden": "true" });
   const dots = el("div", { class: "hub-dots", "aria-hidden": "true" });
   // The starfield belongs to the board, like the dots: four repeating star patterns drawn on one screen-sized canvas
-  // (js/starCanvas.js) that follow the pan (with parallax) and the zoom, each star twinkling on its own rhythm.
+  // (js/fx/starCanvas.js) that follow the pan (with parallax) and the zoom, each star twinkling on its own rhythm.
   // (a D&D hub has a blurred, churning lava sea instead: no stars, nebula or constellations)
   const starCv = DND ? { canvas: null, setOffsets() {}, setScale() {}, start() {}, setActive() {} } : createStarCanvas(HUB_STAR_LAYERS, "hub-star-canvas");
   const stars = el("div", { class: "hub-stars", "aria-hidden": "true" }, DND ? [dndKit.lavaSky()] : [starCv.canvas]);
@@ -352,20 +353,7 @@ export function renderHub(container, state) {
     accountBtn.classList.toggle("has-face", img);
     paintAccountColour();
   }
-  // the account button's background: your choice from the Account menu, kept in your save (so it follows you)
-  const ACCOUNT_COLOURS = ["#ffffff", "#e8e4ff", "#c4b5fd", "#93c5fd", "#86efac", "#fde68a", "#fdba74", "#fca5a5", "#f9a8d4", "#27272a"];
-  function accountColour() { const c = loadSave().accountColor; return ACCOUNT_COLOURS.includes(c) ? c : ""; }
-  function paintAccountColour() {
-    const c = accountColour();
-    if (c) accountBtn.style.setProperty("--acct-bg", c); else accountBtn.style.removeProperty("--acct-bg");
-    accountBtn.classList.toggle("dark-bg", c === "#27272a");
-  }
-  function setAccountColour(c) {
-    const s = loadSave();
-    s.accountColor = c;
-    writeSave(s);
-    paintAccountColour();
-  }
+  function paintAccountColour() { paintAcctColour(accountBtn); }   // (js/hub/accountMenu.js; a declaration, so it's ready before this line runs)
   meBadge.addEventListener("click", () => openFromHub(DND ? (dndKit.hasCharacter() ? "dndSheet" : "dndCharacters") : "trainer"));
   meBadge.addEventListener("dragstart", (e) => {
     const card = DND ? dndKit.characterCard() : trainerCard(loadSave());
@@ -922,7 +910,7 @@ export function renderHub(container, state) {
     view.x = r.width / 2; view.y = r.height / 2;
     applyView();
   }
-  // a touchpad's two-finger scroll pans; a pinch (or a mouse wheel) zooms, about the pointer (js/wheelIntent.js)
+  // a touchpad's two-finger scroll pans; a pinch (or a mouse wheel) zooms, about the pointer (js/ui/wheelIntent.js)
   // the wheel scrolls whatever is under the pointer that can scroll that way (a widget with more in it than it shows), else the board
   function scrollsHere(target, dy) {
     for (let n = target; n && n !== stage; n = n.parentElement) {
@@ -1743,70 +1731,12 @@ export function renderHub(container, state) {
     drawList();
   }
 
-  // The account menu: who you are, every campaign you're in (both sides, so you can hop between Cosmos Dungeons and
-  // Cosmos Pokémon without going through Settings), the campaign list, Settings and Sign out.
-  function openAccountMenu() {
-    const item = (label, fn, cls = "") => { const b = el("button", { type: "button", class: `hub-menu-item ${cls}` }, label); b.addEventListener("click", () => { closeMenu(); fn(); }); return b; };
-    const switchTo = (id) => { setSelectedCampaignId(id); location.hash = ""; location.reload(); };
-    const camps = el("div", { class: "hub-acct-camps", role: "group", "aria-label": "Your campaigns" }, [el("p", { class: "hub-menu-note" }, "Loading campaigns…")]);
-    menu.classList.remove("wide");
-    menu.replaceChildren(
-      el("p", { class: "hub-menu-title" }, accountBtn.dataset.email || "Account"),
-      el("p", { class: "hub-menu-note hub-acct-head" }, "Your campaigns"),
-      camps,
-      item("All campaigns…", () => { clearSelectedCampaignId(); location.hash = ""; location.reload(); }),
-      ...(dmToken ? [item("View as a player…", () => openViewAsMenu())] : viewAs ? [item(`Exit ${viewAs.name}'s view`, () => exitViewAs())] : []),
-      el("hr", { class: "hub-menu-rule" }),
-      el("p", { class: "hub-menu-note hub-acct-head" }, "Icon colour"),
-      (() => {
-        const row = el("div", { class: "hub-acct-colours", role: "radiogroup", "aria-label": "Account icon colour" });
-        const cur = accountColour() || ACCOUNT_COLOURS[0];
-        for (const c of ACCOUNT_COLOURS) {
-          const b = el("button", { type: "button", class: `hub-acct-colour${c === cur ? " on" : ""}`, role: "radio", "aria-checked": String(c === cur), "aria-label": `Icon colour ${c}`, title: c, style: `--c:${c}` });
-          b.addEventListener("click", () => { setAccountColour(c); row.querySelectorAll(".hub-acct-colour").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", String(on)); }); });
-          row.append(b);
-        }
-        return row;
-      })(),
-      el("hr", { class: "hub-menu-rule" }),
-      item("Settings", () => openFromHub("settings")),
-      item("Sign out", async () => { await logout(); location.reload(); }, "danger"),
-    );
-    const current = getSelectedCampaignId();
-    listMyCampaigns(loadSave().networkId).then((list) => {
-      if (!list.length) { camps.replaceChildren(el("p", { class: "hub-menu-note" }, "No campaigns yet.")); return; }
-      const side = (c) => (c.system === "dnd5e" ? "dnd" : "pokemon");
-      camps.replaceChildren(...list.map((c) => {
-        const here = c.id === current;
-        const b = el("button", { type: "button", class: `hub-menu-item hub-acct-camp ${side(c)}${here ? " here" : ""}`, "aria-current": here ? "true" : null }, [
-          el("span", { class: "hub-acct-dot", "aria-hidden": "true" }),
-          el("span", { class: "hub-acct-name" }, c.name),
-          el("small", {}, here ? "Here" : c.system === "dnd5e" ? "Dungeons" : "Pokémon"),
-        ]);
-        if (here) b.disabled = true; else b.addEventListener("click", () => { closeMenu(); switchTo(c.id); });
-        return b;
-      }));
-    }).catch(() => camps.replaceChildren(el("p", { class: "hub-menu-note" }, "Couldn't load your campaigns.")));
-    const r = accountBtn.getBoundingClientRect(), rr = root.getBoundingClientRect();
-    openMenuAt(r.right - rr.left - (menu.offsetWidth || 260), r.bottom - rr.top + 8, "account");
-  }
-
-  // the DM picks whose view to preview: everyone in the campaign but the DM
-  async function openViewAsMenu() {
-    const list = el("div", { class: "hub-acct-camps" }, [el("p", { class: "hub-menu-note" }, "Loading the party…")]);
-    menu.classList.remove("wide");
-    menu.replaceChildren(el("p", { class: "hub-menu-title" }, "View as a player"), el("p", { class: "hub-menu-note" }, "See the hub and the map exactly as they do. Only your screen changes."), list);
-    const r = accountBtn.getBoundingClientRect(), rr = root.getBoundingClientRect();
-    openMenuAt(r.right - rr.left - (menu.offsetWidth || 260), r.bottom - rr.top + 8, "account");
-    const roster = (await getRoster(dmToken).catch(() => null)) || [];
-    const people = roster.filter((p) => p.id && p.id !== me.id && !p.dm);
-    if (!people.length) { list.replaceChildren(el("p", { class: "hub-menu-note" }, "Nobody else has joined yet.")); return; }
-    list.replaceChildren(...people.map((p) => {
-      const b = el("button", { type: "button", class: "hub-menu-item hub-acct-camp" }, [el("span", { class: "hub-acct-dot", "aria-hidden": "true" }), el("span", { class: "hub-acct-name" }, p.name || "Player"), el("small", {}, p.online ? "Online" : "")]);
-      b.addEventListener("click", () => { closeMenu(); enterViewAs({ id: p.id, name: p.name }); });
-      return b;
-    }));
-  }
+  // the account menu (js/hub/accountMenu.js): bound to the hub's shared menu, its DM token and the player preview
+  const acctMenu = accountMenu({
+    menu, closeMenu: () => closeMenu(), openMenuAt: (...a) => openMenuAt(...a), root, accountBtn, me, openFromHub: (v) => openFromHub(v),
+    dmToken: () => dmToken, viewing: () => viewAs, enterViewAs: (who) => enterViewAs(who), exitViewAs: () => exitViewAs(),
+  });
+  const openAccountMenu = () => acctMenu.open();
 
   // ------------------------------------------------------------------ text, typed where you click
   function editText(node, onDone) {
@@ -2107,12 +2037,17 @@ export function renderHub(container, state) {
     const rr = root.getBoundingClientRect();
     // keep clear of the pull tabs down the right (LOG, RULES, TYPES...): they sit above the hub and used to cover the menu
     let right = rr.right;
-    for (const t of document.querySelectorAll(".pull-tabs")) { if (t.offsetParent === null || t.hidden) continue; const b = t.getBoundingClientRect(); if (b.width && b.left > rr.left + rr.width / 2) right = Math.min(right, b.left - 8); }
+    for (const t of document.querySelectorAll(".pull-tabs")) { if (t.hidden) continue; const b = t.getBoundingClientRect(); if (b.width && b.height && b.left > rr.left + rr.width / 2) right = Math.min(right, b.left - 8); }   // (fixed, so no offsetParent to test)
     const w = menu.offsetWidth || 280;
-    menu.style.left = `${clamp(x, 8, Math.max(8, right - rr.left - w))}px`;
-    menu.style.top = `${clamp(y, 8, rr.height - 60)}px`;
+    // the account menu is lifted above the side panels too (an open LOG or RULES panel is fixed to the window, above the
+    // hub's layer, and used to cover it): it's positioned in window coordinates (css: .hub-menu[data-owner="account"])
+    const lift = owner === "account" ? 1 : 0;
+    menu.style.left = `${clamp(x, 8, Math.max(8, right - rr.left - w)) + (lift ? rr.left : 0)}px`;
+    menu.style.top = `${clamp(y, 8, rr.height - 60) + (lift ? rr.top : 0)}px`;
     menu.dataset.owner = owner;
     menu.classList.add("show");
+    // once it's on screen at its real size, pull it back inside the edge if it still pokes past it
+    requestAnimationFrame(() => { const b = menu.getBoundingClientRect(), over = b.right - right; if (over > 0) menu.style.left = `${parseFloat(menu.style.left) - over}px`; });
   }
   function closeMenu() { menu.classList.remove("show", "at-send"); delete menu.dataset.owner; }
   document.addEventListener("pointerdown", function outside(e) {

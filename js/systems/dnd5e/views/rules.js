@@ -6,7 +6,7 @@ import { el, asyncView, chip } from "../ui.js";
 import { browser } from "../components/browser.js";
 import { pageTitle, editionSwitch, attribution } from "./common.js";
 import { getSettings } from "../store.js";
-import { renderMarkdown, renderDesc } from "../../../markdown.js";
+import { renderMarkdown, renderDesc } from "../../../ui/markdown.js";
 import { docItems, warmGlossary } from "../glossary.js";
 
 export function renderRules(container) {

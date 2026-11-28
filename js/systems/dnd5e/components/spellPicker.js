@@ -3,7 +3,7 @@
 // "add spells" dialog.
 
 import { el, chip } from "../ui.js";
-import { renderDesc } from "../../../markdown.js";
+import { renderDesc } from "../../../ui/markdown.js";
 import { spellLevelText, componentsText } from "./spellCard.js";
 
 // opts: { spells, selected:[ids], max:number|null, onChange(ids), locked:[ids] (shown ticked, not changeable) }

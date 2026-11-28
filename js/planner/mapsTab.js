@@ -1,5 +1,5 @@
 // The Map editor (the DM's; players get the same tools for their own maps). One map can be shown on the hub: it
-// becomes the minimap and full map every player has (js/hubMap.js), with the places you reveal, everyone's tokens and,
+// becomes the minimap and full map every player has (js/hub/hubMap.js), with the places you reveal, everyone's tokens and,
 // if you turn it on, the fog of war. For that map this editor works on the live copy: tokens are where players have
 // actually moved them, the mist is drawn over the image (see-through for you), and "Brush away mist" clears it where you
 // drag.
@@ -15,7 +15,7 @@ import { el, btn, chip, textInput, selectEl, field, toast, confirmDialog, prompt
 import { getPlan, mutatePlan, newMap, uid } from "./store.js";
 import { readAsDataUrl, imageSize, getImage, deleteImage } from "./mapStore.js";
 import { getDmToken } from "../systems/dnd5e/dmAccess.js";
-import { uploadFile, fileUrl, fileBlob, deleteFile, listFiles } from "../network.js";
+import { uploadFile, fileUrl, fileBlob, deleteFile, listFiles } from "../core/network.js";
 
 // Upload an image (a File or Blob) as a map file in this campaign. Resolves to the file record, or throws with the
 // server's reason (a full quota, a file over the size limit, ...).
@@ -49,12 +49,12 @@ async function mapImageUrl(m) {
   if (m.fileId) return fileUrl(m.fileId);
   return getImage(m.id).catch(() => null);
 }
-import { publishPartyMap, updatePartyMapLive, clearPartyMap, getRoster, getPartyMap, moveOnMap, setMapFog, setMapAreas } from "../network.js";
-import { drawFog, areaPoints, areaDraft, mapGrid, colName, areaAt, gridRef } from "../mapView.js";
+import { publishPartyMap, updatePartyMapLive, clearPartyMap, getRoster, getPartyMap, moveOnMap, setMapFog, setMapAreas } from "../core/network.js";
+import { drawFog, areaPoints, areaDraft, mapGrid, colName, areaAt, gridRef } from "../hub/mapView.js";
 import { placeNodes, placeOnMaps, pinFields, nodeForPin } from "./places.js";
 import { syncPlacePins } from "./placeSync.js";
 import { mountMapChrome } from "./mapChrome.js";
-import { wheelIntent, wheelPx } from "../wheelIntent.js";
+import { wheelIntent, wheelPx } from "../ui/wheelIntent.js";
 
 // Shrink a map image so it is small enough to share with the table (a JPEG up to 1600 px on its longest side).
 async function shrinkImage(dataUrl, max = 1600, limit = 2_300_000) {
@@ -151,7 +151,7 @@ export function renderMapsTab(panel, shared = {}, arg = null) {
 
   // ------------------------------------------------------------ places (D&D): Whiteboard cards dragged onto the map as labels
   // A label remembers the area it is in (only if it is in one) so the Whiteboard card can say so; players are told the area
-  // from the live map when they open the label (js/hubMap.js).
+  // from the live map when they open the label (js/hub/hubMap.js).
   function syncPinAreas() {
     const m = current();
     if (!m || !dm) return;

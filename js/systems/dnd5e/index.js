@@ -67,7 +67,7 @@ export default {
   pullTabs: [
     { id: "dice", label: "DICE", title: "Dice Roller", render: (host, state) => import("./views/dice.js").then((m) => m.renderDice(host, state)) },
     // the DM's own, lower down and only once DM access is on: who has pinged you, in order
-    { id: "pings", label: "PINGS", title: "Pings", render: (host) => import("../../dmPings.js").then((m) => m.renderPingsTab(host)), dm: true },
+    { id: "pings", label: "PINGS", title: "Pings", render: (host) => import("../../ui/dmPings.js").then((m) => m.renderPingsTab(host)), dm: true },
   ],
   // not in the sidebar: the DM opens the map editor from the hub's minimap
   hiddenViews: [{ id: "mapeditor", label: "Map editor", render: renderMapEditor }],
@@ -76,7 +76,7 @@ export default {
   async loadData() { return { system: "dnd5e" }; },
   mount() {
     // Rule keywords in any rules text become links with a hover card (glossary.js); loaded after first paint.
-    Promise.all([import("./glossary.js"), import("../../markdown.js")]).then(([g, md]) => {
+    Promise.all([import("./glossary.js"), import("../../ui/markdown.js")]).then(([g, md]) => {
       md.setKeywordLinker((root, o) => g.linkKeywords(root, o));
       g.wireKeywordClicks();
       g.warmGlossary();

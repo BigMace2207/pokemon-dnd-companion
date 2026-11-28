@@ -1,7 +1,7 @@
-// js/sessionRecap.js: the Session recap widget's summary.
+// js/hub/sessionRecap.js: the Session recap widget's summary.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildRecap } from "../../js/sessionRecap.js";
+import { buildRecap } from "../../js/hub/sessionRecap.js";
 
 const H = 3600;
 test("an empty log has no recap", () => {

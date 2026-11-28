@@ -8,7 +8,7 @@ import { statBlock, monsterLine } from "../components/statblock.js";
 import { pageTitle, editionSwitch, attribution } from "./common.js";
 import { getSettings, getDm, updateDm } from "../store.js";
 import { CR_LIST, crLabel } from "../engine/rules.js";
-import { getViewState, setViewState } from "../../../viewState.js";
+import { getViewState, setViewState } from "../../../core/viewState.js";
 import { addToDraft } from "./encounter.js";
 
 export function renderBestiary(container) {

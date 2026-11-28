@@ -2,7 +2,7 @@
 // editor uses it to drop generated NPCs, hooks, encounters and so on into a scene as text, and the Generators tab
 // shows the same results as cards with a small options form per generator (OPTIONS).
 
-import { loadData } from "../data.js";
+import { loadData } from "../core/data.js";
 import { GENERATORS as DND } from "./dndText.js";
 import * as poke from "./pokeGenerators.js";
 import { toText } from "./pokeGenerators.js";

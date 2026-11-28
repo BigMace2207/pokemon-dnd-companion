@@ -1,9 +1,9 @@
-import { el, typePill, statBars } from "../components.js";
-import { METHOD_LABELS, GAME_LABELS, DEFAULT_GAME } from "../data.js";
-import { spriteImg } from "../sprites.js";
-import { goToMove, consumePendingPokemon } from "../navState.js";
-import { getViewState, setViewState } from "../viewState.js";
-import { attachInfoTooltip, tooltipTitle, tooltipRow } from "../infoTooltip.js";
+import { el, typePill, statBars } from "../ui/components.js";
+import { METHOD_LABELS, GAME_LABELS, DEFAULT_GAME } from "../core/data.js";
+import { spriteImg } from "../pokemon/sprites.js";
+import { goToMove, consumePendingPokemon } from "../core/navState.js";
+import { getViewState, setViewState } from "../core/viewState.js";
+import { attachInfoTooltip, tooltipTitle, tooltipRow } from "../ui/infoTooltip.js";
 
 export function renderPokedex(container, state) {
   container.innerHTML = "";

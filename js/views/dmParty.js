@@ -3,12 +3,12 @@
 // party, PC and bag), so it's live without anyone doing anything. Shown in the Control Centre's Players tab and in the
 // DM's PARTY pull tab.
 
-import { el, typePill } from "../components.js";
-import { getRoster } from "../network.js";
+import { el, typePill } from "../ui/components.js";
+import { getRoster } from "../core/network.js";
 import { getDmToken } from "../systems/dnd5e/dmAccess.js";
-import { calcAllStats } from "../calc.js";
-import { spriteUrl } from "../sprites.js";
-import { trainerSpriteUrl } from "../trainerSpritePicker.js";
+import { calcAllStats } from "../pokemon/calc.js";
+import { spriteUrl } from "../pokemon/sprites.js";
+import { trainerSpriteUrl } from "../ui/trainerSpritePicker.js";
 
 const REFRESH_MS = 5000;
 

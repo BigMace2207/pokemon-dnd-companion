@@ -2,9 +2,9 @@
 // data/pokemon-dnd/rulebook.json by tools/export_rulebook.py and rendered here.
 // A contents list, full-text search, next/previous, and shortcuts to the matching calculators.
 
-import { el } from "../components.js";
-import { renderMarkdown } from "../markdown.js";
-import { getViewState, setViewState } from "../viewState.js";
+import { el } from "../ui/components.js";
+import { renderMarkdown } from "../ui/markdown.js";
+import { getViewState, setViewState } from "../core/viewState.js";
 
 let dataPromise = null;
 const load = () => (dataPromise ||= fetch("data/pokemon-dnd/rulebook.json").then((r) => { if (!r.ok) throw new Error(`Couldn't load the rulebook (${r.status}). Run tools/export_rulebook.py.`); return r.json(); }).catch((e) => { dataPromise = null; throw e; }));

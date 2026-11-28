@@ -41,7 +41,7 @@
   background-attachment: fixed;
   font-size: calc(20px * var(--s));
 }
-/* the stars and the dot grid are separate layers (js/cosmicParallax.js) that only ever move by transform, so the parallax
+/* the stars and the dot grid are separate layers (js/fx/cosmicParallax.js) that only ever move by transform, so the parallax
    never repaints the page */
 #cosmicSky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; display: none; }
 :root[data-theme="cosmic"] #cosmicSky { display: block; }
@@ -154,7 +154,7 @@
 :root:is([data-theme="cosmic"], [data-theme="lava"]) .dice-widget-result { color: #fff; }
 :root:is([data-theme="cosmic"], [data-theme="lava"]) .quick-console-header strong { font-family: var(--font-head); font-weight: 400; font-size: calc(24px * var(--s)); }
 
-/* ---- Rayquaza, a constellation in the cosmic sky (js/constellation.js), drawn like a star chart: a faint glowing
+/* ---- Rayquaza, a constellation in the cosmic sky (js/fx/constellation.js), drawn like a star chart: a faint glowing
    outline of the figure, gold four-point stars along its body joined by one thin line ---- */
 .constellation { opacity: .62; position: absolute; display: block; width: min(46vmin, 500px); height: auto; overflow: visible; pointer-events: none; will-change: transform; }
 .sky-constellation { right: 5vw; top: 10vh; }
@@ -196,7 +196,7 @@ html.m .sky-constellation.con-entei { width: 74vw; left: 38vw; right: auto; top:
 .login-page .grid-2 { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .login-page .btn { width: 100%; min-height: 44px; }
 
-/* ---- the nebula (js/nebula.js): violet smoke, breathing light flares and drifting shards behind the stars ---- */
+/* ---- the nebula (js/fx/nebula.js): violet smoke, breathing light flares and drifting shards behind the stars ---- */
 .nebula { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .neb-cloud { position: absolute; border-radius: 50%; will-change: transform; }
 .neb-cloud.c1 { left: 18%; top: -18%; width: 70vmax; height: 46vmax; opacity: .55;
@@ -241,7 +241,7 @@ html.m .neb-shard:nth-child(2n) { display: none; }   /* fewer on a phone */
 #cosmicSky .nebula { z-index: 0; }
 
 
-/* ---- the graphics setting (js/gfx.js, <html data-gfx>): what's switched off on medium and low ---- */
+/* ---- the graphics setting (js/ui/gfx.js, <html data-gfx>): what's switched off on medium and low ---- */
 /* glass panels blurring what's behind them: a moving sky has to be re-blurred every frame, the dearest effect there is.
    Medium and low use solid glass instead (each panel's own colour, a touch more opaque). */
 :root:is([data-gfx="medium"], [data-gfx="low"]) * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
@@ -257,7 +257,7 @@ html.m .neb-shard:nth-child(2n) { display: none; }   /* fewer on a phone */
 /* without the blur, the see-through cards need a solid dark fill so their text stays readable over the sky */
 :root:is([data-theme="cosmic"], [data-theme="lava"]):is([data-gfx="medium"], [data-gfx="low"]) :is(.card, .table-wrap, .pull-panel, .pl-drawer, .hub-drawer, .hub-dex, .hub-people-drop) { background-color: rgba(20, 20, 24, .93); }
 
-/* One constellation at a time (js/constellation.js cycleConstellations): fades in, stays a few seconds, fades out */
+/* One constellation at a time (js/fx/constellation.js cycleConstellations): fades in, stays a few seconds, fades out */
 .constellation.cycle { opacity: 0; transition: opacity 1.6s ease-in-out; }
 .constellation.cycle.shown { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .constellation.cycle { transition: none; } }

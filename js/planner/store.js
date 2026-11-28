@@ -6,8 +6,8 @@
 //   - Map images are too big for the save; they live in IndexedDB on the device (see mapStore.js). Only the
 //     map's name and labels are saved here.
 
-import { loadSave, writeSave, getSystemData } from "../storage.js";
-import { getActiveCampaign, sharePlan } from "../network.js";
+import { loadSave, writeSave, getSystemData } from "../core/storage.js";
+import { getActiveCampaign, sharePlan } from "../core/network.js";
 import { normalizeBoard, defaultBounds } from "./board.js";
 
 export const uid = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;

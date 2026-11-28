@@ -10,7 +10,7 @@ import {
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../data");
 const read = (n) => JSON.parse(fs.readFileSync(path.join(dir, n), "utf8"));
 
-// the same indexes js/data.js builds for the app
+// the same indexes js/core/data.js builds for the app
 const pokemon = read("pokemon.json"), moves = read("moves.json"), items = read("items.json"), evolutions = read("evolutions.json"), movesets = read("movesets.json");
 const evolvesFrom = new Map();
 for (const { from, to, method } of evolutions) { if (!evolvesFrom.has(to)) evolvesFrom.set(to, []); evolvesFrom.get(to).push({ name: from, method }); }

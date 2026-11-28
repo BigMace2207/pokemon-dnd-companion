@@ -3,8 +3,8 @@
 // one) in Settings -> Members. There is no DM password: ensureDmToken() just asks the server, and gets a token only if
 // your account has DM access.
 
-import { el } from "../../components.js";
-import { dmLogin, checkDmToken } from "../../network.js";
+import { el } from "../../ui/components.js";
+import { dmLogin, checkDmToken } from "../../core/network.js";
 
 export const DM_TOKEN_KEY = "pokemon-dnd-dm-token";
 

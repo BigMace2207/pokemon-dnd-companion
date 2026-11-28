@@ -2,7 +2,7 @@
 // says so); the DM's notes are private.
 
 import { el, btn, chip, textInput, field, selectEl, download, debounce, toast, confirmDialog } from "../systems/dnd5e/ui.js";
-import { renderMarkdown } from "../markdown.js";
+import { renderMarkdown } from "../ui/markdown.js";
 import { getPlan, mutatePlan, newNote, batched, uid } from "./store.js";
 import { getDm } from "../systems/dnd5e/store.js";
 

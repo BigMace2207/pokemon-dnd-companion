@@ -3,10 +3,10 @@
 // checklists in full. Read-only: the players edit their own. Refreshes every 20 seconds while open.
 
 import { el, btn, chip, toast } from "../systems/dnd5e/ui.js";
-import { getAllPlans } from "../network.js";
-import { renderMarkdown } from "../markdown.js";
+import { getAllPlans } from "../core/network.js";
+import { renderMarkdown } from "../ui/markdown.js";
 import { listProgress } from "./store.js";
-import { loadSave } from "../storage.js";
+import { loadSave } from "../core/storage.js";
 import { normalizeBoard } from "./board.js";
 import { renderBoardApp } from "./boardView.js";
 

@@ -1,15 +1,15 @@
-import { el, field, makeCombo, typePill, statBars } from "../components.js";
-import { calcAllStats } from "../calc.js";
-import { STATUS_OPTIONS } from "../statusEffects.js";
-import { loadSave, writeSave, newMon } from "../storage.js";
-import { addLogEntry } from "../log.js";
-import { spriteImg } from "../sprites.js";
-import { handleLevelUp, learnableMoveNames, canKnowMove } from "../levelUp.js";
-import { teamToText, parseTeamText } from "../teamExport.js";
-import { getViewState, setViewState } from "../viewState.js";
-import { goToPokemon, goToStatCalc } from "../navState.js";
-import { getFullTurn } from "../network.js";
-import { monIsLiveCombatant } from "../battleGate.js";
+import { el, field, makeCombo, typePill, statBars } from "../ui/components.js";
+import { calcAllStats } from "../pokemon/calc.js";
+import { STATUS_OPTIONS } from "../pokemon/statusEffects.js";
+import { loadSave, writeSave, newMon } from "../core/storage.js";
+import { addLogEntry } from "../core/log.js";
+import { spriteImg } from "../pokemon/sprites.js";
+import { handleLevelUp, learnableMoveNames, canKnowMove } from "../pokemon/levelUp.js";
+import { teamToText, parseTeamText } from "../pokemon/teamExport.js";
+import { getViewState, setViewState } from "../core/viewState.js";
+import { goToPokemon, goToStatCalc } from "../core/navState.js";
+import { getFullTurn } from "../core/network.js";
+import { monIsLiveCombatant } from "../pokemon/battleGate.js";
 
 // Persistent party (max 6) + PC box, saved to this browser's localStorage.
 // Nothing here is shared reference data like the rest of the app — it's

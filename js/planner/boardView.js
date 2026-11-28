@@ -23,26 +23,26 @@ import { openMapLink } from "./mapLink.js";
 import { KINDS, kindOf } from "./kinds.js";
 import { placeTypesFor, placeOnMaps } from "./places.js";
 import { syncPlacePins } from "./placeSync.js";
-import { gridRef } from "../mapView.js";
+import { gridRef } from "../hub/mapView.js";
 import { cleanMon, TEAM_MAX } from "./board.js";
-import { getNpcs, getNpc, getWildList, getWildMon, dmAction } from "../network.js";
+import { getNpcs, getNpc, getWildList, getWildMon, dmAction } from "../core/network.js";
 import { ensureDmToken } from "../systems/dnd5e/dmAccess.js";
-import { spriteUrl } from "../sprites.js";
-import { trainerSpriteUrl, openTrainerPortraitPicker } from "../trainerSpritePicker.js";
-import { dexPanel, CARD_MIME } from "../hubDex.js";
+import { spriteUrl } from "../pokemon/sprites.js";
+import { trainerSpriteUrl, openTrainerPortraitPicker } from "../ui/trainerSpritePicker.js";
+import { dexPanel, CARD_MIME } from "../hub/hubDex.js";
 import { pokemonState } from "./textGens.js";
 import { generateMon } from "./pokeGenerators.js";
 import { currentEncounterLevel, relevelTeam, partyAverage, currentDndParty } from "./partyLevel.js";
-import { askLevel } from "../levelAsk.js";
-import { wheelIntent } from "../wheelIntent.js";
-import { hubSound, nodeSound, sessionSound } from "../hubSound.js";
-import { createStarCanvas, HUB_STAR_LAYERS } from "../starCanvas.js";
-import { nebulaLayer } from "../nebula.js";
-import { constellation as makeConstellation, cycleConstellations } from "../constellation.js";
+import { askLevel } from "../ui/levelAsk.js";
+import { wheelIntent } from "../ui/wheelIntent.js";
+import { hubSound, nodeSound, sessionSound } from "../fx/hubSound.js";
+import { createStarCanvas, HUB_STAR_LAYERS } from "../fx/starCanvas.js";
+import { nebulaLayer } from "../fx/nebula.js";
+import { constellation as makeConstellation, cycleConstellations } from "../fx/constellation.js";
 
 // Whiteboard motion and sound: a new node blooms in, a removed one shrinks away, a picked-up node lifts and tilts a
 // little and settles when dropped, a re-roll fades the new result in, a re-levelled team pops, cards snap into slots,
-// and each of those has its sound (js/hubSound.js kinds place, remove, pick, drop, snap, link, roll, levelUp/Down,
+// and each of those has its sound (js/fx/hubSound.js kinds place, remove, pick, drop, snap, link, roll, levelUp/Down,
 // open, close). Motion is transform/opacity only, under 0.25s, played once per action (never on a redraw), and off
 // for prefers-reduced-motion.
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1147,7 +1147,7 @@ export function renderBoardApp(panel, { system, readonly = false, boards = null,
   vp.addEventListener("wheel", (ev) => {
     if (!ev.ctrlKey && ev.target.closest(".pl-node-body")) return;   // let a node's text scroll
     ev.preventDefault();
-    // a touchpad's two-finger scroll pans the board; a pinch or a mouse wheel zooms (js/wheelIntent.js)
+    // a touchpad's two-finger scroll pans the board; a pinch or a mouse wheel zooms (js/ui/wheelIntent.js)
     if (wheelIntent(ev) === "pan") { stopViewAnim(); const v = view(); setView(v.x - ev.deltaX, v.y - ev.deltaY, v.z); return; }
     zoomAt(ev.clientX, ev.clientY, ev.ctrlKey ? Math.exp(-ev.deltaY * 0.01) : ev.deltaY < 0 ? 1.18 : 1 / 1.18, ev.ctrlKey);
   }, { passive: false });

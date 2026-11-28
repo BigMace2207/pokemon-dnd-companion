@@ -2,9 +2,9 @@
 // -- see init() in js/app.js. Rendered into the main container with the
 // sidebar hidden, same as the campaign-select screen that follows it.
 
-import { el } from "../components.js";
-import { renderAccountCard } from "../accountCard.js";
-import { rayquazaConstellation } from "../constellation.js";
+import { el } from "../ui/components.js";
+import { renderAccountCard } from "../account/accountCard.js";
+import { rayquazaConstellation } from "../fx/constellation.js";
 
 // The sign-in page is in the cosmic theme whatever this device's theme is: deep space, Rayquaza's constellation above a
 // glass card. It's only shown on the page (never saved), so the device's own theme comes back once a campaign opens.

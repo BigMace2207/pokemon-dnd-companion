@@ -9,7 +9,7 @@ import { pageTitle, editionSwitch, attribution } from "./common.js";
 import { getSettings, activeCharacter, saveCharacter } from "../store.js";
 import { derive, classSummary } from "../engine/character.js";
 import { learnTargets, addSpell } from "../engine/spellbook.js";
-import { getViewState, setViewState } from "../../../viewState.js";
+import { getViewState, setViewState } from "../../../core/viewState.js";
 
 export function renderSpells(container) {
   container.replaceChildren();

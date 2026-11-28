@@ -1,5 +1,5 @@
 /* ===========================================================================
-   Rule keywords (js/systems/dnd5e/glossary.js), the shared hover card (js/tooltip.js), the dragonborn ancestry table and
+   Rule keywords (js/systems/dnd5e/glossary.js), the shared hover card (js/ui/tooltip.js), the dragonborn ancestry table and
    hover polish. Sizes follow style.css: calc(Npx * var(--s)), text 12px minimum, motion under .25s, transform/opacity only.
    =========================================================================== */
 

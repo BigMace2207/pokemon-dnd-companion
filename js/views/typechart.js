@@ -1,4 +1,4 @@
-import { el, field } from "../components.js";
+import { el, field } from "../ui/components.js";
 
 function cellClass(v) {
   if (v === 0) return "tc-0";

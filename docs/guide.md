@@ -274,16 +274,16 @@ folder (`D:\Pokemon D&D\Logo.png`), copied in as `app/assets/logo.png`.
 
 ## Notes on accuracy vs. the spreadsheet
 
-- All four calculators (`js/calc.js`) are hand-ported line-for-line from the
+- All four calculators (`js/pokemon/calc.js`) are hand-ported line-for-line from the
   spreadsheet's own formulas — same stat growth formula, same damage
   formula, same catch-rate/accuracy math. If you ever change a formula in the
-  spreadsheet, update the matching function in `js/calc.js` too (it won't
+  spreadsheet, update the matching function in `js/pokemon/calc.js` too (it won't
   pick up formula edits automatically — only value edits, via `export_data.py`).
 - **One deliberate deviation:** the spreadsheet's Hit Chance / Catch Chance
   sheets use a "roll *under* your %" rule (`roll×5 <= chance`), which makes a
   *lower* d20 roll better — counterintuitive if you're used to D&D, where a
   big roll is always good. The app flips this to "roll *over* (100 − chance)"
-  (`successThreshold()` in `js/calc.js`), which is the mirror image of the
+  (`successThreshold()` in `js/pokemon/calc.js`), which is the mirror image of the
   same probability — Accuracy/Catch % still means exactly what it says — but
   now a bigger roll always helps you. Both sheets in the .xlsx still use the
   original roll-under rule if you ever compare by hand.
@@ -306,7 +306,7 @@ folder (`D:\Pokemon D&D\Logo.png`), copied in as `app/assets/logo.png`.
   Pokémon's own real abilities) and Item (pulled from `data/items.json`,
   built by `export_items.py` from PokeAPI) as autocomplete fields.
 - **Item effects are partially automatic.** A curated subset of ~55 items —
-  see `js/itemEffects.js` — is folded straight into the damage number:
+  see `js/pokemon/itemEffects.js` — is folded straight into the damage number:
   Choice Band/Specs (×1.5 to the Attack/Sp. Atk stat), Life Orb (×1.3 all
   damage), Expert Belt (×1.2 on super-effective hits), Muscle Band/Wise
   Glasses (×1.1 Physical/Special), the classic type-boosting items/Incenses/
@@ -321,7 +321,7 @@ folder (`D:\Pokemon D&D\Logo.png`), copied in as `app/assets/logo.png`.
   multiplier at all, so guessing would be worse than leaving them for you to
   apply by hand.
 - **Ability effects are partially automatic too**, same idea, ~25 abilities
-  — see `js/abilityEffects.js`: Huge Power/Pure Power/Hustle/Gorilla Tactics
+  — see `js/pokemon/abilityEffects.js`: Huge Power/Pure Power/Hustle/Gorilla Tactics
   (stat boosts), Adaptability (STAB becomes ×2 instead of ×1.5), Technician
   (×1.5 for power ≤60 moves), Overgrow/Blaze/Torrent/Swarm (×1.5 to
   matching-type moves at ≤1/3 HP), Tinted Lens (×2 on not-very-effective
@@ -335,7 +335,7 @@ folder (`D:\Pokemon D&D\Logo.png`), copied in as `app/assets/logo.png`.
   Everything else (crit chance, weather, terrain, contact, turn order,
   "first turn out" checks, etc.) is still reference-only, labeled the same
   `[auto-applied ✓]` / `[reference only]` way as items.
-- **Status conditions** (`js/statusEffects.js`) now show up on the Damage
+- **Status conditions** (`js/pokemon/statusEffects.js`) now show up on the Damage
   Calculator too, for both sides. Burn is auto-applied (halves Physical
   damage); Poison/Paralysis/Sleep/Freeze/Confusion aren't (they change
   action economy — skip a turn, hit yourself — not the damage formula), but
@@ -356,7 +356,7 @@ A "Battle" nav item gives players a classic-Pokémon-game-style screen
 instead of forms and tables: your lead Pokémon's back sprite bottom-left,
 whatever the Dungeon Master's Full Turn console has going on top-right
 (front sprite, name, level, HP bar), and a FIGHT / BAG / POKÉMON / RUN
-menu at the bottom, all built from real sprite art (`js/sprites.js`, images
+menu at the bottom, all built from real sprite art (`js/pokemon/sprites.js`, images
 under `sprites/` — see `export_sprites.py` above).
 
 This is a *view* onto the DM's encounter, not a second combat engine
@@ -440,7 +440,7 @@ No setup beyond what phones/tablets already needed for the calculators.
   JSON API (trainer registration/listing, a per-trainer inbox, and one
   shared battle document) backed by a plain in-memory dict — no database,
   no new dependencies, still pure Python stdlib. Clients poll it every
-  2.5–4 seconds rather than holding a live connection (`js/network.js`),
+  2.5–4 seconds rather than holding a live connection (`js/core/network.js`),
   which is simple and dependency-free at the cost of a few seconds of
   latency — fine for a turn-based tabletop game. A trainer who stops
   pinging (closes the tab, walks out of Wi-Fi range) silently drops off
@@ -565,7 +565,7 @@ against a throwaway temp folder.
 A password-gated section (nav item **Control Centre**) for running battles
 and narrating events — each campaign has its own random DM password, shown to
 the campaign owner on the Settings page (regenerate it there any time).
-Logging in gets you a session token (`js/network.js`
+Logging in gets you a session token (`js/core/network.js`
 → `/api/dm/login`) stored in this browser's `localStorage`, checked against
 on every DM action server-side — so a player who never enters the password
 literally cannot call the DM endpoints, even by poking around in the
@@ -596,7 +596,7 @@ Six tabs:
 
   An **online trainer's** Pokémon never gets edited directly — changes go
   out as a **directive** (`/api/directives/<id>`) their own browser polls
-  for and applies to its own local save (`js/directives.js`), the moment
+  for and applies to its own local save (`js/core/directives.js`), the moment
   it arrives, no matter which page they're on. **NPCs and wild Pokémon
   have no device of their own**, so for those the DM's action *is* the
   change — written straight into the library entry, which is why their
@@ -678,7 +678,7 @@ it needs the password.
 
 Trainer Sheet now has a **Save / Load Character** box: your progress
 already autosaves with no name needed (unchanged), but you can *also*
-save a named snapshot (`js/storage.js` — `saveAsNamed`/`loadNamed`) and
+save a named snapshot (`js/core/storage.js` — `saveAsNamed`/`loadNamed`) and
 reload it later — handy for a shared computer, or keeping more than one
 character. Loading one overwrites your current active save (with a
 confirmation first), so save under a name before switching if you want to
@@ -692,7 +692,7 @@ come back to what's there now.
   shared record of what happened in a fight.
 - **My Log** (nav item, private to this device): the opposite end —
   personal, out-of-battle history. It's pure `localStorage`
-  (`js/log.js`), so it never touches the server or leaves this browser at
+  (`js/core/log.js`), so it never touches the server or leaves this browser at
   all; it fills in from two sources: local actions in My Team (adding/
   leveling/healing a Pokémon, moving it to/from the PC) and DM directives
   once applied (a personal note, an out-of-battle heal). Nothing you do
@@ -702,7 +702,7 @@ come back to what's there now.
 
 The Damage Calculator (attacker *and* defender independently), Hit Chance,
 Stat Calculator and Initiative Tracker all now start with a
-**"Load From…"** card (`js/savedMonPicker.js`) offering your own My Team
+**"Load From…"** card (`js/ui/savedMonPicker.js`) offering your own My Team
 (Party + PC), **any currently-online player's team**, the DM's NPC Library,
 or the DM's Wild Library — pick one and hit **Use This Pokémon** to fill in
 species, level, item, ability, status, and current HP in one go, instead of

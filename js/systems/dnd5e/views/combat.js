@@ -22,8 +22,8 @@ import {
   healthStatus, concentrationDc, pcCombatant, customCombatant,
 } from "../engine/encounter.js";
 import { CONDITION_NAMES_2014 } from "../engine/rules.js";
-import { dmAction, listTrainers, getTrainerTeam, sendNoteToDm, getBattleLog, postBattleLog } from "../../../network.js";
-import { loadSave } from "../../../storage.js";
+import { dmAction, listTrainers, getTrainerTeam, sendNoteToDm, getBattleLog, postBattleLog } from "../../../core/network.js";
+import { loadSave } from "../../../core/storage.js";
 
 export function renderCombat(container) {
   container.replaceChildren();

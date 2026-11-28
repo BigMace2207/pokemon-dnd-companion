@@ -1,8 +1,8 @@
-import { el, typePill } from "../components.js";
-import { GAME_LABELS, DEFAULT_GAME } from "../data.js";
-import { consumePendingMove, goToPokemon } from "../navState.js";
-import { getViewState, setViewState } from "../viewState.js";
-import { attachInfoTooltip, tooltipTitle, tooltipRow } from "../infoTooltip.js";
+import { el, typePill } from "../ui/components.js";
+import { GAME_LABELS, DEFAULT_GAME } from "../core/data.js";
+import { consumePendingMove, goToPokemon } from "../core/navState.js";
+import { getViewState, setViewState } from "../core/viewState.js";
+import { attachInfoTooltip, tooltipTitle, tooltipRow } from "../ui/infoTooltip.js";
 
 export function renderMoves(container, state) {
   container.innerHTML = "";

@@ -12,13 +12,13 @@
 //    character go into the combat tracker, initiative is rolled, the fight is published, and the tracker opens.
 //    A player's click opens the Combat page to follow it.
 
-import { el } from "../components.js";
+import { el } from "../ui/components.js";
 import { activeCharacter, getSettings, getDm } from "../systems/dnd5e/store.js";
 import { loadSet, peekCtx, loadCtx, spellLevelLabel } from "../systems/dnd5e/data.js";
 import { derive, classLabel } from "../systems/dnd5e/engine/character.js";
 import { pcCombatant, rollInitiative } from "../systems/dnd5e/engine/encounter.js";
 import { resetCombat, mutateCombat, addMonsterToCombat, publishCombat } from "../systems/dnd5e/combatState.js";
-import { listTrainers, getTrainerTeam } from "../network.js";
+import { listTrainers, getTrainerTeam } from "../core/network.js";
 import { getPlan } from "../planner/store.js";
 import { placeNodes, placeOnMaps, pinFields } from "../planner/places.js";
 import { widgetsFor, widgetIcon, WEATHER_DEFAULT, placeHere } from "./widgets.js";
@@ -52,7 +52,7 @@ export const TITLE = "Cosmos Dungeons";
 export const WELCOME = "Everyone in the campaign is here. Leave notes, draw, and watch for the DM's encounters: when one is started, the fight begins.";
 
 // ---- the sky: a sea of lava, blurred, churning slowly, with embers drifting up -----------------------------------------
-export { lavaSky } from "../lavaTheme.js";   // the same sea that sits behind every D&D page
+export { lavaSky } from "../fx/lavaTheme.js";   // the same sea that sits behind every D&D page
 
 // ---- your character ------------------------------------------------------------------------------------------------------
 function summary() {
@@ -139,7 +139,7 @@ export function itemGlyph(rec, it = {}) {
   if (it.magic || rec?.rarity) return KIND_GLYPH.magic;
   return KIND_GLYPH.gear;
 }
-// which bag sound an item makes when it's picked up (js/hubSound.js itemSound)
+// which bag sound an item makes when it's picked up (js/fx/hubSound.js itemSound)
 export function itemSoundKind(glyph) {
   return { [KIND_GLYPH.potion]: "medicine", [KIND_GLYPH.scroll]: "tm", [KIND_GLYPH.weapon]: "held", [KIND_GLYPH.armor]: "held", [KIND_GLYPH.ring]: "money", [KIND_GLYPH.wand]: "tm", [KIND_GLYPH.magic]: "held", [KIND_GLYPH.coin]: "money" }[glyph] || "key";
 }

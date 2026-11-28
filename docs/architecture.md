@@ -7,16 +7,16 @@ scaffold, and more can be added without touching the shell.
 ```
 index.html            page skeleton (nav is built at runtime)
 js/app.js             SHELL: router, campaign gate, themes, sync polling, brand
-js/network.js         SHELL: API client (campaign-scoped)
-js/storage.js         SHELL: local + server-mirrored player save
-js/deviceSettings.js  SHELL: theme, hidden pages, selected campaign
+js/core/network.js         SHELL: API client (campaign-scoped)
+js/core/storage.js         SHELL: local + server-mirrored player save
+js/core/deviceSettings.js  SHELL: theme, hidden pages, selected campaign
 js/views/settings.js  SHELL: Settings page (shared by every system)
 js/views/library.js   SHELL: the Library (own books + e-reader), in every system's "App" group
 js/library/           IndexedDB store, ZIP/EPUB/DOCX parsers, flow + PDF readers
-js/lavaTheme.js       SHELL: builds the Lava Tower ambient layer (css/lava.css styles the theme)
-js/markdown.js        SHELL: safe Markdown renderer (rules text, notes, the rulebook)
+js/fx/lavaTheme.js       SHELL: builds the Lava Tower ambient layer (css/lava.css styles the theme)
+js/ui/markdown.js        SHELL: safe Markdown renderer (rules text, notes, the rulebook)
 js/views/campaignSelect.js  SHELL: choose / create / join a campaign
-js/console.js, logDrawer.js, diceWidget.js, trainerPresence.js ... shared widgets
+js/ui/console.js, logDrawer.js, diceWidget.js, trainerPresence.js ... shared widgets
 js/systems/
   registry.js         registerSystem / getSystem / setActiveSystem
   index.js            the list of installed systems  <-- add yours here
@@ -68,7 +68,7 @@ export default {
    put its views next to it. Keep its data in `data/<id>/`.
 2. Register it in `js/systems/index.js` (one `registerSystem(...)` line).
 3. Add the id to `KNOWN_SYSTEMS` in `server.py`.
-4. Store per-player data with `getSystemData(save, "<id>")` (js/storage.js) so
+4. Store per-player data with `getSystemData(save, "<id>")` (js/core/storage.js) so
    it never collides with another system's fields.
 
 Campaigns choose their system when created (Create Campaign → Game system).
@@ -81,7 +81,7 @@ Everyone who joins gets that system's pages automatically.
   Damage Calculator, live battle and both DM consoles.
 - `data/special_moves.json` holds the moves the sheet has no dice for
   (fixed damage, level damage, % of HP, OHKO, variable-power, Z-moves,
-  "DM decides"). Edit it to tune them; `js/specialMoves.js` applies it.
+  "DM decides"). Edit it to tune them; `js/pokemon/specialMoves.js` applies it.
 
 
 ## The D&D 5e system
@@ -104,7 +104,7 @@ DOM with `el()` and load lazily.
 `systems/dnd5e/glossary.js` turns every Rules-page entry (conditions, skills, damage types, rules sections, racial extras like
 Draconic Ancestry) into a keyword. `markdown.js` calls a registered linker on every rendered rules text, so a keyword anywhere
 becomes a link that opens its Rules entry (`openRules`), with a hover card; on the Rules page every mention is also coloured and
-bold. `js/tooltip.js` is the one hover card for the whole app (`data-tip`, and native `title`s are upgraded to it). The character
+bold. `js/ui/tooltip.js` is the one hover card for the whole app (`data-tip`, and native `title`s are upgraded to it). The character
 builder keeps its draft in localStorage (`pokemon-dnd-dnd-builder-draft`) on every change and when you leave, and the Characters page
 offers Continue / Discard. The dragonborn ancestry table is `engine/dragons.js`.
 
@@ -132,7 +132,7 @@ markup from an allow-list (the CSP forbids anything else anyway). PDFs use the v
 css/cosmic.css and css/vvd.css write their rules as `:root:is([data-theme="cosmic"], [data-theme="lava"])` (glass cards
 with hairlines, pills, Space Grotesk tools, serif titles), and css/lava.css, loaded after them, warms the colours
 (basalt, molten orange buttons, D&D gold, ivory selected pills, Cinzel page titles). Behind every lava page
-`js/lavaTheme.js` keeps a fixed `#lavaSky`: the same blurred lava sea and rising embers as the hub (`lavaSky()`, CSS in
+`js/fx/lavaTheme.js` keeps a fixed `#lavaSky`: the same blurred lava sea and rising embers as the hub (`lavaSky()`, CSS in
 css/hub.css "the lava hub"), hidden on full-screen pages that draw their own. It moves by transform/opacity only and is
 still for `prefers-reduced-motion`, Low graphics and Settings → Appearance → Lava effects: Calm (`data-lava-fx="calm"`).
 The old Lava Tower theme (brick wall, WebGL cylinder, floors) is archived in the second brain, and in git up to f864226.
@@ -181,7 +181,7 @@ gift twice). `/api/roster` without the DM token gives only names, portraits and 
 
 A separate copy of the interface for phones, switched by a class on `<html>`: `js/layout-init.js` (a classic script in
 `<head>`, before first paint) adds `m` for a coarse pointer on a viewport up to 820px, or as forced in Settings
-(`localStorage` key `pkdnd-layout`: auto / phone / desktop). `js/mobileMode.js` keeps it live (rotation, resizing) and
+(`localStorage` key `pkdnd-layout`: auto / phone / desktop). `js/ui/mobileMode.js` keeps it live (rotation, resizing) and
 fires `layout-changed`. Everything phone-only is in `css/mobile.css` under `html.m`, so the desktop layout never changes.
 On the hub, `js/mobile/wheel.js` mounts a radial wheel (hidden on desktop) whose options hub.js supplies, and turns the
 bag, Dex, people list, encounters drawer and menus into drag-to-dismiss bottom sheets (`sheetDrag`). Motion follows
@@ -196,8 +196,8 @@ holds the places (pins, each `revealed` or not), tokens (players by trainer id, 
 `GET /api/partymap?id=<your trainer id>` returns the map as that person may see it (`map_view_for`): hidden places are
 never sent; with private fog a player gets only their own cleared spots and token. Players move their own token with
 `/api/partymap/move` (the DM's token moves any), which clears the mist there; the DM sets fog and brushes with
-`/api/partymap/fog`. The DM's live updates keep the positions players moved to (`merge_map_tokens`). `js/mapView.js`
-draws a map (image, fog canvas, places, tokens) for the hub's minimap and full map (`js/hubMap.js`), the Map editor and
+`/api/partymap/fog`. The DM's live updates keep the positions players moved to (`merge_map_tokens`). `js/hub/mapView.js`
+draws a map (image, fog canvas, places, tokens) for the hub's minimap and full map (`js/hub/hubMap.js`), the Map editor and
 the players' Hub map drawer.
 
 ## Battle turns
@@ -265,7 +265,7 @@ and fades in; with none, the hub is "cosmic": four repeating star patterns (`.hu
 and zoom out only as far as `EDGE_PAD` board units round everything on it (at least `BASE_AREA`), so the edge moves out as
 content is placed near it; bumping into it lights a glow on that side. A system's `onHub` list (Pokémon: settings,
 planner, library) keeps those pages routable but out of the sidebar, as buttons on the hub, and `hiddenViews` are routable pages that aren't in the sidebar (Pokémon: the
-Pokédex and Move Dex, which are pull-outs on the hub, `js/hubDex.js`). Hub items `mon` and `move` are cards that store
+Pokédex and Move Dex, which are pull-outs on the hub, `js/hub/hubDex.js`). Hub items `mon` and `move` are cards that store
 only a name (and dex number); `hubDex.js fillCard` draws them from the rules data. A ping may carry `item`, the id of the
 thing it points at, and is drawn as frames round that item. Other players' cursors are inside `.hub-world` (board
 coordinates), so they stay on the same spot of the board while you zoom or pan; `--ik` (1/zoom) keeps their arrow and
@@ -280,7 +280,7 @@ A system with `noSidebar: true` (Pokémon) has no sidebar at all: `html.no-sideb
 becomes a home button, and the system's own home page provides the way to every page (the hub's LEFT_PAGES and
 RIGHT_PAGES). `nav` still lists every page so the router knows them.
 
-Pull tabs (`js/logDrawer.js`): LOG is always on the right edge; a system adds more with `pullTabs: [{ id, label, title,
+Pull tabs (`js/ui/logDrawer.js`): LOG is always on the right edge; a system adds more with `pullTabs: [{ id, label, title,
 render, wide }]` (Pokémon: RULES and TYPES). A tab's page is rendered once, the first time it opens, and kept. `POST /api/hub/op`
 puts, deletes or clears items: notes, text and drawings belong to whoever made them; encounter buttons need the DM token.
 A button's hover card is computed by the server from the DM's NPC and Wild libraries (`hub_button_preview`), so it
@@ -302,7 +302,7 @@ character (`team.dnd`), rolls initiative and publishes it with `publishCombat`. 
 `encounter` and `monster` sources. The sidebar is hidden on the hub (`html.hub-full`) and every page is in the "All
 pages" menu (`openPagesMenu`, built from the manifest's nav). The roster (`/api/roster?token=`) gives the DM each
 online player's character trimmed by `roster_pc` (name, classes, level, HP, AC); the Whiteboard's D&D Random
-encounter is sized from it (`currentDndParty` in js/planner/partyLevel.js). js/ambience.js `buildLavaAmbience` is the
+encounter is sized from it (`currentDndParty` in js/planner/partyLevel.js). js/fx/ambience.js `buildLavaAmbience` is the
 D&D soundscape; app.js starts it for dnd5e campaigns.
 
 ## The D&D Map editor
@@ -349,7 +349,7 @@ campaign by invite code. One above the other on a phone. Styles are `css/start.c
 ## Interface preferences (Settings)
 
 Settings → Interface also has **Transparency** (the hub's bars and panels, 0 to 80% see-through: `data-glass` + `--ui-glass`) and a switch for the **dots** on the board (`data-hub-dots="off"`). The minimap is a quiet bezel: a hairline ring, a faint halo, four compass ticks and a small area name (css/hub.css, the last block). Settings is sectioned: Account, Campaign, Members (owner), Video (theme, graphics, window), Audio, Interface (sizes, phone layout, cursor, the
-sidebar's pages) and Accessibility (text size, reduce motion, high contrast, strong focus), then Admin. `js/uiPrefs.js` keeps the device's
+sidebar's pages) and Accessibility (text size, reduce motion, high contrast, strong focus), then Admin. `js/ui/uiPrefs.js` keeps the device's
 choices in localStorage (`pkdnd-ui`), applies them as `--ui-<part>` custom properties and `data-reduce-motion` / `data-contrast` / `data-focus`
 on `<html>`, and `js/layout-init.js` does the same before first paint (keep the key and ranges in step: a test reads both). `css/ui-prefs.css`
 zooms each bar by its own variable (`zoom` changes layout size, so nothing needs repositioning). The text size multiplies `--s`
@@ -446,34 +446,34 @@ Inter was dropped as too generic. If you add a family, add it to the `<link>` in
 
 - Eggs: the DM action `giveEgg` stores `state.eggs[id]` (with the species, never sent to the player) and queues a `giveEgg`
   directive; the player's save gets `save.eggs`. `POST /api/egg/hatch` (owner of the egg only) reveals the species once;
-  `js/eggs.js` makes the level-1 Pokémon with `startingMoves`.
-- Moves: `js/levelUp.js` `canKnowMove` — level-up moves at or below the Pokémon's level, or egg moves. The team page
+  `js/pokemon/eggs.js` makes the level-1 Pokémon with `startingMoves`.
+- Moves: `js/pokemon/levelUp.js` `canKnowMove` — level-up moves at or below the Pokémon's level, or egg moves. The team page
   refuses other typed moves and marks existing ones (`.move-invalid`).
-- Hub sounds: `js/hubSound.js` synthesises everything with Web Audio (no files), pans by screen x, and runs through a
+- Hub sounds: `js/fx/hubSound.js` synthesises everything with Web Audio (no files), pans by screen x, and runs through a
   generated reverb. The AudioContext is made on the first gesture; `pkdnd-hub-sound` = "off" turns it off on a device.
   It also has `itemSound` (a sound per bag section, played on the bag's dragstart), `moveSound` (per type, a launch and
-  a hit timed by js/moveFx.js) and `playCry`: the real game cries streamed from the PokeAPI cries collection by sprite id
+  a hit timed by js/fx/moveFx.js) and `playCry`: the real game cries streamed from the PokeAPI cries collection by sprite id
   (Ogg), or Pokémon Showdown's MP3 by name where Ogg won't play. Those two hosts are the only extra `media-src` in the CSP;
   cries are never stored in the repo or on the server.
   Levels: the game cries are mastered ~40 dB hotter than the hub's sounds, so the Ogg runs through the hub mix
   (crossOrigin; PokeAPI allows it) at CRY_GAIN with a little reverb; Showdown has no CORS, so its MP3 just plays very
   quietly. Item and move sounds use only sine/triangle tones and noise filtered below ~3kHz, and each has a LEVEL trim
   measured with `renderSound` (an OfflineAudioContext render) so they all sit within ~1 dB of a hub click / drop.
-- Move animations: `js/moveFx.js` draws on a throw-away `.move-fx` layer inside `.battle-stage` (transform/opacity
+- Move animations: `js/fx/moveFx.js` draws on a throw-away `.move-fx` layer inside `.battle-stage` (transform/opacity
   only, Web Animations). battleview.js plays your own move before submitting it (the HP drops on the hit), and on a poll
   plays new "used <move>" Battle Log lines (`parseMoveLine`) on the old scene before drawing the new HP. Slots carry
   `data-cid`. Reduced motion gets a soft glow only; Low graphics halves the particles.
-- Hub cards for a player's own Pokémon (`fillTeamMon` in js/hubDex.js, class `team`) show the whole sheet.
+- Hub cards for a player's own Pokémon (`fillTeamMon` in js/hub/hubDex.js, class `team`) show the whole sheet.
 - Draw on a phone: the pen's colours sit on a half circle round the wheel dot (`.pen-arc`), with one brush-size button that
   opens into the three sizes; on a computer the same size button is in the bar above the tools.
 - The phone wheel (`js/mobile/wheel.js`) is paged by group: a sideways swipe turns exactly one page (flick or a third of
   the way), never more, with dots for the pages.
 - The Map editor is its own page for Pokémon campaigns (`js/views/mapEditor.js`, hub button left of the Whiteboard); a
   Whiteboard node's map link opens it through `sessionStorage` "mapeditor-open". D&D 5e keeps it as a Whiteboard drawer.
-- Rayquaza's constellation (`js/constellation.js`, one SVG: a faint outline image `sprites/sky/rayquaza-lines.png` plus gold
+- Rayquaza's constellation (`js/fx/constellation.js`, one SVG: a faint outline image `sprites/sky/rayquaza-lines.png` plus gold
   four-point stars along the body, star-chart style) is in the cosmic sky (`cosmicParallax.js`), the hub's
   starfield and the sign-in page (`loginGate.js`, always cosmic, not saved as the device theme).
-- The nebula (`js/nebula.js`: violet smoke clouds, breathing light flares, drifting shards; CSS animations on
+- The nebula (`js/fx/nebula.js`: violet smoke clouds, breathing light flares, drifting shards; CSS animations on
   transform/opacity only) sits behind the stars in the cosmic sky and the hub. The star layers also rise slowly forever.
 - The hub sky zooms with the board about the same point (stars grow and shrink in place), and pans with parallax.
 - The Map editor page uses `renderMapsTab(..., { hubLayout: true })`: the map fills the page over the sky, sections
@@ -481,12 +481,12 @@ Inter was dropped as too generic. If you add a family, add it to the `<link>` in
 - A newly published hub map starts with fog on; republishing the same map keeps its fog.
 - The app blocks the browser's right-click menu except in text boxes (`app.js`). The Bag's add box uses `makeCombo`,
   its list moved onto the page so it isn't clipped.
-- Wheel input on the boards (hub, Whiteboard, Map editor, hub map) goes through `js/wheelIntent.js`: a touchpad's two-finger
+- Wheel input on the boards (hub, Whiteboard, Map editor, hub map) goes through `js/ui/wheelIntent.js`: a touchpad's two-finger
   scroll pans, a pinch (ctrlKey) or a mouse wheel notch zooms; a gesture keeps its meaning until the wheel goes quiet.
 - The hub's constellation only scales about its centre when zooming (it drifts a fifth of a pan).
 - Opening or reloading a campaign always starts on the system's `defaultView` (the hub for Pokémon), not the page in the URL.
-- Performance: the stars (hub and cosmic sky) are one screen-sized canvas, `js/starCanvas.js` (the old CSS star tiles were
-  many screens of animated texture: hundreds of MB of graphics memory on a phone). The graphics setting `js/gfx.js`
+- Performance: the stars (hub and cosmic sky) are one screen-sized canvas, `js/fx/starCanvas.js` (the old CSS star tiles were
+  many screens of animated texture: hundreds of MB of graphics memory on a phone). The graphics setting `js/ui/gfx.js`
   (`<html data-gfx>`, set before paint in layout-init.js; Settings -> Appearance -> Graphics, default medium) gates the rest:
   medium/low drop backdrop-filter blur (re-blurring a moving sky every frame), nebula drift and most shards; low also
   stills the stars and drops comets, trails and the constellation twinkle. The edge mist only animates on a visible side.
@@ -507,10 +507,10 @@ Level box calls `relevelTeam`: new levels spread around it (ace highest), new mo
 
 ## Audio buses and the ambience
 
-js/hubSound.js builds one graph: master (0.32 x the Master slider) -> compressor, a shared echo + reverb, and three
+js/fx/hubSound.js builds one graph: master (0.32 x the Master slider) -> compressor, a shared echo + reverb, and three
 buses (sfx, ambience, pokemon), each a dry gain and a reverb send set from its slider (`pkdnd-audio`, percent, squared
 for the gain). `renderSound(play)` renders any sound offline for measuring; its callback gets `{ ctx, ambience }`.
-js/ambience.js (`buildAmbience`) is the background: a four-voice pad gliding through four chords, wandering noise, and
+js/fx/ambience.js (`buildAmbience`) is the background: a four-voice pad gliding through four chords, wandering noise, and
 far-off bells, all moved by AudioParam LFOs; it starts from app.js for Pokémon campaigns once the context is running
 and stops when sound is turned off. The whole context is suspended in a hidden tab.
 
@@ -528,8 +528,8 @@ Turn clears `cameInFor`. In DM mode the battle screen also plays combatants whos
 
 The shared map (`partyMap`) has `areas`: [{id, name, pts?, x, y, w, h, color}] in map units, cleaned by `clean_map_areas` (`pts`: a shape of 3-60 corners, with x/y/w/h its bounding box; an area without `pts` is a plain rectangle).
 The DM changes them with `/api/partymap/live` sending only `areas` (live now updates pins, tokens and areas each only
-when sent); publishing the same map again keeps them. `js/mapView.js` draws the grid (`mapGrid`, `gridRef`) and the
-areas under the fog; `areaAt` finds the smallest area holding a point, which `js/hubMap.js` writes round the minimap's
+when sent); publishing the same map again keeps them. `js/hub/mapView.js` draws the grid (`mapGrid`, `gridRef`) and the
+areas under the fog; `areaAt` finds the smallest area holding a point, which `js/hub/hubMap.js` writes round the minimap's
 ring. `js/mobile/touchDrag.js` turns a press-and-hold on any `[draggable=true]` into synthetic dragstart / dragover /
 drop / dragend events (with a stand-in DataTransfer) on the phone layout, so existing drop targets work with touch.
 

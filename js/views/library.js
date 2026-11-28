@@ -8,9 +8,9 @@ import { el, btn, chip, toast, confirmDialog, modal, field, selectEl, textInput 
 import { listBooks, addBook, updateBook, deleteBook, usage, persist } from "../library/store.js";
 import { detectFormat, FORMATS, openEpub, openDocx, thumb } from "../library/formats.js";
 import { openReader } from "../library/reader.js";
-import { getViewState, setViewState } from "../viewState.js";
-import { fetchMe } from "../account.js";
-import { listFiles, uploadFile, setFileMeta, deleteFile, fileBlob } from "../network.js";
+import { getViewState, setViewState } from "../core/viewState.js";
+import { fetchMe } from "../account/account.js";
+import { listFiles, uploadFile, setFileMeta, deleteFile, fileBlob } from "../core/network.js";
 
 const CLOUD_FORMATS = new Set(["pdf", "epub", "docx", "txt", "md", "html", "cbz"]);
 const EXT_FOR = { pdf: "pdf", epub: "epub", docx: "docx", txt: "txt", md: "md", html: "html", cbz: "cbz" };

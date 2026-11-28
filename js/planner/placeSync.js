@@ -3,7 +3,7 @@
 
 import { getPlan, mutatePlan } from "./store.js";
 import { getDmToken } from "../systems/dnd5e/dmAccess.js";
-import { updatePartyMapLive } from "../network.js";
+import { updatePartyMapLive } from "../core/network.js";
 import { placeNodes, pinFields, pinDiffers } from "./places.js";
 
 /** Brings every linked label in line with its place card, and the hub's copy of the map with it. True if any changed. */

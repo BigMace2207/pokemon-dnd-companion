@@ -7,7 +7,7 @@ import { getDm, updateDm } from "./store.js";
 import {
   newCombat, monsterCombatant, orderedCombatants, healthStatus, currentCombatant, cid,
 } from "./engine/encounter.js";
-import { dmAction, getFullTurn } from "../../network.js";
+import { dmAction, getFullTurn } from "../../core/network.js";
 
 export function getCombat() {
   const dm = getDm();

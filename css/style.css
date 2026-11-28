@@ -615,7 +615,7 @@ table.data-table tr.hi td { background: var(--accent-dim); font-weight: 700; }
 
 .has-info { cursor: help; }
 
-/* Generic hover/tap info popover (js/infoTooltip.js) -- the Battle screen's
+/* Generic hover/tap info popover (js/ui/infoTooltip.js) -- the Battle screen's
    combatant popover, and the Pokédex/Move Dex/Bag's item descriptions. */
 .info-tooltip {
   position: fixed; z-index: 1000; max-width: 280px;
@@ -683,7 +683,7 @@ table.data-table tr.hi td { background: var(--accent-dim); font-weight: 700; }
 .icon-picker-item:hover { border-color: var(--accent); background: var(--accent-dim); }
 .icon-picker-item img { width: 76px; height: 76px; object-fit: contain; image-rendering: pixelated; }
 
-/* ---------------- Pull tabs (js/logDrawer.js): LOG and the system's own (RULES, TYPES) ----------------
+/* ---------------- Pull tabs (js/ui/logDrawer.js): LOG and the system's own (RULES, TYPES) ----------------
    Tabs stacked on the right edge; panels slide out beside them. Dark glass in the hub's cosmic style, on every theme. */
 .pull-tabs { position: fixed; right: 0; top: calc(var(--topbar-h) + 72px); z-index: 880; display: flex; flex-direction: column; gap: 6px; }
 /* the DM's own tabs: a separate stack lower down, with clear space from the others */
@@ -748,7 +748,7 @@ table.data-table tr.hi td { background: var(--accent-dim); font-weight: 700; }
 }
 
 /* ---------------- Widget dock (Dice Tray + Quick Console buttons) ---------------- */
-/* Both floating buttons live in ONE fixed flex row (js/widgetDock.js), so
+/* Both floating buttons live in ONE fixed flex row (js/ui/widgetDock.js), so
    they always share a baseline, size and spacing -- no per-button offsets to
    drift apart at different window sizes. Their panels anchor to the same
    variables. env(safe-area-inset-*) keeps them clear of phone notches and
@@ -984,14 +984,14 @@ table.data-table tr.hi td { background: var(--accent-dim); font-weight: 700; }
 .toggle-switch input:checked + .slider::before { transform: translateX(18px); background: var(--accent); }
 .toggle-switch input:focus-visible + .slider { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 
-/* ---------------- Account card (js/accountCard.js) ---------------- */
+/* ---------------- Account card (js/account/accountCard.js) ---------------- */
 .auth-or { text-align: center; color: var(--text-dim); margin: calc(14px * var(--s)) 0 calc(10px * var(--s)); font-size: max(12px, calc(15px * var(--s))); text-transform: uppercase; letter-spacing: .12em; }
 .auth-providers { display: flex; flex-direction: column; align-items: center; gap: calc(10px * var(--s)); }
 .auth-providers .btn { width: 100%; max-width: 320px; }
 .auth-msg:empty { display: none; }
 .auth-msg { margin: calc(12px * var(--s)) 0 0; color: var(--bad); }
 
-/* ---------------- Account chip (title bar, js/accountChip.js) ---------------- */
+/* ---------------- Account chip (title bar, js/account/accountChip.js) ---------------- */
 .account-chip { position: relative; margin-left: auto; flex-shrink: 1; min-width: 0; }
 .account-chip:empty { display: none; }
 .account-chip-btn {
@@ -1304,7 +1304,7 @@ a, button, input, select, textarea, label, .nav-item, .pill-btn { touch-action: 
 .sheet-tools-row select { flex: 1 1 calc(160px * var(--s)); }
 .sheet-tools-row .view-sub:empty { display: none; }
 
-/* Move animations (js/moveFx.js): a throw-away layer above the battle scene, clipped to it, never clickable. */
+/* Move animations (js/fx/moveFx.js): a throw-away layer above the battle scene, clipped to it, never clickable. */
 .move-fx { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; border-radius: var(--radius); }
 .move-fx-p { position: absolute; display: block; pointer-events: none; will-change: transform, opacity; }
 .battle-textbox { z-index: 5; }   /* above the move animations */

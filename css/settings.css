@@ -47,3 +47,7 @@ label.aud-text { cursor: pointer; }
 }
 html.m .aud-row { padding: 14px; }
 @media (prefers-reduced-motion: reduce) { .aud-group, .aud-test { transition: none; } }
+/* (some themes tint every <label>: a switch row's title should read like the others) */
+:root label.aud-text strong { color: var(--text); opacity: 1; }
+:root label.aud-text span { color: var(--text-dim); }
+:root h5.aud-section { color: var(--text-dim); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }

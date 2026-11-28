@@ -4,7 +4,7 @@
 
 import { el, asyncView } from "../systems/dnd5e/ui.js";
 import { getDmToken } from "../systems/dnd5e/dmAccess.js";
-import { checkDmToken } from "../network.js";
+import { checkDmToken } from "../core/network.js";
 import { activeSystem } from "../systems/registry.js";
 import { setDmMode, pushShared } from "../planner/store.js";
 import { renderMapsTab } from "../planner/mapsTab.js";

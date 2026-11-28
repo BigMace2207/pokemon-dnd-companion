@@ -7,7 +7,7 @@ import { ABILITIES, averageHp } from "../engine/rules.js";
 import { roll } from "../engine/dice.js";
 import { loadSet } from "../data.js";
 import { pickOne } from "./choiceUi.js";
-import { renderDesc } from "../../../markdown.js";
+import { renderDesc } from "../../../ui/markdown.js";
 import { openFeatureChoice } from "./featureChoice.js";
 
 export function openLevelUp(S) {

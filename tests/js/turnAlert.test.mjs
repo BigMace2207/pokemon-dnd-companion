@@ -1,7 +1,7 @@
-// js/turnOf.js: whose turn it is in a published fight, for the turn alerts (js/turnAlert.js).
+// js/ui/turnOf.js: whose turn it is in a published fight, for the turn alerts (js/ui/turnAlert.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { turnOf } from "../../js/turnOf.js";
+import { turnOf } from "../../js/ui/turnOf.js";
 
 const dnd = (over = {}) => ({
   phase: "live", round: 2, currentIndex: 1,

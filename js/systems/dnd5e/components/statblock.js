@@ -6,7 +6,7 @@ import { el } from "../ui.js";
 import { abilityMod, crLabel, CR_XP, ABILITY_KEYS } from "../engine/rules.js";
 import { d20Test, damageRoll } from "../rolls.js";
 import { fmtMod } from "../engine/dice.js";
-import { renderInline } from "../../../markdown.js";
+import { renderInline } from "../../../ui/markdown.js";
 
 const signed = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
 

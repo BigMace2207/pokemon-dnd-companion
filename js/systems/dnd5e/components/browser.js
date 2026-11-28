@@ -17,7 +17,7 @@
 //   })
 
 import { el, field, selectEl, checkbox } from "../ui.js";
-import { getViewState, setViewState } from "../../../viewState.js";
+import { getViewState, setViewState } from "../../../core/viewState.js";
 
 export function browser(cfg) {
   const sk = cfg.stateKey;

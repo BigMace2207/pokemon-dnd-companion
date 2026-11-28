@@ -96,7 +96,7 @@ html.admin-full body { background: #0b0b0c; }
   .adm-camps .adm-tr > :nth-child(n + 3):not(:nth-child(5)) { display: none; }
 }
 
-/* the emailed-code boxes on the sign-in card (js/accountCard.js) */
+/* the emailed-code boxes on the sign-in card (js/account/accountCard.js) */
 .code-row { display: flex; gap: calc(10px * var(--s)); margin: calc(14px * var(--s)) 0; }
 .code-box { width: calc(56px * var(--s)); height: calc(64px * var(--s)); text-align: center; font-size: calc(28px * var(--s)); font-weight: 600; border-radius: calc(12px * var(--s)); }
 

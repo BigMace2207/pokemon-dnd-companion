@@ -6,7 +6,7 @@ import { browser } from "../components/browser.js";
 import { pageTitle, editionSwitch, attribution } from "./common.js";
 import { getSettings, activeCharacter, saveCharacter } from "../store.js";
 import { addItemRecord } from "../engine/character.js";
-import { renderDesc } from "../../../markdown.js";
+import { renderDesc } from "../../../ui/markdown.js";
 import { damageRoll } from "../rolls.js";
 
 const KIND_LABEL = { weapon: "Weapons", armor: "Armor", gear: "Adventuring gear", tool: "Tools", pack: "Packs", ammo: "Ammunition", mount: "Mounts & vehicles" };

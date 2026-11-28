@@ -11,8 +11,8 @@
 //  - Taps need ~8px of sideways travel (hysteresis) before a press becomes a swipe, so a tap on an option is never a swipe.
 // Reduced motion: no springs or bloom, the wheel just fades.
 
-import { el } from "../components.js";
-import { hubSound } from "../hubSound.js";
+import { el } from "../ui/components.js";
+import { hubSound } from "../fx/hubSound.js";
 
 const PER_PAGE = 5;  // options on the arc at once, at most (six crowd the labels)
 const R = 132;       // the ring's radius, in px

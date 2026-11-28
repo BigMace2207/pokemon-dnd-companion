@@ -7,7 +7,7 @@ import { spellDetail, spellLevelText } from "../../components/spellCard.js";
 import { spellPicker } from "../../components/spellPicker.js";
 import { classSpellIds, learnTargets, addSpell, removeSpell, togglePrepared, maxSpellLevel, alwaysPreparedNames, preparedCount, spellKindFor } from "../../engine/spellbook.js";
 import { ordinal } from "../../engine/rules.js";
-import { postBattleLog } from "../../../../network.js";
+import { postBattleLog } from "../../../../core/network.js";
 import { getSettings } from "../../store.js";
 
 const signed = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);

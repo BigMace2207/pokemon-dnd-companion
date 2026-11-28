@@ -3,12 +3,12 @@
 // Pokémon with health, status and held item, and what's in their bag), messages from players, and the battle log.
 // Each panel links to the page where you act on it.
 
-import { el } from "../components.js";
-import { getRoster, getFullTurn, getDmInbox, getBattleLog, dmAction } from "../network.js";
-import { spriteUrl } from "../sprites.js";
-import { trainerSpriteUrl } from "../trainerSpritePicker.js";
+import { el } from "../ui/components.js";
+import { getRoster, getFullTurn, getDmInbox, getBattleLog, dmAction } from "../core/network.js";
+import { spriteUrl } from "../pokemon/sprites.js";
+import { trainerSpriteUrl } from "../ui/trainerSpritePicker.js";
 import { hpOf } from "./dmParty.js";
-import { combatantLabel } from "../battleLabels.js";
+import { combatantLabel } from "../pokemon/battleLabels.js";
 
 const REFRESH_MS = 4000;
 

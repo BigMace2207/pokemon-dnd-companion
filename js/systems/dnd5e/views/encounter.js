@@ -10,8 +10,8 @@ import { evaluateEncounter, suggestEncounter, partyBudget, groupMultiplier } fro
 import { CR_LIST, crLabel } from "../engine/rules.js";
 import { monsterLine } from "../components/statblock.js";
 import { addMonsterToCombat } from "../combatState.js";
-import { listTrainers, getTrainerTeam } from "../../../network.js";
-import { loadSave } from "../../../storage.js";
+import { listTrainers, getTrainerTeam } from "../../../core/network.js";
+import { loadSave } from "../../../core/storage.js";
 
 // ---- draft helpers (also used by the Bestiary's "Add to encounter") ----
 

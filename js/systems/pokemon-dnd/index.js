@@ -2,7 +2,7 @@
 // Its views and engine files still live in js/views/ and js/*.js; this file
 // is the single manifest that plugs them into the app shell.
 
-import { loadData } from "../../data.js";
+import { loadData } from "../../core/data.js";
 import { renderPokedex } from "../../views/pokedex.js";
 import { renderMapEditor } from "../../views/mapEditor.js";
 import { renderMoves } from "../../views/moves.js";
@@ -19,8 +19,8 @@ import { renderTeam } from "../../views/team.js";
 import { renderTrainer } from "../../views/trainer.js";
 import { renderTrainersOnline } from "../../views/trainers.js";
 import { renderControlCentre } from "../../views/controlcentre.js";
-import { pollAndApplyDirectives } from "../../directives.js";
-import { mountQuickConsole } from "../../console.js";
+import { pollAndApplyDirectives } from "../../core/directives.js";
+import { mountQuickConsole } from "../../ui/console.js";
 
 export default {
   id: "pokemon-dnd",
@@ -72,7 +72,7 @@ export default {
     { id: "tiers", label: "TIERS", title: "Move Tier Guide", render: (host, state) => renderTierGuide(host, state), wide: true },
     { id: "library", label: "LIBRARY", title: "Library", render: (host) => renderLibrary(host), wide: true },
     // the DM's own, lower down and only once the DM password is in: music and sound effects, and the party at a glance
-    { id: "pings", label: "PINGS", title: "Pings", render: (host) => import("../../dmPings.js").then((m) => m.renderPingsTab(host)), dm: true },
+    { id: "pings", label: "PINGS", title: "Pings", render: (host) => import("../../ui/dmPings.js").then((m) => m.renderPingsTab(host)), dm: true },
     { id: "sound", label: "SOUND", title: "Music and Sound", render: (host, state, token) => renderSoundDrawer(host, token), dm: true },
     { id: "party", label: "PARTY", title: "The Party", render: (host, state) => renderDmParty(host, state), dm: true, wide: true },
   ],

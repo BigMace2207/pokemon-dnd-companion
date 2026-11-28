@@ -11,7 +11,7 @@
 // changes nothing (the hub's copy is polled every few seconds) costs nothing and never resets a scroll or a field.
 
 import { el, toast, confirmDialog, promptDialog, pickFile, checkbox } from "../systems/dnd5e/ui.js";
-import { gridRef, areaAt } from "../mapView.js";
+import { gridRef, areaAt } from "../hub/mapView.js";
 import { placeType } from "./places.js";
 
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;

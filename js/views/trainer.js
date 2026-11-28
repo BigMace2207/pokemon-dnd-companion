@@ -1,6 +1,6 @@
-import { el, field } from "../components.js";
-import { loadSave, writeSave, saveAsNamed, loadNamed, listNamedSaves, deleteNamedSave, exportSaveToFile, importSaveFromFile } from "../storage.js";
-import { makeTrainerSpritePicker } from "../trainerSpritePicker.js";
+import { el, field } from "../ui/components.js";
+import { loadSave, writeSave, saveAsNamed, loadNamed, listNamedSaves, deleteNamedSave, exportSaveToFile, importSaveFromFile } from "../core/storage.js";
+import { makeTrainerSpritePicker } from "../ui/trainerSpritePicker.js";
 
 const SKILL_GROUPS = {
   "Strength": ["Acrobatics", "Physicality", "Athletics"],

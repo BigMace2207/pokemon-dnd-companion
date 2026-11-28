@@ -1,4 +1,4 @@
-/* Interface preferences (Settings -> Interface and Accessibility; js/uiPrefs.js sets the variables on <html>, js/layout-init.js before first paint).
+/* Interface preferences (Settings -> Interface and Accessibility; js/ui/uiPrefs.js sets the variables on <html>, js/layout-init.js before first paint).
    Each part of the interface is zoomed by its own variable (1 = as designed). `zoom` changes the layout size, so a bigger bar pushes
    its neighbours the way a bigger bar would, and nothing needs repositioning. The text size is not here: it multiplies --s (style.css, vvd.css). */
 .hub-mini { zoom: var(--ui-minimap, 1); }

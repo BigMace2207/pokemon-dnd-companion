@@ -5,7 +5,7 @@ import { loadSet } from "../data.js";
 import { browser } from "../components/browser.js";
 import { pageTitle, editionSwitch, attribution } from "./common.js";
 import { getSettings } from "../store.js";
-import { renderDesc } from "../../../markdown.js";
+import { renderDesc } from "../../../ui/markdown.js";
 import { ABILITY_NAME } from "../engine/rules.js";
 
 export function renderRaces(container) {
