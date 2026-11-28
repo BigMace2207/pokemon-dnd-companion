@@ -51,3 +51,13 @@ html.m .aud-row { padding: 14px; }
 :root label.aud-text strong { color: var(--text); opacity: 1; }
 :root label.aud-text span { color: var(--text-dim); }
 :root h5.aud-section { color: var(--text-dim); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+
+/* Trainer page -> Icon colour (js/views/trainer.js, js/ui/iconColour.js): a preview of the hub's round trainer icon and
+   the swatches in one row (the swatch look itself is .hub-acct-colour in hub.css, shared with the D&D Account menu) */
+.icon-colour-field { display: flex; align-items: center; gap: calc(16px * var(--s)); flex-wrap: wrap; }
+.icon-colour-preview { position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 4px 16px rgba(0, 0, 0, .35); transition: background-color .15s; }
+.icon-colour-preview::after { content: attr(data-initial); font-weight: 700; font-size: 20px; color: #0b0b0c; }
+.icon-colour-face { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; image-rendering: pixelated; transform: scale(1.5) translateY(14%); }
+.icon-colour-field .icon-colours { flex: 1; min-width: 240px; max-width: 460px; grid-template-columns: repeat(10, 1fr); padding: 0; }
+@media (max-width: 600px) { .icon-colour-field .icon-colours { grid-template-columns: repeat(5, 1fr); } }

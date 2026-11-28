@@ -1291,19 +1291,47 @@ export function renderHub(container, state) {
       node.style.transform = `translate(${c.x}px, ${c.y}px)`;
     }
   }
+  // Who's here (top right): each person's trainer icon (their portrait sprite, from the campaign roster; the initial on
+  // their cursor colour when they have none). Redrawn only when the people or their pictures change, not on every sync,
+  // so the pictures don't reload; a click goes to that person's latest cursor position.
+  const spriteById = new Map();
+  let spritesAt = 0, peopleSig = "", peopleNow = new Map();
+  async function refreshSprites() {
+    spritesAt = Date.now();
+    const roster = (await getRoster().catch(() => null)) || [];
+    for (const r of roster) if (r?.id) spriteById.set(r.id, r.sprite || "");
+    peopleSig = "";   // (draw again with the pictures)
+  }
+  function myFace() {
+    const f = meBadge.querySelector("img.hub-me-face");
+    return f ? f.src : "";
+  }
   function drawPeople(list) {
     const all = [{ id: me.id, name: me.name, color: me.color, self: true }, ...list];
+    const since = Date.now() - spritesAt;   // (new people: ask after 15s at most; someone's new portrait: within a minute)
+    if ((all.some((p) => !p.self && !spriteById.has(p.id)) && since > 15000) || since > 60000) refreshSprites();
+    peopleNow = new Map(all.map((p) => [p.id, p]));
+    const pic = (p) => (p.self ? myFace() : spriteById.get(p.id) ? trainerSpriteUrl(spriteById.get(p.id)) : "");
+    const sig = all.slice(0, 9).map((p) => `${p.id}:${p.name}:${p.color}:${pic(p)}`).join("|") + `#${all.length}`;
+    if (sig === peopleSig) return;
+    peopleSig = sig;
     const avatar = (p) => {
       const isNew = !knownPeople.has(p.id);
       knownPeople.add(p.id);
-      const b = el("button", { type: "button", class: `hub-avatar${p.self ? " self" : ""}${isNew ? " pop" : ""}`, style: `--c:${p.color}`, title: p.self ? `${p.name} (you)` : `Go to ${p.name}`, "aria-label": p.self ? `${p.name} (you)` : `Go to ${p.name}'s cursor` }, (p.name || "?").slice(0, 1).toUpperCase());
-      if (!p.self) b.addEventListener("click", () => lookAt(p.x, p.y));
+      const src = pic(p);
+      const b = el("button", { type: "button", class: `hub-avatar${p.self ? " self" : ""}${isNew ? " pop" : ""}${src ? " has-sprite" : ""}`, style: `--c:${p.color}`, title: p.self ? `${p.name} (you)` : `Go to ${p.name}`, "aria-label": p.self ? `${p.name} (you)` : `Go to ${p.name}'s cursor` },
+        src ? el("img", { class: "hub-avatar-sprite", src, alt: "", draggable: "false" }) : (p.name || "?").slice(0, 1).toUpperCase());
+      if (p.self) paintIconColourOn(b);
+      else b.addEventListener("click", () => { const now = peopleNow.get(p.id); if (now) lookAt(now.x, now.y); });
       return b;
     };
     people.replaceChildren(...[...all.slice(0, 9).map(avatar),
       all.length > 9 ? el("span", { class: "hub-avatar more" }, `+${all.length - 9}`) : null,
       el("span", { class: "hub-online" }, `${all.length} here`)].filter(Boolean));
   }
+  // your own icon in the pill wears the colour you picked on the Trainer page, like the account button
+  function paintIconColourOn(b) { const c = loadSave().accountColor; if (c) b.style.setProperty("--me-bg", c); }
+  window.addEventListener("icon-colour-changed", () => { peopleSig = ""; });
 
   // ------------------------------------------------------------------ items
   const itemEls = new Map();
@@ -1733,7 +1761,7 @@ export function renderHub(container, state) {
 
   // the account menu (js/hub/accountMenu.js): bound to the hub's shared menu, its DM token and the player preview
   const acctMenu = accountMenu({
-    menu, closeMenu: () => closeMenu(), openMenuAt: (...a) => openMenuAt(...a), root, accountBtn, me, openFromHub: (v) => openFromHub(v),
+    menu, closeMenu: () => closeMenu(), openMenuAt: (...a) => openMenuAt(...a), root, accountBtn, me, dnd: DND, openFromHub: (v) => openFromHub(v),
     dmToken: () => dmToken, viewing: () => viewAs, enterViewAs: (who) => enterViewAs(who), exitViewAs: () => exitViewAs(),
   });
   const openAccountMenu = () => acctMenu.open();

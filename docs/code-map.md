@@ -33,7 +33,9 @@ app to change one thing. Each folder holds one concern; a file's first comment s
 |---|---|---|
 | Campaign list / start screen / creating or joining | `js/views/campaignSelect.js`, `css/start.css`, `js/core/network.js` (campaign calls) | the hub, maps, Whiteboard |
 | Loading a campaign, page routing | `js/app.js`, `js/systems/registry.js` | page files |
-| Hub account menu, campaign switcher, icon colour, "view as a player" | `js/views/hub.js` (search `openAccountMenu`, `enterViewAs`), `css/hub.css` (search `account`) | everything else |
+| Hub account menu, campaign switcher, "view as a player" | `js/hub/accountMenu.js`, `js/views/hub.js` (search `enterViewAs`), `css/hub.css` (search `account`) | everything else |
+| Trainer icon colour | `js/ui/iconColour.js`, `js/views/trainer.js` (the picker), `css/settings.css` (search `icon-colour`) | |
+| Who's online pill (top right) | `js/views/hub.js` (search `drawPeople`), `css/hub.css` (search `hub-avatar`) | |
 | Hub board items, dragging, snapping, tidy, arrow keys | `js/views/hub.js` sections `items`, `pointer: pan, drag, draw, place`, `drag effects`; `js/hubKits/paper.js` | maps, widgets |
 | Hub widgets | `js/hubKits/widgets.js` (+ `HUB_WIDGETS` in `server.py` for a new id) | hub.js |
 | Hub minimap / full map | `js/hub/hubMap.js`, `js/hub/mapView.js` | campaign loading |

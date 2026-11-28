@@ -1,6 +1,7 @@
 import { el, field } from "../ui/components.js";
 import { loadSave, writeSave, saveAsNamed, loadNamed, listNamedSaves, deleteNamedSave, exportSaveToFile, importSaveFromFile } from "../core/storage.js";
-import { makeTrainerSpritePicker } from "../ui/trainerSpritePicker.js";
+import { makeTrainerSpritePicker, trainerSpriteUrl } from "../ui/trainerSpritePicker.js";
+import { iconColourPicker, ICON_COLOURS } from "../ui/iconColour.js";
 
 const SKILL_GROUPS = {
   "Strength": ["Acrobatics", "Physicality", "Athletics"],
@@ -75,10 +76,20 @@ export function renderTrainer(container, state) {
     renderSkills();
   });
 
+  // the trainer icon at the top right of the hub: your portrait on a background colour you pick here (js/ui/iconColour.js)
+  const iconFace = el("img", { class: "icon-colour-face", alt: "", draggable: "false" });
+  const iconPreview = el("span", { class: "icon-colour-preview", "aria-hidden": "true" }, [iconFace]);
+  const paintPreview = () => {
+    iconPreview.style.background = (ICON_COLOURS.includes(save.accountColor) && save.accountColor) || ICON_COLOURS[0];
+    if (t.sprite) { iconFace.src = trainerSpriteUrl(t.sprite); iconFace.hidden = false; iconPreview.dataset.initial = ""; }
+    else { iconFace.hidden = true; iconPreview.dataset.initial = (t.name || "?").trim().charAt(0).toUpperCase() || "?"; }
+  };
+  const iconColourRow = el("div", { class: "icon-colour-field" }, [iconPreview, iconColourPicker({ preview: iconPreview, current: ICON_COLOURS.includes(save.accountColor) ? save.accountColor : "", onPick: (c) => { save.accountColor = c; persist(); } })]);
   const spritePicker = makeTrainerSpritePicker({
     initial: t.sprite,
-    onSelect: (file) => { t.sprite = file; persist(); },
+    onSelect: (file) => { t.sprite = file; persist(); paintPreview(); },
   });
+  paintPreview();
 
   // Save and load live as two icons beside the heading; each opens a small panel under it (sheetTools below)
   const sheetPanel = el("div", { class: "sheet-tools-panel", hidden: "" });
@@ -99,6 +110,7 @@ export function renderTrainer(container, state) {
     el("div", { class: "grid-3" }, [field("Cash (£)", cashInput), field("Badges (0–8)", badgesInput), field("Proficiency Bonus", profBonusInput)]),
     field("Backstory", backstoryInput),
     field("Portrait", spritePicker),
+    field("Icon colour (your icon at the top right of the hub)", iconColourRow),
   ]));
 
   // --- Named save slots: an extra, opt-in way to keep this character,

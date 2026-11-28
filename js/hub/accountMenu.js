@@ -4,30 +4,19 @@
 //
 // ctx: {
 //   menu, closeMenu(), openMenuAt(x, y, owner), root, accountBtn,   the hub's shared menu and where to put it
-//   me, openFromHub(view), isDm(), viewing() -> {name}|null,       who you are and what you're doing
+//   me, dnd, openFromHub(view), viewing() -> {name}|null,         who you are, which side, what you're doing
 //   dmToken(), enterViewAs({id, name}), exitViewAs(),              the preview (hub.js)
 // }
 
 import { el } from "../ui/components.js";
-import { loadSave, writeSave } from "../core/storage.js";
+import { loadSave } from "../core/storage.js";
+import { iconColourPicker } from "../ui/iconColour.js";
 import { listMyCampaigns, getRoster } from "../core/network.js";
 import { logout } from "../account/account.js";
 import { getSelectedCampaignId, setSelectedCampaignId, clearSelectedCampaignId } from "../core/deviceSettings.js";
 
-// the account button's background: your choice from the menu, kept in your save (so it follows you to other devices)
-export const ACCOUNT_COLOURS = ["#ffffff", "#e8e4ff", "#c4b5fd", "#93c5fd", "#86efac", "#fde68a", "#fdba74", "#fca5a5", "#f9a8d4", "#27272a"];
-export function accountColour() { const c = loadSave().accountColor; return ACCOUNT_COLOURS.includes(c) ? c : ""; }
-export function paintAccountColour(btn) {
-  const c = accountColour();
-  if (c) btn.style.setProperty("--acct-bg", c); else btn.style.removeProperty("--acct-bg");
-  btn.classList.toggle("dark-bg", c === "#27272a");
-}
-function setAccountColour(btn, c) {
-  const s = loadSave();
-  s.accountColor = c;
-  writeSave(s);
-  paintAccountColour(btn);
-}
+// the icon colour lives in js/ui/iconColour.js (the Trainer page has the picker; a D&D campaign's menu keeps one)
+export { paintIconColour as paintAccountColour } from "../ui/iconColour.js";
 
 /** The account menu's two screens, bound to the hub. Returns { open(), openViewAs() }. */
 export function accountMenu(ctx) {
@@ -38,17 +27,6 @@ export function accountMenu(ctx) {
   };
   const item = (label, fn, cls = "") => { const b = el("button", { type: "button", class: `hub-menu-item ${cls}` }, label); b.addEventListener("click", () => { closeMenu(); fn(); }); return b; };
   const leave = (id) => { if (id) setSelectedCampaignId(id); else clearSelectedCampaignId(); location.hash = ""; location.reload(); };
-
-  function colours() {
-    const row = el("div", { class: "hub-acct-colours", role: "radiogroup", "aria-label": "Account icon colour" });
-    const cur = accountColour() || ACCOUNT_COLOURS[0];
-    for (const c of ACCOUNT_COLOURS) {
-      const b = el("button", { type: "button", class: `hub-acct-colour${c === cur ? " on" : ""}`, role: "radio", "aria-checked": String(c === cur), "aria-label": `Icon colour ${c}`, title: c, style: `--c:${c}` });
-      b.addEventListener("click", () => { setAccountColour(accountBtn, c); row.querySelectorAll(".hub-acct-colour").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", String(on)); }); });
-      row.append(b);
-    }
-    return row;
-  }
 
   function open() {
     const camps = el("div", { class: "hub-acct-camps", role: "group", "aria-label": "Your campaigns" }, [el("p", { class: "hub-menu-note" }, "Loading campaigns…")]);
@@ -61,9 +39,8 @@ export function accountMenu(ctx) {
       item("All campaigns…", () => leave(null)),
       ...(ctx.dmToken() ? [item("View as a player…", () => openViewAs())] : viewing ? [item(`Exit ${viewing.name}'s view`, () => ctx.exitViewAs())] : []),
       el("hr", { class: "hub-menu-rule" }),
-      el("p", { class: "hub-menu-note hub-acct-head" }, "Icon colour"),
-      colours(),
-      el("hr", { class: "hub-menu-rule" }),
+      // (a Pokémon campaign picks the icon colour on the Trainer page; D&D has no Trainer page, so it stays here)
+      ...(ctx.dnd ? [el("p", { class: "hub-menu-note hub-acct-head" }, "Icon colour"), iconColourPicker(), el("hr", { class: "hub-menu-rule" })] : []),
       item("Settings", () => ctx.openFromHub("settings")),
       item("Sign out", async () => { await logout(); location.reload(); }, "danger"),
     );

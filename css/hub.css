@@ -1500,3 +1500,10 @@ html.m .hub-viewas { top: calc(env(safe-area-inset-top) + 64px); font-size: 13px
 
 /* the account menu sits above the side panels and pull tabs (fixed, z 879/880), in window coordinates (hub.js openMenuAt) */
 .hub-menu[data-owner="account"] { position: fixed; z-index: 895; }
+
+/* who's here (top right): trainer icons. The picture sits on a light disc ringed in that person's cursor colour; your own
+   disc is the colour you picked on the Trainer page (js/ui/iconColour.js) */
+.hub-avatar.has-sprite { overflow: hidden; background: var(--me-bg, #e8e4ff); box-shadow: 0 0 0 2px #18181b, 0 0 0 3.5px var(--c); }
+.hub-avatar.has-sprite:not(.self) { background: #e8e4ff; }
+.hub-avatar-sprite { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; image-rendering: pixelated; transform: scale(1.5) translateY(14%); pointer-events: none; }
+.hub-avatar.self:not(.has-sprite) { background: var(--me-bg, var(--c)); }
