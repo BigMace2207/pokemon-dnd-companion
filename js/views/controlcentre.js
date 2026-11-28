@@ -23,6 +23,7 @@ import { goToPokemon, goToStatCalc } from "../core/navState.js";
 import { learnableMoveNames } from "../pokemon/levelUp.js";
 import { HEAL_ITEMS, STATUS_HEAL_ITEMS } from "../pokemon/battleItems.js";
 import { tmMoveNames, tmName } from "../pokemon/bagItems.js";
+import { sheetPlate, sheetSection } from "../ui/sheet.js";
 
 import { ensureDmToken, NO_DM_TEXT } from "../systems/dnd5e/dmAccess.js";
 
@@ -30,10 +31,16 @@ import { ensureDmToken, NO_DM_TEXT } from "../systems/dnd5e/dmAccess.js";
 // isn't a DM here, the page says who can change that.
 export async function renderControlCentre(container, state) {
   container.innerHTML = "";
-  container.appendChild(el("h1", { class: "view-title" }, "Control Centre"));
+  // laid out like the Trainer Sheet and My Team (js/ui/sheet.js, css/trainer.css): a plate with the page index, then the page
+  const sheet = el("article", { class: "tr-sheet cc-sheet" });
+  container.appendChild(sheet);
   const token = await ensureDmToken();
-  if (!token) { container.appendChild(el("div", { class: "card" }, [el("p", { class: "view-sub" }, NO_DM_TEXT)])); refreshPullTabs(); return; }
-  renderMain(container, state, token);
+  if (!token) {
+    sheet.append(sheetPlate({ kicker: "Dungeon Master", title: "Control Centre" }), sheetSection(0, "DMs only", el("p", { class: "tr-lede" }, NO_DM_TEXT)));
+    refreshPullTabs();
+    return;
+  }
+  renderMain(sheet, state, token);
 }
 
 // The Control Centre: a header with the table at a glance (who's online, the encounter, unread messages), one row of
@@ -53,21 +60,24 @@ function renderMain(container, state, token) {
     "DM Tools": (body) => renderDmTools(body, state, token),
   };
   const VIEW_TAB = { battle: "Battle Control", players: "Players" };
-  const ICON = { "Overview": "◎", "Battle Control": "⚔", "Players": "☺", "NPC Library": "♟", "Wild Library": "✿", "DM Tools": "✎" };
   const SUB = { "Overview": "Everything at once", "Battle Control": "Run the encounter", "Players": "Every party in full", "NPC Library": "Trainers and gym leaders", "Wild Library": "Wild Pokémon", "DM Tools": "Messages, gifts, notes" };
   const legacy = { "Music Board": "Overview", "Sound Effects": "Overview" };
   const tabNames = Object.keys(tabs);
   const savedTab = legacy[getViewState("controlcentre:tab", "Overview")] || getViewState("controlcentre:tab", "Overview");
   const activeTabName = tabNames.includes(savedTab) ? savedTab : "Overview";
 
-  container.classList.add("cc-open");
-  const tabBtns = tabNames.map((name) => el("button", { type: "button", class: "cc-option" + (name === activeTabName ? " active" : "") + (name === "DM Tools" ? " minor" : ""), role: "tab", "aria-selected": String(name === activeTabName) }, [
-    el("span", { class: "cc-option-icon", "aria-hidden": "true" }, ICON[name]), el("span", { class: "cc-option-text" }, [el("strong", {}, name), el("span", {}, SUB[name])]),
+  // the pages as a numbered index on the plate; the open one is the section below
+  const tabBtns = tabNames.map((name, i) => el("button", { type: "button", class: "cc-index-item" + (name === activeTabName ? " active" : ""), role: "tab", "aria-selected": String(name === activeTabName) }, [
+    el("span", { class: "cc-index-num", "aria-hidden": "true" }, String(i + 1).padStart(2, "0")),
+    el("span", { class: "cc-index-text" }, [el("strong", {}, name), el("span", {}, SUB[name])]),
   ]));
-  container.appendChild(el("div", { class: "cc-head" }, [el("div", { class: "cc-options", role: "tablist" }, tabBtns)]));
+  container.appendChild(sheetPlate({ kicker: "Dungeon Master", title: "Control Centre", epithet: el("nav", { class: "cc-index", role: "tablist", "aria-label": "Control Centre pages" }, tabBtns) }));
 
   const body = el("div", { class: "cc-body" });
-  container.appendChild(body);
+  const page = sheetSection(tabNames.indexOf(activeTabName), activeTabName, body);
+  page.classList.add("cc-page");
+  container.appendChild(page);
+  const setPageTitle = (name) => { page.setTitle(name); page.querySelector(".tr-num").textContent = ["I", "II", "III", "IV", "V", "VI"][tabNames.indexOf(name)] || ""; };
 
   // moving between pages fades the new one in (and what loads a moment later fades in too); never on a refresh of the same page
   let swapTimer = 0;
@@ -75,6 +85,7 @@ function renderMain(container, state, token) {
   function open(name) {
     tabBtns.forEach((b, i) => { const on = tabNames[i] === name; b.classList.toggle("active", on); b.setAttribute("aria-selected", String(on)); });
     setViewState("controlcentre:tab", name);
+    setPageTitle(name);
     swapIn();
     tabs[name](body);
   }

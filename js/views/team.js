@@ -248,7 +248,7 @@ export function renderTeam(container, state) {
     });
 
     const editing = editOpenIds.has(mon.id);
-    const editBtn = el("button", { type: "button", class: `btn secondary mon-edit${editing ? " on" : ""}`, "aria-expanded": String(editing) }, editing ? "Done" : "Edit");
+    const editBtn = el("button", { type: "button", class: `btn secondary mon-edit${editing ? " on" : ""}`, "aria-expanded": String(editing) }, editing ? "Collapse" : "Expand");
     editBtn.addEventListener("click", () => {
       if (editing) editOpenIds.delete(mon.id); else editOpenIds.add(mon.id);
       setViewState("team:editOpen", [...editOpenIds]);

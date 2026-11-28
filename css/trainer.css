@@ -308,3 +308,49 @@
   .tr-sheet .mon-row-actions .btn, .tr-sheet .tr-tools-row .btn { flex: 0 0 auto; width: auto; min-height: 36px; padding: 6px 14px; }
   .tr-sheet .tr-tools-row { margin-top: 0; }
 }
+
+/* ---- the DM's Control Centre (js/views/controlcentre.js) in the same reference-book look: the plate holds the numbered
+   index of its pages, the open page is the section below, and every board inside is a hairline panel, not a glass card */
+.cc-sheet { max-width: 1440px; }
+.cc-sheet .tr-plate { grid-template-columns: minmax(0, 1fr); }
+.cc-sheet .tr-title { font-size: calc(46px * var(--s) / .82); }
+.cc-index { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; margin-top: calc(16px * var(--s)); border-top: 1px solid var(--tr-line); }
+.cc-index-item {
+  position: relative; display: flex; align-items: flex-start; gap: calc(10px * var(--s)); min-width: 0; text-align: left; cursor: pointer;
+  padding: calc(14px * var(--s)) calc(14px * var(--s)) calc(12px * var(--s)); border: 0; border-right: 1px solid var(--tr-line); background: transparent; color: rgba(255, 255, 255, .7);
+  font: inherit; transition: background-color .15s, color .15s;
+}
+.cc-index-item:last-child { border-right: 0; }
+.cc-index-item:hover { background: rgba(255, 255, 255, .04); color: #fff; }
+.cc-index-item:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: -2px; }
+.cc-index-item.active { background: rgba(201, 189, 253, .12); color: #fff; }
+.cc-index-item.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--tr-accent); }
+.cc-index-num { padding-top: 3px; font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--tr-dim); font-variant-numeric: tabular-nums; }
+.cc-index-item.active .cc-index-num { color: var(--tr-accent); }
+.cc-index-text { display: grid; gap: 2px; min-width: 0; }
+.cc-index-text strong { font-family: var(--font-head); font-weight: 500; font-size: calc(20px * var(--s)); line-height: 1.15; letter-spacing: -.005em; }
+.cc-index-text span { font-size: max(12px, calc(13px * var(--s))); color: var(--tr-dim); }
+@media (max-width: 1100px) { .cc-index { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cc-index-item:nth-child(3n) { border-right: 0; } .cc-index-item:nth-child(n + 4) { border-top: 1px solid var(--tr-line); } }
+@media (max-width: 560px) { .cc-index { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cc-index-item:nth-child(3n) { border-right: 1px solid var(--tr-line); } .cc-index-item:nth-child(2n) { border-right: 0; } .cc-index-item:nth-child(n + 3) { border-top: 1px solid var(--tr-line); } }
+/* every board on the pages: hairline panels with serif headings */
+.tr-sheet.cc-sheet :is(.card, .dmo-panel, .dmp-trainer) { background: rgba(255, 255, 255, .02); border: 1px solid var(--tr-line); border-radius: 12px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.cc-sheet :is(.card, .dmo-panel, .dmp-trainer)::before, .cc-sheet :is(.card, .dmo-panel, .dmp-trainer)::after { display: none; }
+.cc-sheet :is(.card > h4:first-child, .dmo-head h3, .dmp-trainer-head strong) { font-family: var(--font-head); font-weight: 500; font-size: calc(22px * var(--s)); letter-spacing: -.005em; text-transform: none; color: #fff; }
+.cc-sheet .card > h4:first-child { margin: 0 0 calc(12px * var(--s)); padding-bottom: calc(8px * var(--s)); border-bottom: 1px solid var(--tr-line); }
+.cc-sheet .cc-body > .view-sub:first-child { font-family: var(--font-head); font-style: italic; font-size: max(14px, calc(17px * var(--s))); }
+.cc-sheet :is(.dmo-link, .dmo-chip, .dmp-move, .dmp-item, .dmp-status) { border-radius: 6px; }
+.cc-sheet :is(.dmo-link, .dmo-chip, .dmp-move, .dmp-item) { border-color: var(--tr-line-2); }
+.cc-sheet .dmo-link:hover { background: rgba(201, 189, 253, .12); border-color: rgba(201, 189, 253, .55); color: #fff; }
+.cc-sheet .dmp-mon { background: transparent; border: 0; border-top: 1px solid var(--tr-line); border-radius: 0; }
+.cc-sheet .dmp-mon-top strong, .cc-sheet .dmo-fighter strong { font-family: var(--font-head); font-weight: 600; font-size: calc(17px * var(--s)); }
+.cc-sheet :is(.dmp-hp-bar, .dmp-hp-bar > span) { border-radius: 3px; }
+.cc-sheet .dmo-side-name { color: var(--tr-accent); letter-spacing: .14em; font-weight: 600; }
+.cc-sheet .dmo-fighter.up { border-color: rgba(201, 189, 253, .6); background: rgba(201, 189, 253, .1); }
+.cc-sheet .dmo-choice { border-radius: 8px; }
+.cc-sheet .settings-page-row { border-radius: 0; background: transparent; border-bottom: 1px solid var(--tr-line); }
+.cc-sheet .cc-page { margin-top: calc(30px * var(--s)); }
+.cc-sheet .cc-body .view-title { display: none; }   /* the section heading already names the page */
+/* rows inside a panel (messages, saved NPCs...): ruled lines, not boxes in boxes */
+.tr-sheet.cc-sheet .card .card { backdrop-filter: none; -webkit-backdrop-filter: none; background: transparent; border: 0; border-bottom: 1px solid var(--tr-line); border-radius: 0; padding-left: 0; padding-right: 0; margin-bottom: 0 !important; }
+.cc-sheet .card .card:last-child { border-bottom: 0; }
+.cc-sheet .cc-body > h4, .cc-sheet .cc-body > div > h4:first-child { margin: 0 0 calc(12px * var(--s)); font: 600 12px "Space Grotesk", system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--tr-accent); }
