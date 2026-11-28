@@ -878,9 +878,23 @@ export function renderHub(container, state) {
       : [it.x, it.y, it.x + itemSize(it, 200, 60)[0], it.y + itemSize(it, 200, 60)[1]]);
     if (!boxes.length) { lookAt(0, 0, 1); return; }
     const [x0, y0, x1, y1] = boxes.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
+    // fit into the part of the screen the toolbars don't cover, so nothing ends up under the top bar, the bottom dock or the
+    // pull tabs down the right (the old fit centred on the whole stage and left cards half under the dock)
+    const r = stage.getBoundingClientRect(), safe = safeArea();
+    const k = clamp(Math.min((safe.w - 48) / Math.max(1, x1 - x0), (safe.h - 48) / Math.max(1, y1 - y0)), 0.25, 1.5);
+    animateView(safe.x + safe.w / 2 - r.left, safe.y + safe.h / 2 - r.top, { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, k, 420);
+  }
+  // The open part of the screen (client px): the stage less whatever floating chrome overlaps its edges.
+  function safeArea() {
     const r = stage.getBoundingClientRect();
-    const k = clamp(Math.min((r.width - 160) / Math.max(1, x1 - x0), (r.height - 220) / Math.max(1, y1 - y0)), 0.25, 1.5);
-    lookAt((x0 + x1) / 2, (y0 + y1) / 2, k);
+    let top = r.top, bottom = r.bottom, left = r.left, right = r.right;
+    const vis = (sel) => [...root.querySelectorAll(sel), ...document.querySelectorAll(sel)].filter((n) => n.offsetParent !== null && !n.closest("[hidden]"));
+    for (const n of vis(".hub-top-left, .hub-top-right, .hub-quick")) { const b = n.getBoundingClientRect(); if (b.bottom < r.top + r.height * 0.3) top = Math.max(top, b.bottom + 8); }
+    for (const n of vis(".hub-toolbar, .hub-subbar, .hub-zoom, .hub-team")) { const b = n.getBoundingClientRect(); if (b.top > r.top + r.height * 0.7) bottom = Math.min(bottom, b.top - 8); }
+    for (const n of vis(".pull-tab, .log-tab, [class*='pull-tab']")) { const b = n.getBoundingClientRect(); if (b.left > r.left + r.width * 0.85) right = Math.min(right, b.left - 8); }
+    if (bottom - top < r.height * 0.4) { top = r.top + 60; bottom = r.bottom - 90; }   // never squeeze the view to nothing
+    if (right - left < r.width * 0.5) { left = r.left; right = r.right; }
+    return { x: left, y: top, w: right - left, h: bottom - top };
   }
   const screenX = (wx) => stage.getBoundingClientRect().left + view.x + wx * view.k;   // for panning sounds
   const toWorld = (cx, cy) => {
@@ -2567,6 +2581,48 @@ export function renderHub(container, state) {
     say("Copied.");
     return true;
   }
+  // Tidy the board (the DM, from a right-click on empty board): cards, notes, widgets, places and encounter buttons that
+  // overlap are moved the shortest way apart, top-left first, so nothing hides another. Things on a page stay put (pages
+  // lay themselves out); drawings, shapes, pages, text and props never move. Then the view fits everything.
+  const TIDY_TYPES = new Set(["note", "widget", "place", "button", "mon", "move", "item", "trainer", "monster", "spell"]);
+  async function tidyBoard() {
+    // (text and props are left alone: a label is meant to sit on its picture)
+    const loose = items.filter((it) => TIDY_TYPES.has(it.type) && itemEls.get(it.id))
+      .map((it) => { const n = itemEls.get(it.id); return { it, w: n.offsetWidth || 200, h: n.offsetHeight || 60 }; })
+      .filter(({ it, w, h }) => !pageAt(pagesList(), it.x + w / 2, it.y + Math.min(h, 140) / 2))
+      .sort((a, b) => a.it.y - b.it.y || a.it.x - b.it.x);
+    const placed = [], moves = [];
+    for (const r of loose) {
+      const to = resolveOverlap({ x: r.it.x, y: r.it.y, w: r.w, h: r.h }, placed, GAP);
+      placed.push({ x: to.x, y: to.y, w: r.w, h: r.h });
+      if (to.x !== r.it.x || to.y !== r.it.y) moves.push({ ...r.it, x: to.x, y: to.y });
+    }
+    if (!moves.length) { say("Nothing overlaps: the board is already tidy."); return; }
+    for (const m of moves) await op({ op: "put", item: m });
+    say(`Moved ${moves.length} thing${moves.length === 1 ? "" : "s"} so nothing overlaps.`);
+    setTimeout(fitAll, 200);
+  }
+
+  // Keyboard moves. The same rule as dragging (yours, or a DM's encounter button). Several presses in a row are sent once,
+  // a moment after the last, so holding an arrow doesn't flood the server; the card moves on screen at once.
+  let nudge = null;
+  function nudgeSelected(key, step) {
+    const node = selectedItem && itemEls.get(selectedItem), it = node?.__item;
+    if (!it || it.type === "stroke" || it.type === "shape") return false;
+    if (!(it.type === "button" ? !!dmToken : canEdit(it))) { say("You can only move what you put on the board."); return true; }
+    const dx = key === "ArrowLeft" ? -step : key === "ArrowRight" ? step : 0, dy = key === "ArrowUp" ? -step : key === "ArrowDown" ? step : 0;
+    if (!nudge || nudge.id !== it.id) nudge = { id: it.id, x: it.x, y: it.y, timer: 0 };
+    nudge.x += dx; nudge.y += dy;
+    node.style.left = `${nudge.x}px`; node.style.top = `${nudge.y}px`;
+    clearTimeout(nudge.timer);
+    const n = nudge;
+    n.timer = setTimeout(async () => {
+      const cur = itemEls.get(n.id)?.__item;
+      if (cur) await op({ op: "put", item: { ...cur, x: Math.round(n.x), y: Math.round(n.y) } });
+      if (nudge === n) nudge = null;
+    }, 350);
+    return true;
+  }
   async function pasteClip(inPlace = false) {
     if (!clipItem) return;
     pasteN += 1;
@@ -2584,7 +2640,11 @@ export function renderHub(container, state) {
     while (n && itemEls.get(n.dataset.id) !== n) n = n.parentElement?.closest?.("[data-id]") || null;
     const id = n ? n.dataset.id : eraseTargetAt({ clientX: x, clientY: y });
     const it = id && items.find((o) => o.id === id);
-    if (!it) { if (clipItem) out.push({ label: "Paste", keys: "Ctrl+V", run: () => pasteClip(true) }); return; }
+    if (!it) {
+      if (clipItem) out.push({ label: "Paste", keys: "Ctrl+V", run: () => pasteClip(true) });
+      if (dmToken) out.push({ label: "Tidy the board", run: () => tidyBoard() });
+      return;
+    }
     select(id);
     if (it.type === "button" && dmToken) {   // an encounter: what the DM can do with it, without opening its menu
       const what = DND ? "monsters" : "Pokémon";
@@ -2619,6 +2679,9 @@ export function renderHub(container, state) {
       return;
     }
     if (e.ctrlKey || e.altKey) return;
+    // arrows move what you last clicked (a note, widget, card, place, page...) 10 board units, 50 with Shift: the keyboard way
+    // to arrange the board. Nothing selected: the arrows pan, as before (the stage handler below).
+    if (selectedItem && e.key.startsWith("Arrow") && nudgeSelected(e.key, e.shiftKey ? 50 : 10)) { e.preventDefault(); e.stopPropagation(); return; }
     const k = e.key.toLowerCase();
     if (SHORTCUTS[k]) { setTool(SHORTCUTS[k]); e.preventDefault(); if (document.activeElement?.closest?.(".hub-toolbar")) document.activeElement.blur(); }   // (no focus ring left on the tool you clicked last)
     else if (k === "f") { fitAll(); e.preventDefault(); }
