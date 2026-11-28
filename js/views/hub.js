@@ -102,6 +102,7 @@ import { setViewState } from "../core/viewState.js";
 import { ensureDmToken, clearDmToken } from "../systems/dnd5e/dmAccess.js";
 import * as dndKit from "../hubKits/dnd.js";
 import { activeSystem } from "../systems/registry.js";
+import { betaBadge } from "../ui/betaBadge.js";
 
 const SYNC_MS = 60;           // how often the page reports its cursor (and any stroke being drawn) while the mouse is moving
 const IDLE_SYNC_MS = 500;     // and how often it checks in when nothing is moving (other people's cursors, board changes)
@@ -247,7 +248,7 @@ export function renderHub(container, state) {
     return b;
   }));
   const topbar = el("div", { class: "hub-top" }, [
-    el("div", { class: "hub-top-left" }, [el("div", { class: "hub-title" }, [el("span", { class: "hub-eyebrow" }, DND ? dndKit.TITLE : "Cosmos Pokémon"), el("strong", {}, "Hub")]), quick]),
+    el("div", { class: "hub-top-left" }, [el("div", { class: "hub-title" }, [el("span", { class: "hub-eyebrow" }, DND ? dndKit.TITLE : "Cosmos Pokémon"), el("strong", {}, "Hub"), betaBadge(activeSystem(), true)].filter(Boolean)), quick]),
     el("div", { class: "hub-top-right" }, [appBtns, people, ...(getForcedTheme() ? [] : [themeBtn]), settingsBtn, accountBtn]),   // a campaign's own theme has no toggle
   ]);
   const toolbar = el("div", { class: "hub-toolbar", role: "toolbar", "aria-label": "Board tools" });

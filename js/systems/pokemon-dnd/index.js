@@ -25,6 +25,7 @@ import { mountQuickConsole } from "../../ui/console.js";
 export default {
   id: "pokemon-dnd",
   name: "Cosmos Pokémon",
+  version: "0.9.0", stage: "beta",   // shown on the start screen and the hub title (bump on each release)
   tagline: "Trainers, Pokémon, dice-based battles and catching.",
   status: "stable",
   brand: {

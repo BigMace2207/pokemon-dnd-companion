@@ -97,3 +97,14 @@ html:not([data-gfx="low"]) .start-panel.pokemon .start-nebula { animation: start
 .start-ed[aria-checked="true"] { color: #fff; border-color: rgba(255, 170, 80, .85); background: linear-gradient(180deg, rgba(255, 140, 50, .34), rgba(190, 40, 10, .3)); }
 .start-ed[aria-checked="true"] small { opacity: 1; color: #ffd9a8; }
 @media (prefers-reduced-motion: reduce) { .start-ed { transition: none; } }
+
+/* release stage beside a side's name and its version under it (js/ui/betaBadge.js) */
+.beta-badge { display: inline-flex; align-items: center; gap: 4px; margin-left: .45em; padding: .28em .62em; border-radius: 999px; vertical-align: .55em;
+  font: 700 max(12px, .26em)/1 var(--font-body, system-ui, sans-serif); letter-spacing: .08em; text-transform: uppercase; color: #0b0b0c; background: #fff; }
+.beta-badge > span { font-size: 1.15em; letter-spacing: 0; text-transform: none; }
+.start-panel.dnd .beta-badge { background: linear-gradient(135deg, #ffd27a, #ff8a3d); }
+.start-panel.pokemon .beta-badge { background: linear-gradient(135deg, #e8e4ff, #b9a6ff); }
+.start-version { margin: 2px 0 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
+/* the small one on the hub's title (js/views/hub.js) */
+.beta-badge.small { margin-left: 2px; padding: 3px 7px; vertical-align: middle; font-size: 11px; letter-spacing: .06em; color: #0b0b0c; background: rgba(255, 255, 255, .9); }
+.hub.lava .beta-badge.small { background: linear-gradient(135deg, #ffd27a, #ff8a3d); }

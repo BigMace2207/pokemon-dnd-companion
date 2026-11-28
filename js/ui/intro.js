@@ -1,4 +1,4 @@
-// The title screen at fluxdev.org: "D&D Companion", PLAY, and the maker's credit with a way to the portfolio.
+// The title screen at fluxdev.org: the Beta announcement, "Cosmos D&D", PLAY, and the maker's credit with a way to the portfolio.
 // Shown once per browser session (so reloading mid-game goes straight back in) before js/app.js's init() runs.
 // Resolves when PLAY is pressed (or at once if it was already shown this session).
 
@@ -20,6 +20,8 @@ export function showIntro() {
     const page = el("div", { class: "intro", role: "dialog", "aria-modal": "true", "aria-label": "Cosmos D&D" }, [
       el("div", { class: "start-bg intro-bg", "aria-hidden": "true" }, [el("i", { class: "start-stars" }), el("i", { class: "start-nebula" })]),
       el("main", { class: "intro-main" }, [
+        // the announcement: Cosmos D&D is in beta
+        el("p", { class: "intro-news", role: "note" }, [el("span", { class: "intro-news-mark", "aria-hidden": "true" }, "β"), el("span", {}, ["Celebrating ", el("strong", {}, "Cosmos D&D"), " entering ", el("strong", {}, "Beta")])]),
         el("img", { class: "intro-logo", src: "assets/cosmos-logo.svg", alt: "", width: "96", height: "96", draggable: "false" }),
         el("h1", { class: "intro-title" }, "Cosmos D&D"),
         play,

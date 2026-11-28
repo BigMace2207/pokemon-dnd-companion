@@ -25,3 +25,11 @@
 
 /* the Cosmos D&D mark above the title (assets/cosmos-logo.svg) */
 .intro-logo { width: clamp(72px, 9vw, 112px); height: auto; margin-bottom: calc(-14px * var(--s)); border-radius: 22%; box-shadow: 0 18px 60px rgba(109, 77, 255, .35), 0 6px 30px rgba(255, 140, 70, .2); }
+
+/* the announcement above the logo (js/ui/intro.js): a glass pill, the β in a white disc */
+.intro-news { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 calc(-6px * var(--s)); padding: 6px 16px 6px 6px; border-radius: 999px;
+  font-size: max(13px, calc(15px * var(--s))); color: rgba(255, 255, 255, .86); background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .16);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.intro-news strong { color: #fff; font-weight: 600; }
+.intro-news-mark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 700; font-size: 15px; color: #0b0b0c; background: #fff; }
+@media (max-width: 480px) { .intro-news { font-size: 13px; padding-right: 12px; } }

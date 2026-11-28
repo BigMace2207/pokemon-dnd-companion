@@ -8,6 +8,7 @@
 import { el } from "../ui/components.js";
 import { listMyCampaigns, createCampaign, joinCampaign } from "../core/network.js";
 import { getSystem } from "../systems/registry.js";
+import { betaBadge, versionLine } from "../ui/betaBadge.js";
 import { rayquazaConstellation } from "../fx/constellation.js";
 import { lavaSky } from "../fx/lavaTheme.js";
 import { logout } from "../account/account.js";
@@ -64,7 +65,9 @@ export async function renderCampaignSelect(container, networkId, onEnter) {
     return el("section", { class: `start-panel ${side.cls}`, "aria-label": side.title }, [
       bg,
       logo,
-      el("h2", { class: "start-title" }, side.title),
+      // the side's name with its Beta badge, and its version underneath (both from the system's manifest)
+      el("h2", { class: "start-title" }, [side.title, betaBadge(getSystem(side.id))]),
+      versionLine(getSystem(side.id)),
       el("p", { class: "start-tag" }, side.blurb),
       list,
       el("div", { class: "start-new" }, [el("h3", {}, side.create), el("div", { class: "start-new-row" }, [name, go]), edition, msg].filter(Boolean)),
