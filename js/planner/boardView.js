@@ -145,20 +145,40 @@ export function renderBoardApp(panel, { system, readonly = false, boards = null,
     skyDots.style.transform = `translate3d(${wrap(v.x).toFixed(2)}px, ${wrap(v.y).toFixed(2)}px, 0)`;
     lastV = { x: v.x, y: v.y, z: v.z };
   }
+  // Moving the view is the hot path (every frame of a zoom or pan), so it only writes the stage's transform and the sky.
+  // The rest waits: --z (read by nothing per frame; writing a custom property on the viewport made the browser restyle
+  // every node, which is what made zooming a busy board lag) and growing the paper are done when the view settles, and
+  // ensureCover at most every ~120ms on the way. While it moves, the stage is its own GPU layer (will-change), dropped
+  // afterwards so text is drawn sharp again at the new zoom.
+  let settleTimer = 0, lastCover = 0, moving = false;
   function applyView() {
     stage.style.transform = `translate(${view().x}px, ${view().y}px) scale(${view().z})`;
-    vp.style.setProperty("--z", String(view().z));
     moveSky();
+  }
+  function settleView() {
+    settleTimer = 0; moving = false;
+    vp.style.setProperty("--z", String(view().z));
+    if (!viewAnim) stage.style.willChange = "";
+    lastCover = performance.now(); ensureCover();
   }
   function setView(x, y, z) {
     const v = view();
     v.z = clamp(z, 0.15, 2.5); v.x = x; v.y = y;
+    if (!moving) { moving = true; stage.style.willChange = "transform"; }
     applyView();
-    ensureCover();
+    const now = performance.now();
+    if (now - lastCover > 120) { lastCover = now; ensureCover(); }
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settleView, 160);
   }
   // the paper always fills the screen: when the view reaches its edge (or the window grows) the board grows
+  // the viewport's size, kept up to date by a ResizeObserver: reading clientWidth here, straight after the stage's transform
+  // was written, forced a style and layout pass on every call (the biggest cost of zooming a busy board)
+  let vpW = 0, vpH = 0;
+  if (typeof ResizeObserver === "function") new ResizeObserver(([e]) => { vpW = e.contentRect.width; vpH = e.contentRect.height; }).observe(vp);
   function ensureCover() {
-    const v = view(), W = vp.clientWidth, H = vp.clientHeight;
+    if (!vpW || !vpH) { vpW = vp.clientWidth; vpH = vp.clientHeight; }
+    const v = view(), W = vpW, H = vpH;
     if (!W || !H) return;
     const c = coverBounds(board.bounds, -v.x / v.z, -v.y / v.z, (W - v.x) / v.z, (H - v.y) / v.z);
     if (c.grew) { board.bounds = c.bounds; applyBounds(); }
@@ -169,7 +189,7 @@ export function renderBoardApp(panel, { system, readonly = false, boards = null,
   // point under the cursor still, and the stars and the board move together frame by frame. Notches pile up (each starts from the
   // zoom the last one is heading for); a drag or a pinch takes over at once; a touchpad pinch follows the fingers directly.
   let viewAnim = 0, zoomGoal = null;
-  function stopViewAnim() { if (viewAnim) cancelAnimationFrame(viewAnim); viewAnim = 0; zoomGoal = null; stage.style.willChange = ""; }
+  function stopViewAnim() { if (viewAnim) cancelAnimationFrame(viewAnim); viewAnim = 0; zoomGoal = null; }
   // the screen point (px, py) in the viewport ends up over world point (wx, wy), at zoom z1
   function animateTo(px, py, wx, wy, z1, ms = 300) {
     z1 = clamp(z1, 0.15, 2.5);
@@ -177,13 +197,12 @@ export function renderBoardApp(panel, { system, readonly = false, boards = null,
     if (viewAnim) cancelAnimationFrame(viewAnim);
     if (calm()) { setView(px - wx * z1, py - wy * z1, z1); viewAnim = 0; zoomGoal = null; return; }
     const t0 = performance.now();
-    stage.style.willChange = "transform";   // (only while it moves: left on, the browser keeps a blurry bitmap of the board)
     const step = (now) => {
       const t = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - t, 3);
       const z = z0 * Math.pow(z1 / z0, e);   // the zoom changes evenly to the eye
       const x = w0[0] + (wx - w0[0]) * e, y = w0[1] + (wy - w0[1]) * e;
       setView(px - x * z, py - y * z, z);
-      if (t < 1) viewAnim = requestAnimationFrame(step); else { viewAnim = 0; zoomGoal = null; stage.style.willChange = ""; }
+      if (t < 1) viewAnim = requestAnimationFrame(step); else { viewAnim = 0; zoomGoal = null; }
     };
     viewAnim = requestAnimationFrame(step);
   }
