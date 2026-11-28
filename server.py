@@ -1233,8 +1233,7 @@ HUB_SHAPES = ("rect", "ellipse", "line", "arrow")
 # widget: a smart widget on a D&D hub (its data comes from the live game, shown by the client); place: somewhere the DM put on the hub,
 # which players can travel to. The DM alone places a place, and the weather and combat-control widgets.
 HUB_WIDGETS = ("positions", "vitals", "weather", "turn", "order", "mine", "combatdm", "battles", "here", "online", "dice", "purse", "clock",
-               "team", "partyhp", "money", "battle",   # (these four are a Pokemon campaign's)
-               "recap")   # the Session recap (both sides; js/sessionRecap.js)
+               "team", "partyhp", "money", "battle", "recap")   # (team..battle are a Pokemon campaign's; recap is both sides')
 HUB_DM_WIDGETS = ("weather", "combatdm")
 HUB_WIDGET_SIZES = ("1x1", "1x2", "2x2")   # a widget is one square, two squares wide, or two by two (the client draws them)
 # page: a sheet of paper on the board (A4 in proportion). Anything whose corner is on a page is attached to it and moves with it.
