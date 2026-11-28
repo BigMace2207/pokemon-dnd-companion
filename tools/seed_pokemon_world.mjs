@@ -25,7 +25,7 @@ import { generateMon, trainerNpc, gymLeader, wildEncounter, route, hook, loot, l
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const json = (p) => JSON.parse(readFileSync(join(ROOT, p), "utf-8"));
 
-// ---- the rules data, the same shape js/data.js builds in the browser ----------------------------------------------
+// ---- the rules data, the same shape js/core/data.js builds in the browser ----------------------------------------------
 const pokemon = json("data/pokemon.json"), moves = json("data/moves.json"), movesets = json("data/movesets.json");
 const items = json("data/items.json"), evolutions = json("data/evolutions.json");
 const state = {
