@@ -24,7 +24,25 @@ async function uploadMap(blob, name) {
   if (res.error) throw new Error(res.error);
   return res.file;
 }
-const dataUrlToBlob = async (url) => (await fetch(url)).blob();
+// A data: or blob: image URL as a Blob, for uploading. Not with fetch(): the CSP's connect-src is 'self', which refuses
+// data: and blob: URLs, and that made map packs (.json) and "Upload the image" fail without a word.
+async function dataUrlToBlob(url) {
+  const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(url || "");
+  if (m) {
+    const raw = m[2] ? atob(m[3]) : decodeURIComponent(m[3]);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return new Blob([bytes], { type: m[1] || "application/octet-stream" });
+  }
+  // a blob: URL (img-src allows it): draw it and save the picture as a PNG
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.getContext("2d").drawImage(img, 0, 0);
+  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't read that image."))), "image/png"));
+}
 
 // The image to show for a map: its server file, or (older maps) the copy on this device.
 async function mapImageUrl(m) {
@@ -82,7 +100,7 @@ export function renderMapsTab(panel, shared = {}, arg = null) {
   async function importFile(file) {
     if (!file) return;
     try {
-      if (/\.json$/i.test(file.name)) return importPack(file);
+      if (/\.json$/i.test(file.name)) return await importPack(file);   // (await: so its errors reach the toast below)
       if (file.size > MAX_BYTES) { toast("That image is over 25 MB.", "bad"); return; }
       const url = await readAsDataUrl(file);
       const { w, h } = await imageSize(url);

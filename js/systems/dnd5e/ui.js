@@ -169,13 +169,27 @@ export function download(filename, text, mime = "application/json") {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+// Opens the file picker; resolves to the chosen file, or null when the picker is cancelled. A "change" with no file in it
+// is not an answer: some browsers fire one (or two) while the picker is still open, and taking that as "nothing chosen"
+// made Import a map drop the file the person then picked. Without a "cancel" event, coming back to the window with nothing
+// chosen counts as cancelling.
 export function pickFile(accept = ".json") {
   return new Promise((resolve) => {
     const input = el("input", { type: "file", accept, style: "display:none" });
-    input.addEventListener("change", () => { resolve(input.files[0] || null); input.remove(); });
-    input.addEventListener("cancel", () => { resolve(null); input.remove(); });
+    let done = false;
+    const finish = (file) => {
+      if (done) return;
+      done = true;
+      window.removeEventListener("focus", onFocus);
+      input.remove();
+      resolve(file);
+    };
+    const onFocus = () => setTimeout(() => { if (!input.files?.length) finish(null); }, 1500);
+    input.addEventListener("change", () => { if (input.files?.length) finish(input.files[0]); });
+    input.addEventListener("cancel", () => finish(null));
     document.body.appendChild(input);
     input.click();
+    setTimeout(() => window.addEventListener("focus", onFocus), 300);
   });
 }
 

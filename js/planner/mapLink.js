@@ -9,7 +9,7 @@ const NEW = "__new__";
 
 export function openMapLink({ node, edit, drawNodes, openMap, getPlan, mutatePlan, uid }) {
   const maps = getPlan().maps;
-  if (!maps.length) { toast("Import a map first: open Maps in the top bar.", ""); return; }
+  if (!maps.length) { toast("Import a map first: open the Map editor from the hub and choose Import a map.", ""); return; }
   const cur = node.mapLink;
   const mapSel = selectEl(maps.map((m) => [m.id, m.name || "Map"]), cur?.mapId && maps.some((m) => m.id === cur.mapId) ? cur.mapId : maps[0].id, () => drawPins());
   const pinHost = el("div");
