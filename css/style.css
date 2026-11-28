@@ -690,12 +690,22 @@ table.data-table tr.hi td { background: var(--accent-dim); font-weight: 700; }
 :root { --pull-accent: #c9bdfd; --pull-ink: rgba(11, 11, 19, .95); --pull-rail-w: calc(64px * var(--s)); }
 :root[data-theme="lava"] { --pull-accent: #ffb27a; --pull-ink: rgba(20, 12, 10, .95); }
 .pull-tabs {
-  position: fixed; right: calc(10px * var(--s)); top: calc(var(--topbar-h) + 72px); z-index: 880;
+  position: fixed; right: calc(10px * var(--s)); top: calc(var(--topbar-h) + 104px * var(--s) / .82); z-index: 880;
   display: flex; flex-direction: column; width: var(--pull-rail-w); padding: calc(6px * var(--s)); box-sizing: border-box;
   background: rgba(10, 10, 18, .78); border: 1px solid rgba(255, 255, 255, .09); border-radius: 12px;
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
 .pull-group { display: flex; flex-direction: column; gap: calc(2px * var(--s)); }
+/* the fold button at the top of the rail: hides the tabs, leaving just itself */
+.pull-rail-tabs { display: flex; flex-direction: column; }
+.pull-fold { display: grid; place-items: center; width: 100%; height: calc(26px * var(--s)); min-height: 24px; margin-bottom: calc(4px * var(--s)); padding: 0; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .08); border-radius: 6px 6px 0 0; background: transparent; color: rgba(255, 255, 255, .45); cursor: pointer; transition: color .15s, background-color .15s; }
+.pull-fold svg { width: 16px; height: 16px; transform: rotate(180deg); transition: transform .2s cubic-bezier(.32, .72, 0, 1); }
+.pull-fold:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+.pull-fold:focus-visible { outline: 2px solid var(--pull-accent); outline-offset: -2px; }
+.pull-tabs.folded { width: auto; padding: 4px; }
+.pull-tabs.folded .pull-rail-tabs { display: none; }
+.pull-tabs.folded .pull-fold { width: calc(30px * var(--s)); min-width: 28px; height: calc(40px * var(--s)); min-height: 36px; margin: 0; border: 0; border-radius: 8px; }
+.pull-tabs.folded .pull-fold svg { transform: none; }
 .pull-group.dm { margin-top: calc(8px * var(--s)); padding-top: calc(8px * var(--s)); border-top: 1px solid rgba(255, 255, 255, .1); }
 .pull-group.dm[hidden] { display: none; }
 .pull-group.dm::before { content: "DM"; display: block; text-align: center; margin-bottom: calc(4px * var(--s)); font: 600 12px/1 "Space Grotesk", system-ui, sans-serif; letter-spacing: .14em; color: #ff8a80; }

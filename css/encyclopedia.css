@@ -1,0 +1,92 @@
+/* Cosmos Pokémon's reference-book look, carried from the Trainer Sheet (css/trainer.css) to the hub's chrome and the
+   pull-tab pages (rulebook, type chart, tier guide, library). Ink panels with hairlines instead of pills and glass, small
+   caps for labels, Fraunces for names and titles, starlight violet for whatever is selected. Pokémon side only
+   ([data-theme="cosmic"]); the D&D side keeps its lava look. Loaded after hub.css, cosmic.css and vvd.css. */
+:root[data-theme="cosmic"] {
+  --enc-accent: #c9bdfd; --enc-ink: rgba(11, 11, 19, .86); --enc-ink-solid: rgba(11, 11, 19, .96);
+  --enc-line: rgba(255, 255, 255, .1); --enc-line-2: rgba(255, 255, 255, .18); --enc-dim: rgba(255, 255, 255, .58);
+  --enc-sel: rgba(201, 189, 253, .16);
+}
+
+/* ---- hub chrome: the title, the page links, the tool bar, zoom and the round buttons */
+:root[data-theme="cosmic"] :is(.hub-title, .hub-people, .hub-quick, .hub-toolbar, .hub-subbar, .hub-zoom) {
+  border-radius: 12px; background: var(--enc-ink); border-color: var(--enc-line);
+}
+:root[data-theme="cosmic"] .hub-round { border-radius: 10px; background: var(--enc-ink); border-color: var(--enc-line); }
+:root[data-theme="cosmic"] .hub-title strong { font-family: var(--font-head); font-weight: 600; letter-spacing: -.015em; }
+:root[data-theme="cosmic"] :is(.hub-tool, .hub-zoom-btn) { border-radius: 8px; }
+:root[data-theme="cosmic"] .hub-quick .hub-tool.on,
+:root[data-theme="cosmic"] .hub-toolbar .hub-tool.on { color: #fff; background: transparent; }
+:root[data-theme="cosmic"] .hub-quick .hub-tool.on { background: var(--enc-sel); box-shadow: inset 0 -2px 0 var(--enc-accent); }
+/* the tool bar's sliding marker: a violet wash with a rule under it, not a white pill */
+:root[data-theme="cosmic"] .hub-thumb { border-radius: 8px; background: var(--enc-sel); box-shadow: inset 0 -2px 0 var(--enc-accent); }
+
+/* ---- drawers and menus: Pokédex / Move Dex, widgets, pages, places, the people list, button menus */
+:root[data-theme="cosmic"] :is(.hub-dex, .hub-menu, .hub-people-drop, .hub-bag-drop) {
+  border-radius: 12px; background: var(--enc-ink-solid); border-color: var(--enc-line); box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+}
+:root[data-theme="cosmic"] .hub-dex-switch { padding: 2px; border-radius: 8px; background: transparent; border: 1px solid var(--enc-line); }
+:root[data-theme="cosmic"] .hub-dex-switch button { border-radius: 6px; }
+:root[data-theme="cosmic"] .hub-dex-switch button.on { background: var(--enc-sel); color: #fff; box-shadow: inset 0 -2px 0 var(--enc-accent); }
+:root[data-theme="cosmic"] .hub-dex-hint { font-family: var(--font-head); font-style: italic; font-size: 13px; color: var(--enc-dim); }
+:root[data-theme="cosmic"] .hub-dex-list { gap: 0; }
+/* list rows read as entries in an index: hairlines between them, the name in the serif */
+:root[data-theme="cosmic"] .hub-dex-row { border-radius: 6px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+:root[data-theme="cosmic"] .hub-dex-row:hover { background: rgba(255, 255, 255, .04); }
+:root[data-theme="cosmic"] .hub-dex-name strong { font-family: var(--font-head); font-weight: 500; font-size: 16px; letter-spacing: -.005em; }
+:root[data-theme="cosmic"] .hub-dex-name > span:not(:first-child) { font-variant-numeric: tabular-nums; }
+:root[data-theme="cosmic"] .hub-dex-add { border-radius: 6px; }
+:root[data-theme="cosmic"] .hub-dex-section { color: var(--enc-accent); letter-spacing: .14em; }
+:root[data-theme="cosmic"] .hub-menu-item { border-radius: 6px; }
+:root[data-theme="cosmic"] .hub-menu-title { font-family: var(--font-head); font-weight: 500; font-size: 18px; }
+:root[data-theme="cosmic"] .hub-dex :is(input, select) { border-radius: 8px; }
+
+/* ---- the pull-tab pages (rulebook, type chart, tiers, library): no boxes inside the panel, sections under rules */
+:root[data-theme="cosmic"] .pull-panel .pull-body .card { background: transparent; border: 0; border-radius: 0; padding: 0; margin-bottom: calc(22px * var(--s)); }
+:root[data-theme="cosmic"] .pull-panel .pull-body > .view-sub,
+:root[data-theme="cosmic"] .pull-panel .pull-body > div > .view-sub:first-child { font-family: var(--font-head); font-style: italic; color: var(--enc-dim); font-size: max(14px, calc(17px * var(--s))); }
+:root[data-theme="cosmic"] .pull-panel .pull-body > h4, :root[data-theme="cosmic"] .pull-panel .pull-body .card > h4:first-child {
+  position: relative; margin: 0 0 calc(16px * var(--s)); padding-bottom: calc(8px * var(--s)); border-bottom: 1px solid var(--enc-line);
+  font-family: var(--font-head); font-weight: 500; font-size: calc(24px * var(--s)); letter-spacing: -.01em;
+}
+:root[data-theme="cosmic"] .pull-panel .pull-body > h4::after, :root[data-theme="cosmic"] .pull-panel .pull-body .card > h4:first-child::after {
+  content: "\2726"; position: absolute; right: 0; bottom: -.5em; font-size: 11px; line-height: 1; color: var(--enc-accent); text-shadow: 0 0 8px rgba(201, 189, 253, .7);
+}
+:root[data-theme="cosmic"] .pull-panel .pull-body .field > span { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--enc-dim); }
+:root[data-theme="cosmic"] .pull-panel .pull-body .result-banner { background: transparent !important; border: 0; border-left: 2px solid var(--enc-accent); border-radius: 0; text-align: left; padding: calc(6px * var(--s)) calc(14px * var(--s)); font-family: var(--font-head); font-weight: 500; }
+:root[data-theme="cosmic"] .pull-panel .pull-body .result-banner.good { border-left-color: #86efac; }
+:root[data-theme="cosmic"] .pull-panel .pull-body .result-banner.bad { border-left-color: #fca5a5; }
+:root[data-theme="cosmic"] .pull-panel .pull-body .formula-note { font-family: var(--font-head); font-style: italic; color: var(--enc-dim); }
+:root[data-theme="cosmic"] .pull-panel .pull-body .btn { border-radius: 8px; }
+
+/* the type chart: a printed table, hairlines only, small-caps headings, the multipliers in tabular figures */
+:root[data-theme="cosmic"] .pull-panel .table-wrap { border: 0; border-radius: 0; background: transparent; }
+:root[data-theme="cosmic"] .tc-table { font-variant-numeric: tabular-nums; }
+:root[data-theme="cosmic"] .tc-table :is(th, td) { border: 0; border-bottom: 1px solid rgba(255, 255, 255, .07); border-right: 1px solid rgba(255, 255, 255, .04); }
+:root[data-theme="cosmic"] .tc-table thead th {
+  background: var(--enc-ink-solid); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--enc-dim); border-bottom: 1px solid var(--enc-line-2);
+}
+:root[data-theme="cosmic"] .tc-table :is(th, td):first-child { background: var(--enc-ink-solid); font-weight: 600; color: #fff; }
+:root[data-theme="cosmic"] .tc-table tr:hover td { box-shadow: inset 0 0 0 999px rgba(255, 255, 255, .03); }
+
+/* the rulebook: contents down the side as a numbered index (no emoji), the page as plain type */
+:root[data-theme="cosmic"] .rb-side-card { border: 0 !important; border-right: 1px solid var(--enc-line) !important; padding-right: calc(14px * var(--s)) !important; }
+:root[data-theme="cosmic"] .rb-nav { counter-reset: rb; gap: 0; }
+:root[data-theme="cosmic"] .rb-nav-item { position: relative; border: 0; border-radius: 6px; font-size: calc(17px * var(--s)); color: rgba(255, 255, 255, .72); }
+:root[data-theme="cosmic"] .rb-nav-item:not(:first-child) { counter-increment: rb; }
+:root[data-theme="cosmic"] .rb-nav-item:not(:first-child)::before { content: counter(rb, decimal-leading-zero); min-width: 1.8em; font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--enc-dim); font-variant-numeric: tabular-nums; }
+:root[data-theme="cosmic"] .rb-nav-item:hover { background: rgba(255, 255, 255, .04); border: 0; color: #fff; }
+:root[data-theme="cosmic"] .rb-nav-item.active { background: var(--enc-sel); color: #fff; font-weight: 600; }
+:root[data-theme="cosmic"] .rb-nav-item.active::after { content: ""; position: absolute; left: 0; top: 20%; bottom: 20%; width: 2px; border-radius: 2px; background: var(--enc-accent); }
+:root[data-theme="cosmic"] .rb-nav-item.active::before { color: var(--enc-accent); }
+:root[data-theme="cosmic"] .rb-result { background: transparent; border: 0; border-bottom: 1px solid var(--enc-line); border-radius: 0; }
+:root[data-theme="cosmic"] .rb-result strong { font-family: var(--font-head); font-weight: 500; }
+:root[data-theme="cosmic"] .rb-contents-item { background: transparent; border: 0; border-bottom: 1px solid var(--enc-line); border-radius: 0; font-family: var(--font-head); }
+:root[data-theme="cosmic"] .rb-contents-item:hover { color: var(--enc-accent); }
+:root[data-theme="cosmic"] .rb-page .md :is(h1, h2) { font-family: var(--font-head); font-weight: 500; letter-spacing: -.015em; }
+:root[data-theme="cosmic"] .rb-page .md h1 { font-size: calc(40px * var(--s)); padding-bottom: calc(10px * var(--s)); border-bottom: 1px solid var(--enc-line); }
+:root[data-theme="cosmic"] .rb-page .md h3 { font-family: var(--font-head); font-style: italic; font-weight: 500; color: var(--enc-accent); }
+:root[data-theme="cosmic"] .rb-page .md table { border-collapse: collapse; }
+:root[data-theme="cosmic"] .rb-page .md :is(th, td) { border: 0; border-bottom: 1px solid var(--enc-line); }
+:root[data-theme="cosmic"] .rb-page .md th { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--enc-dim); }
+:root[data-theme="cosmic"] .rb-pager { border-top: 1px solid var(--enc-line); padding-top: calc(14px * var(--s)); }

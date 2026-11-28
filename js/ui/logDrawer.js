@@ -48,7 +48,27 @@ export function mountLogDrawer(container, { tabs = [], state = null } = {}) {
   // one rail down the right edge: everyone's tabs, then the DM's under a rule (shown once this device is the DM)
   const tabStack = el("div", { class: "pull-group", role: "tablist", "aria-label": "Side panels" });
   const dmStack = el("div", { class: "pull-group dm", role: "tablist", "aria-label": "Dungeon Master panels", hidden: "" });
-  const rail = el("nav", { class: "pull-tabs", "aria-label": "Reference" }, [tabStack, dmStack]);
+  // the rail folds down to one button (remembered on this device) when you want the edge of the screen back
+  const COLLAPSE_KEY = "pokemon-dnd-pull-collapsed";
+  const fold = el("button", { type: "button", class: "pull-fold", "aria-controls": "pull-rail-tabs" });
+  fold.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
+  const tabsWrap = el("div", { class: "pull-rail-tabs", id: "pull-rail-tabs" }, [tabStack, dmStack]);
+  const rail = el("nav", { class: "pull-tabs", "aria-label": "Reference" }, [fold, tabsWrap]);
+  const setFolded = (folded) => {
+    rail.classList.toggle("folded", folded);
+    fold.setAttribute("aria-expanded", String(!folded));
+    fold.setAttribute("aria-label", folded ? "Show the side tabs" : "Hide the side tabs");
+    fold.title = folded ? "Show the side tabs" : "Hide the side tabs";
+    try { localStorage.setItem(COLLAPSE_KEY, folded ? "1" : ""); } catch { /* ignore */ }
+  };
+  let startFolded = false;
+  try { startFolded = localStorage.getItem(COLLAPSE_KEY) === "1"; } catch { /* ignore */ }
+  setFolded(startFolded);
+  fold.addEventListener("click", () => {
+    const folding = !rail.classList.contains("folded");
+    if (folding && open) toggle(open);   // folding the rail closes its panel too
+    setFolded(folding);
+  });
   const panelHost = el("div", { class: "pull-panels" });
   container.append(rail, panelHost);
   const panels = new Map();   // id -> panel element
@@ -127,7 +147,7 @@ export function mountLogDrawer(container, { tabs = [], state = null } = {}) {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && open && !e.target.closest?.("input, textarea, [contenteditable='true']")) toggle(open);
   });
-  openTab = (id) => { if (open !== id && all.some((t) => t.id === id && !t.dm)) toggle(id); };
+  openTab = (id) => { if (open !== id && all.some((t) => t.id === id && !t.dm)) { if (rail.classList.contains("folded")) setFolded(false); toggle(id); } };
 
   // ---- the log panel ---------------------------------------------------------------------------------------------------
   function logTabs() {

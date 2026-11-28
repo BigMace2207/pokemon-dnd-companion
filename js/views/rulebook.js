@@ -23,6 +23,18 @@ const TOOLS = {
 
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
+// The rulebook's headings start with an emoji in the source (🌱 Before You Start); the page reads as a reference book
+// without them, so they're dropped from the first text of each heading as it's drawn.
+const LEADING_EMOJI = /^\s*(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\p{Emoji_Component}|\p{Extended_Pictographic})*\s*/u;   // (Emoji_Component: variation selectors, joiners, skin tones)
+function stripHeadingEmoji(root) {
+  for (const h of root.querySelectorAll("h1, h2, h3, h4")) {
+    const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+    let t = walker.nextNode();
+    while (t && !t.nodeValue.trim()) t = walker.nextNode();
+    if (t) t.nodeValue = t.nodeValue.replace(LEADING_EMOJI, "");
+  }
+}
+
 export function renderRulebook(container) {
   container.replaceChildren(el("h1", { class: "view-title" }, "Rulebook"), el("p", { class: "view-sub" }, "Loading the rulebook…"));
   load().then((book) => build(container, book)).catch((err) => {
@@ -52,7 +64,7 @@ function build(container, book) {
 
   function drawNav() {
     nav.replaceChildren(...pages.map((p) => {
-      const b = el("button", { type: "button", class: `rb-nav-item${p.id === current ? " active" : ""}`, "aria-current": p.id === current ? "page" : null }, [p.icon ? el("span", { class: "rb-icon", "aria-hidden": "true" }, p.icon) : null, p.title].filter(Boolean));
+      const b = el("button", { type: "button", class: `rb-nav-item${p.id === current ? " active" : ""}`, "aria-current": p.id === current ? "page" : null }, [p.title].filter(Boolean));
       b.addEventListener("click", () => show(p.id));
       return b;
     }));
@@ -69,7 +81,7 @@ function build(container, book) {
     nodes.push(renderMarkdown(parts[0], { wikilink, headingIds: true }));
     if (parts.length > 1) {
       nodes.push(el("div", { class: "rb-contents" }, pages.filter((p) => p.id !== "contents").map((p) => {
-        const b = el("button", { type: "button", class: "rb-contents-item" }, [p.icon ? el("span", { class: "rb-icon", "aria-hidden": "true" }, p.icon) : null, el("span", {}, p.title)].filter(Boolean));
+        const b = el("button", { type: "button", class: "rb-contents-item" }, [el("span", {}, p.title)].filter(Boolean));
         b.addEventListener("click", () => show(p.id));
         return b;
       })), renderMarkdown(parts[1], { wikilink }));
@@ -85,6 +97,7 @@ function build(container, book) {
         next ? pagerBtn("→", next) : el("span"),
       ]),
     ].filter(Boolean));
+    stripHeadingEmoji(body);
     if (scroll) { container.closest("main")?.scrollTo?.(0, 0); body.scrollIntoView({ block: "start" }); }
   }
   const pagerBtn = (arrow, p) => { const b = el("button", { class: "btn secondary" }, arrow === "←" ? `← ${p.title}` : `${p.title} →`); b.addEventListener("click", () => show(p.id)); return b; };
@@ -102,7 +115,7 @@ function build(container, book) {
       hits.push({ p, snippet: at >= 0 ? `…${text.slice(Math.max(0, at - 50), at + q.length + 90)}…` : "" });
     }
     results.replaceChildren(...(hits.length ? hits.map(({ p, snippet }) => {
-      const b = el("button", { type: "button", class: "rb-result" }, [el("strong", {}, `${p.icon || ""} ${p.title}`), snippet ? el("span", { class: "view-sub" }, snippet) : null].filter(Boolean));
+      const b = el("button", { type: "button", class: "rb-result" }, [el("strong", {}, p.title), snippet ? el("span", { class: "view-sub" }, snippet) : null].filter(Boolean));
       b.addEventListener("click", () => { show(p.id); search.value = ""; results.replaceChildren(); });
       return b;
     }) : [el("p", { class: "view-sub" }, "Nothing in the rulebook matches that.")]));
