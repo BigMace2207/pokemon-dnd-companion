@@ -2746,7 +2746,7 @@ export function renderHub(container, state) {
     const k = e.key.toLowerCase();
     if (SHORTCUTS[k]) { setTool(SHORTCUTS[k]); e.preventDefault(); if (document.activeElement?.closest?.(".hub-toolbar")) document.activeElement.blur(); }   // (no focus ring left on the tool you clicked last)
     else if (k === "f") { fitAll(); e.preventDefault(); }
-    else if (k === "escape") { if (viewAs) { exitViewAs(); e.preventDefault(); return; } closeMenu(); drawer.classList.remove("open"); hideHover(); closeDex(); }
+    else if (k === "escape") { if (viewAs) { exitViewAs(); e.preventDefault(); e.stopPropagation(); return; } closeMenu(); drawer.classList.remove("open"); hideHover(); closeDex(); }
   });
 
   function simplify(pts) {
