@@ -8,7 +8,8 @@ const HUB = readFileSync(new URL("../../js/views/hub.js", import.meta.url), "utf
 
 for (const mod of ["../hubKits/paper.js"]) {
   test(`hub.js only imports names that ${mod} exports`, async () => {
-    const m = HUB.match(new RegExp(`import\s*\{([^}]*)\}\s*from\s*"${mod.replace(/[.*+?^${}()|[\]\/]/g, "\$&")}"`));
+    const end = HUB.indexOf(`} from "${mod}"`);
+    const m = end > 0 ? [null, HUB.slice(HUB.lastIndexOf("import {", end) + "import {".length, end)] : null;
     assert.ok(m, "the import is there");
     const names = m[1].split(",").map((s) => s.trim().split(/\s+as\s+/)[0]).filter(Boolean);
     const exported = await import(new URL(`../../js/views/${mod}`, import.meta.url));
