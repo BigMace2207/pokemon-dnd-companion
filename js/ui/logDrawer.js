@@ -74,11 +74,12 @@ export function mountLogDrawer(container, { tabs = [], state = null } = {}) {
   const panels = new Map();   // id -> panel element
   let dmToken = null;
 
-  const tabBtns = all.map((t) => {
+  const tabBtns = all.map((t, i) => {
     const b = el("button", { type: "button", class: "pull-tab", role: "tab", "aria-selected": "false", "aria-controls": `pull-${t.id}`, "aria-label": t.title });
     b.innerHTML = tabIcon(t.id);
     b.append(el("span", { class: "pull-tab-label" }, t.label.charAt(0) + t.label.slice(1).toLowerCase()));
     b.addEventListener("click", () => toggle(t.id));
+    b.style.setProperty("--i", String(i));   // (the order they slide in when the rail unfolds)
     (t.dm ? dmStack : tabStack).append(b);
     return [t.id, b];
   });

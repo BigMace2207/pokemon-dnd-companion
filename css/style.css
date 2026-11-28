@@ -776,6 +776,30 @@ table.data-table tr.hi td { background: var(--accent-dim); font-weight: 700; }
 .pull-panel .pull-body :is(select, input) { background: rgba(0, 0, 0, .3); color: #f4f4f5; border: 1px solid rgba(255, 255, 255, .14); border-radius: 8px; }
 .pull-panel .pull-body table { border-radius: 8px; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .pull-panel, .pull-tab { transition: none; } }
+/* ---- side rail motion (all transform/opacity, short, off for reduced motion): tabs slide in one after another when the
+   rail unfolds, icons lift on hover and dip when pressed, the open tab's bar grows in, and a panel's heading and page
+   fade up after the panel itself slides out */
+@keyframes pull-tab-in { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+@keyframes pull-bar-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes pull-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes pull-fold-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+.pull-tabs:not(.folded) .pull-tab { animation: pull-tab-in .18s cubic-bezier(.32, .72, 0, 1) both; animation-delay: calc(var(--i, 0) * 14ms); }
+.pull-tabs.folded .pull-fold { animation: pull-fold-in .16s ease-out; }
+.pull-tab svg { transition: transform .18s cubic-bezier(.34, 1.56, .64, 1); }
+.pull-tab:hover svg { transform: translateY(-2px) scale(1.08); }
+.pull-tab:active svg { transform: scale(.9); transition-duration: .08s; }
+.pull-tab.open svg { transform: scale(1.06); }
+.pull-tab.open::before { animation: pull-bar-in .2s cubic-bezier(.32, .72, 0, 1); transform-origin: center; }
+.pull-panel.open .pull-titles, .pull-panel.open .pull-seg { animation: pull-fade-up .22s cubic-bezier(.32, .72, 0, 1) .04s both; }
+.pull-panel.open .pull-body { animation: pull-fade-up .24s cubic-bezier(.32, .72, 0, 1) .08s both; }
+.pull-panel.open .pull-head::after { animation: pull-fold-in .24s ease-out .1s both; }
+.pull-close { transition: color .15s, background-color .15s, transform .15s; }
+.pull-close:hover { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) {
+  .pull-tabs .pull-tab, .pull-tabs .pull-fold, .pull-tab.open::before, .pull-panel.open :is(.pull-titles, .pull-seg, .pull-body), .pull-panel.open .pull-head::after { animation: none !important; }
+  .pull-tab svg, .pull-close { transition: none; }
+  .pull-tab:hover svg, .pull-tab.open svg, .pull-close:hover { transform: none; }
+}
 /* the phone layout and narrow windows: icons only, so the rail stays narrow */
 html.m { --pull-rail-w: 46px; }
 html.m .pull-tabs { padding: 4px; right: 4px; }

@@ -43,6 +43,7 @@ app to change one thing. Each folder holds one concern; a file's first comment s
 | Who's online pill (top right) | `js/views/hub.js` (search `drawPeople`), `css/hub.css` (search `hub-avatar`) | |
 | Hub board items, dragging, snapping, tidy, arrow keys | `js/views/hub.js` sections `items`, `pointer: pan, drag, draw, place`, `drag effects`; `js/hubKits/paper.js` | maps, widgets |
 | Fit everything (F) | `js/views/hub.js` (search `fitAll`), `clusterBoxes` in `js/hubKits/paper.js` (tested) | |
+| Hub props and prop sets | `js/hub/propSets.js` (the drawn genre sets), `PROPS` in `js/views/hub.js` (Classic emoji, the picker: search `prop sets`), `css/hub.css` (search `drawn prop sets`) | |
 | Hub widgets | `js/hubKits/widgets.js` (+ `HUB_WIDGETS` in `server.py` for a new id) | hub.js |
 | Hub minimap / full map | `js/hub/hubMap.js`, `js/hub/mapView.js` | campaign loading |
 | Map editor, importing maps | `js/views/mapEditor.js`, `js/planner/mapsTab.js` (section `importing and managing maps`), `js/planner/mapChrome.js` | the hub |

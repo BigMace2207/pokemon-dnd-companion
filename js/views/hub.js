@@ -98,6 +98,7 @@ const POKEMON_PROPS = new Set(["center", "egg", "berry"]);   // left out of a D&
 const SHAPES = [["rect", "Box", "M4 6h16v12H4z"], ["ellipse", "Circle", "M12 5a8 6.5 0 1 0 .01 0z"], ["line", "Line", "M5 19L19 5"], ["arrow", "Arrow", "M5 19L19 5M10 5h9v9"]];
 import { getPlan } from "../planner/store.js";
 import { spriteUrl } from "../pokemon/sprites.js";
+import { PROP_SETS, propIcon, POKEMON_ONLY_PROPS } from "../hub/propSets.js";
 import { setViewState } from "../core/viewState.js";
 import { ensureDmToken, clearDmToken } from "../systems/dnd5e/dmAccess.js";
 import * as dndKit from "../hubKits/dnd.js";
@@ -154,6 +155,7 @@ export function renderHub(container, state) {
   const undoStack = [];                      // ids of things I added, newest last
   let backdrop = null, shownBackdrop = "";   // the DM's map behind the board: {fileId, blur, dim}
   let shapeKind = "rect", shapeFill = false, propId = "tree", propSize = 72;
+  let propSet = (() => { try { return localStorage.getItem("pokemon-dnd-prop-set") || "classic"; } catch { return "classic"; } })();   // which prop set the picker shows
   let noteDm = false;             // the DM's note tool: the next note is one only the DM sees
   let wheel = null;               // the phone layout's radial wheel (js/mobile/wheel.js)
   let welcomeGone = false;
@@ -1084,8 +1086,23 @@ export function renderHub(container, state) {
     } else if (tool === "prop") {
       const size = el("input", { type: "range", min: "32", max: "200", value: String(propSize), "aria-label": "Prop size", class: "hub-prop-size" });
       size.addEventListener("input", () => { propSize = Number(size.value); });
-      subbar.append(el("div", { class: "hub-prop-list" }, PROPS.filter(([id]) => !DND || !POKEMON_PROPS.has(id)).map(([id, glyphChar, label]) => {
-        const b = el("button", { type: "button", class: `hub-prop-pick${propId === id ? " on" : ""}`, title: label, "aria-label": label, draggable: "true" }, glyphChar);
+      // the prop sets: Classic (the emoji) and the drawn genre sets in js/hub/propSets.js, each in its own style
+      const sets = [{ id: "classic", name: "Classic" }, ...PROP_SETS];
+      if (!sets.some((x) => x.id === propSet)) propSet = "classic";
+      const setSelect = el("select", { class: "hub-prop-set", "aria-label": "Prop set" }, sets.map((x) => el("option", { value: x.id }, x.name)));
+      setSelect.value = propSet;
+      setSelect.addEventListener("change", () => {
+        propSet = setSelect.value;
+        try { localStorage.setItem("pokemon-dnd-prop-set", propSet); } catch { /* ignore */ }
+        drawSubbar();
+      });
+      const entries = propSet === "classic"
+        ? PROPS.filter(([id]) => !DND || !POKEMON_PROPS.has(id)).map(([id, glyphChar, label]) => ({ id, label, glyph: glyphChar }))
+        : PROP_SETS.find((x) => x.id === propSet).items.map(([name, label]) => ({ id: `${propSet}:${name}`, label })).filter((x) => !DND || !POKEMON_ONLY_PROPS.has(x.id));
+      if (!entries.some((x) => x.id === propId)) propId = entries[0].id;
+      subbar.append(setSelect, el("div", { class: `hub-prop-list set-${propSet}` }, entries.map(({ id, label, glyph }) => {
+        const b = el("button", { type: "button", class: `hub-prop-pick${propId === id ? " on" : ""}`, title: label, "aria-label": label, draggable: "true" });
+        if (glyph) b.textContent = glyph; else { b.dataset.set = propSet; b.innerHTML = propIcon(id).svg; }
         b.addEventListener("click", () => { propId = id; subbar.querySelectorAll(".hub-prop-pick").forEach((x) => x.classList.toggle("on", x === b)); });
         b.addEventListener("dragstart", (e) => { e.dataTransfer.setData(CARD_MIME, JSON.stringify({ type: "prop", prop: id, size: propSize })); });
         return b;
@@ -1444,10 +1461,13 @@ export function renderHub(container, state) {
         else if (DND && it.type === "trainer") dndKit.fillCharacterCard(node, it);
         else if (DND && DND_CARDS.has(it.type)) dndKit.fillCard(node, it); else fillCard(node, it, state);
       } else if (it.type === "prop") {
-        const prop = PROP_BY_ID.get(it.prop);
-        node.textContent = prop?.glyph || "❔";
-        node.title = prop?.label || it.prop;
-        node.style.fontSize = `${it.size}px`;
+        const drawn = propIcon(it.prop);   // a drawn set's icon ("set:name"), or a Classic emoji
+        if (node.dataset.prop !== it.prop) {
+          node.dataset.prop = it.prop;
+          if (drawn) { node.dataset.set = drawn.set; node.innerHTML = drawn.svg; } else { delete node.dataset.set; node.textContent = PROP_BY_ID.get(it.prop)?.glyph || "❔"; }
+        }
+        node.title = drawn?.label || PROP_BY_ID.get(it.prop)?.label || it.prop;
+        if (drawn) { node.style.width = node.style.height = `${it.size}px`; node.style.fontSize = ""; } else node.style.fontSize = `${it.size}px`;
       } else {
         fillButton(node, it);
       }

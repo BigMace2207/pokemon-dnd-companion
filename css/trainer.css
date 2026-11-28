@@ -354,3 +354,24 @@
 .tr-sheet.cc-sheet .card .card { backdrop-filter: none; -webkit-backdrop-filter: none; background: transparent; border: 0; border-bottom: 1px solid var(--tr-line); border-radius: 0; padding-left: 0; padding-right: 0; margin-bottom: 0 !important; }
 .cc-sheet .card .card:last-child { border-bottom: 0; }
 .cc-sheet .cc-body > h4, .cc-sheet .cc-body > div > h4:first-child { margin: 0 0 calc(12px * var(--s)); font: 600 12px "Space Grotesk", system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--tr-accent); }
+
+/* ---- Expand / Collapse on My Team: the box drops open with its fields following one after another, and folds away
+   before it closes; only for the card you pressed (never a re-render), transform/opacity only, off for reduced motion */
+@keyframes mon-open { from { opacity: 0; transform: translateY(-8px) scaleY(.96); } to { opacity: 1; transform: none; } }
+@keyframes mon-field-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes mon-close { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-8px) scaleY(.96); } }
+.mon-card.just-opened .mon-details { transform-origin: top; animation: mon-open .22s cubic-bezier(.32, .72, 0, 1) both; }
+.mon-card.just-opened .mon-details > * { animation: mon-field-in .2s cubic-bezier(.32, .72, 0, 1) both; }
+.mon-card.just-opened .mon-details > :nth-child(2) { animation-delay: .03s; }
+.mon-card.just-opened .mon-details > :nth-child(3) { animation-delay: .06s; }
+.mon-card.just-opened .mon-details > :nth-child(4) { animation-delay: .08s; }
+.mon-card.just-opened .mon-details > :nth-child(n + 5) { animation-delay: .1s; }
+.mon-card .mon-details.closing { transform-origin: top; animation: mon-close .16s ease-in both; }
+.mon-card.just-opened .mon-edit, .mon-card.collapsing .mon-edit { transition: background-color .2s, color .2s; }
+.mon-row-sprite { transition: transform .2s cubic-bezier(.34, 1.56, .64, 1); }
+.mon-card.editing .mon-row-sprite { transform: scale(1.12); }
+.mon-hpfill { transition: transform .2s; }
+@media (prefers-reduced-motion: reduce) {
+  .mon-card.just-opened .mon-details, .mon-card.just-opened .mon-details > *, .mon-card .mon-details.closing { animation: none !important; }
+  .mon-row-sprite { transition: none; }
+}

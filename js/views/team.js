@@ -250,9 +250,15 @@ export function renderTeam(container, state) {
     const editing = editOpenIds.has(mon.id);
     const editBtn = el("button", { type: "button", class: `btn secondary mon-edit${editing ? " on" : ""}`, "aria-expanded": String(editing) }, editing ? "Collapse" : "Expand");
     editBtn.addEventListener("click", () => {
-      if (editing) editOpenIds.delete(mon.id); else editOpenIds.add(mon.id);
+      if (editing) editOpenIds.delete(mon.id); else { editOpenIds.add(mon.id); justOpened = mon.id; }
       setViewState("team:editOpen", [...editOpenIds]);
-      render();
+      // closing: the box folds away first (opening animates in as it's drawn: .just-opened)
+      const details = card.querySelector(".mon-details");
+      if (editing && details && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        details.classList.add("closing");
+        card.classList.add("collapsing");
+        setTimeout(render, 160);
+      } else render();
     });
 
     const viewIn = species ? viewInMenu([
@@ -305,7 +311,7 @@ export function renderTeam(container, state) {
         : null);
     const removeBtn = el("button", { class: "btn secondary mon-remove", onclick: () => { addLogEntry(`Removed ${mon.nickname || mon.name || "a Pokémon"}.`); list.splice(index, 1); editOpenIds.delete(mon.id); persist(); } }, "Remove");
 
-    const card = el("div", { class: `card mon-card${editing ? " editing" : ""}`, "data-mon-id": mon.id }, [
+    const card = el("div", { class: `card mon-card${editing ? " editing" : ""}${editing && justOpened === mon.id ? " just-opened" : ""}`, "data-mon-id": mon.id }, [
       row,
       editing ? el("div", { class: "mon-details" }, [
         el("div", { class: "grid-3" }, [field("Species", speciesCombo), field("Nickname", nicknameInput), field("Level", levelInput)]),
@@ -328,6 +334,7 @@ export function renderTeam(container, state) {
 
   // ---- drag to reorder: drop on a card to go before or after it (by which half you're over), or on a list to go last
   let refocus = null;
+  let justOpened = null;   // the card whose Expand was just pressed: only it animates open, never a plain re-render
   const clearDropMarks = () => sheet.querySelectorAll(".drop-before, .drop-after, .drop-end").forEach((n) => n.classList.remove("drop-before", "drop-after", "drop-end"));
   function moveMon(from, fromIndex, to, toIndex) {
     const src = from === "party" ? save.party : save.pc, dst = to === "party" ? save.party : save.pc;
@@ -380,6 +387,7 @@ export function renderTeam(container, state) {
     pcSection.innerHTML = "";
     if (!save.pc.length) pcSection.appendChild(el("p", { class: "view-sub" }, "PC box is empty."));
     save.pc.forEach((mon, i) => pcSection.appendChild(monCard(mon, save.pc, i, false)));
+    justOpened = null;
     if (refocus) { sheet.querySelector(`[data-mon-id="${CSS.escape(refocus)}"] .mon-handle`)?.focus(); refocus = null; }
   }
 
