@@ -49,9 +49,9 @@ import { constellation as makeConstellation, cycleConstellations } from "../cons
 import { nebulaLayer } from "../nebula.js";
 import { createStarCanvas, HUB_STAR_LAYERS } from "../starCanvas.js";
 import { cursorColorOf } from "../cursorColor.js";
-import { listFiles, uploadFile, fileUrl } from "../network.js";
+import { listFiles, uploadFile, fileUrl, listMyCampaigns } from "../network.js";
 import { fetchMe, logout } from "../account.js";
-import { getForcedTheme } from "../deviceSettings.js";
+import { getForcedTheme, getSelectedCampaignId, setSelectedCampaignId, clearSelectedCampaignId } from "../deviceSettings.js";
 import { dexPanel, makeCard, fillCard, CARD_MIME } from "../hubDex.js";
 import { NAV_ICONS } from "../navIcons.js";
 import { refreshPullTabs } from "../logDrawer.js";
@@ -225,7 +225,7 @@ export function renderHub(container, state) {
   const settingsBtn = roundBtn("Settings", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z", () => openFromHub("settings"), "hub-gear");
   const accountBtn = el("button", { type: "button", class: "hub-round hub-account", "aria-label": "Account", title: "Account" }, "?");
   accountBtn.addEventListener("click", () => openAccountMenu());
-  fetchMe().then((acc) => { if (acc) { accountBtn.textContent = (acc.email || "?")[0].toUpperCase(); accountBtn.dataset.email = acc.email || ""; } });
+  fetchMe().then((acc) => { if (acc) { if (!accountBtn.querySelector(".hub-account-face, .hub-account-initial")) accountBtn.textContent = (acc.email || "?")[0].toUpperCase(); accountBtn.dataset.email = acc.email || ""; } });
   // the Campaign Planner and the Library: buttons down the right-hand side, under the account button
   // a page button: the page's own icon (the same sprites the sidebar used), its name sliding out on hover
   const pageBtn = (view, label) => {
@@ -330,7 +330,7 @@ export function renderHub(container, state) {
     party: (s.party || []).filter((m) => m && m.name).slice(0, 6).map((m) => ({ name: m.name, dex: m.dex || state?.pokemonByName?.get(m.name)?.dex || 0, level: Number(m.level) || null })),
   });
   function drawMe() {
-    if (DND) { const sig = dndKit.meSig(); if (sig !== meSig) { meSig = sig; dndKit.drawMe(meBadge); dndKit.drawVitals(teamStrip, openFromHub); } return; }
+    if (DND) { const sig = dndKit.meSig(); if (sig !== meSig) { meSig = sig; dndKit.drawMe(meBadge); dndKit.drawVitals(teamStrip, openFromHub); syncAccountFace(); } return; }
     const s = loadSave(), t = s.trainer || {};
     const sig = JSON.stringify([t.name, t.sprite, t.cash]);
     if (sig === meSig) return;
@@ -339,6 +339,16 @@ export function renderHub(container, state) {
       t.sprite ? el("img", { class: "hub-me-face", src: trainerSpriteUrl(t.sprite), alt: "", draggable: "false" }) : el("span", { class: "hub-me-face hub-me-initial" }, (t.name || "?")[0].toUpperCase()),
       el("span", { class: "hub-me-text" }, [el("strong", {}, t.name?.trim() || "Your trainer"), el("span", {}, money(t.cash))]),
     );
+    syncAccountFace();
+  }
+  // the account button wears your trainer's or character's face (its initial when there's no portrait)
+  function syncAccountFace() {
+    const face = meBadge.querySelector(".hub-me-face");
+    if (!face) return;
+    const img = face.tagName === "IMG";
+    const copy = img ? el("img", { class: "hub-account-face", src: face.src, alt: "", draggable: "false" }) : el("span", { class: "hub-account-initial" }, face.textContent);
+    accountBtn.replaceChildren(copy);
+    accountBtn.classList.toggle("has-face", img);
   }
   meBadge.addEventListener("click", () => openFromHub(DND ? (dndKit.hasCharacter() ? "dndSheet" : "dndCharacters") : "trainer"));
   meBadge.addEventListener("dragstart", (e) => {
@@ -1658,14 +1668,37 @@ export function renderHub(container, state) {
     drawList();
   }
 
+  // The account menu: who you are, every campaign you're in (both sides, so you can hop between Cosmos Dungeons and
+  // Cosmos Pokémon without going through Settings), the campaign list, Settings and Sign out.
   function openAccountMenu() {
     const item = (label, fn, cls = "") => { const b = el("button", { type: "button", class: `hub-menu-item ${cls}` }, label); b.addEventListener("click", () => { closeMenu(); fn(); }); return b; };
+    const switchTo = (id) => { setSelectedCampaignId(id); location.hash = ""; location.reload(); };
+    const camps = el("div", { class: "hub-acct-camps", role: "group", "aria-label": "Your campaigns" }, [el("p", { class: "hub-menu-note" }, "Loading campaigns…")]);
     menu.classList.remove("wide");
     menu.replaceChildren(
       el("p", { class: "hub-menu-title" }, accountBtn.dataset.email || "Account"),
+      el("p", { class: "hub-menu-note hub-acct-head" }, "Your campaigns"),
+      camps,
+      item("All campaigns…", () => { clearSelectedCampaignId(); location.hash = ""; location.reload(); }),
+      el("hr", { class: "hub-menu-rule" }),
       item("Settings", () => openFromHub("settings")),
       item("Sign out", async () => { await logout(); location.reload(); }, "danger"),
     );
+    const current = getSelectedCampaignId();
+    listMyCampaigns(loadSave().networkId).then((list) => {
+      if (!list.length) { camps.replaceChildren(el("p", { class: "hub-menu-note" }, "No campaigns yet.")); return; }
+      const side = (c) => (c.system === "dnd5e" ? "dnd" : "pokemon");
+      camps.replaceChildren(...list.map((c) => {
+        const here = c.id === current;
+        const b = el("button", { type: "button", class: `hub-menu-item hub-acct-camp ${side(c)}${here ? " here" : ""}`, "aria-current": here ? "true" : null }, [
+          el("span", { class: "hub-acct-dot", "aria-hidden": "true" }),
+          el("span", { class: "hub-acct-name" }, c.name),
+          el("small", {}, here ? "Here" : c.system === "dnd5e" ? "Dungeons" : "Pokémon"),
+        ]);
+        if (here) b.disabled = true; else b.addEventListener("click", () => { closeMenu(); switchTo(c.id); });
+        return b;
+      }));
+    }).catch(() => camps.replaceChildren(el("p", { class: "hub-menu-note" }, "Couldn't load your campaigns.")));
     const r = accountBtn.getBoundingClientRect(), rr = root.getBoundingClientRect();
     openMenuAt(r.right - rr.left - 260, r.bottom - rr.top + 8);
   }
