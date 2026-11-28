@@ -1121,6 +1121,31 @@ export function renderHub(container, state) {
     applyDmUi();
     say("Your DM access was taken away.");
   }
+  // The DM's "view as a player" preview (Account menu -> View as a player): the hub lets go of the DM token on this screen
+  // only, so the board, toolbars and pages are a player's (the server leaves out DM-only notes for a sync without it), and
+  // the map is asked for as that player (/api/partymap?as=, which still needs the DM token, kept here meanwhile).
+  // A banner at the top says whose view it is; Exit (or Esc) puts the DM back. Nothing is changed for anyone else.
+  let viewAs = null;   // { id, name, token } while previewing
+  const viewBanner = el("div", { class: "hub-viewas", role: "status", hidden: "" });
+  root.append(viewBanner);
+  function enterViewAs(who) {
+    if (!dmToken || !who?.id) return;
+    viewAs = { id: who.id, name: who.name || "a player", token: dmToken };
+    dmToken = null;
+    const exit = el("button", { type: "button", class: "hub-viewas-exit" }, "Exit preview");
+    exit.addEventListener("click", exitViewAs);
+    viewBanner.replaceChildren(el("span", { class: "hub-viewas-dot", "aria-hidden": "true" }), el("span", {}, ["Viewing as ", el("strong", {}, viewAs.name), ": what they see, no DM notes or tools"]), exit);
+    viewBanner.hidden = false;
+    root.classList.add("viewing-as");
+    applyDmUi(); sync(true);
+    say(`You're seeing the hub as ${viewAs.name} does. Press Exit preview (or Esc) to go back.`);
+  }
+  function exitViewAs() {
+    if (!viewAs) return;
+    dmToken = viewAs.token; viewAs = null;
+    viewBanner.hidden = true; root.classList.remove("viewing-as");
+    applyDmUi(); sync(true);
+  }
   function applyDmUi() {
     drawToolbar(); drawSubbar(); rev = -1;
     appBtns.querySelectorAll(".hub-dm-page").forEach((b) => b.toggleAttribute("hidden", !dmToken));
@@ -1209,8 +1234,8 @@ export function renderHub(container, state) {
       if (pg.by !== me.id) { showPing(pg); hubSound("pingOther", screenX(pg.x)); }
     }
     if ("backdrop" in res) setBackdrop(res.backdrop);
-    if (res.isDm === true && !dmToken) becomeDm();
-    else if (res.isDm === false && dmToken) stopBeingDm();
+    if (res.isDm === true && !dmToken && !viewAs) becomeDm();   // (not while the DM is previewing a player's view)
+    else if (res.isDm === false && (dmToken || viewAs)) { if (viewAs) exitViewAs(); stopBeingDm(); }
     if (typeof res.wipes === "number") { if (wipeSeen !== null && res.wipes !== wipeSeen && res.items) turnPage(); wipeSeen = res.wipes; }
     canTurnBack = !!res.canTurnBack;
     if (res.items) { items = res.items; rev = res.rev; activeButton = res.activeButton; drawItems(); syncLinkedCards(); }   // (your cards catch up with changes made while you were away)
@@ -1712,6 +1737,7 @@ export function renderHub(container, state) {
       el("p", { class: "hub-menu-note hub-acct-head" }, "Your campaigns"),
       camps,
       item("All campaigns…", () => { clearSelectedCampaignId(); location.hash = ""; location.reload(); }),
+      ...(dmToken ? [item("View as a player…", () => openViewAsMenu())] : viewAs ? [item(`Exit ${viewAs.name}'s view`, () => exitViewAs())] : []),
       el("hr", { class: "hub-menu-rule" }),
       item("Settings", () => openFromHub("settings")),
       item("Sign out", async () => { await logout(); location.reload(); }, "danger"),
@@ -1733,6 +1759,23 @@ export function renderHub(container, state) {
     }).catch(() => camps.replaceChildren(el("p", { class: "hub-menu-note" }, "Couldn't load your campaigns.")));
     const r = accountBtn.getBoundingClientRect(), rr = root.getBoundingClientRect();
     openMenuAt(r.right - rr.left - 260, r.bottom - rr.top + 8);
+  }
+
+  // the DM picks whose view to preview: everyone in the campaign but the DM
+  async function openViewAsMenu() {
+    const list = el("div", { class: "hub-acct-camps" }, [el("p", { class: "hub-menu-note" }, "Loading the party…")]);
+    menu.classList.remove("wide");
+    menu.replaceChildren(el("p", { class: "hub-menu-title" }, "View as a player"), el("p", { class: "hub-menu-note" }, "See the hub and the map exactly as they do. Only your screen changes."), list);
+    const r = accountBtn.getBoundingClientRect(), rr = root.getBoundingClientRect();
+    openMenuAt(r.right - rr.left - 260, r.bottom - rr.top + 8);
+    const roster = (await getRoster(dmToken).catch(() => null)) || [];
+    const people = roster.filter((p) => p.id && p.id !== me.id && !p.dm);
+    if (!people.length) { list.replaceChildren(el("p", { class: "hub-menu-note" }, "Nobody else has joined yet.")); return; }
+    list.replaceChildren(...people.map((p) => {
+      const b = el("button", { type: "button", class: "hub-menu-item hub-acct-camp" }, [el("span", { class: "hub-acct-dot", "aria-hidden": "true" }), el("span", { class: "hub-acct-name" }, p.name || "Player"), el("small", {}, p.online ? "Online" : "")]);
+      b.addEventListener("click", () => { closeMenu(); enterViewAs({ id: p.id, name: p.name }); });
+      return b;
+    }));
   }
 
   // ------------------------------------------------------------------ text, typed where you click
@@ -2703,7 +2746,7 @@ export function renderHub(container, state) {
     const k = e.key.toLowerCase();
     if (SHORTCUTS[k]) { setTool(SHORTCUTS[k]); e.preventDefault(); if (document.activeElement?.closest?.(".hub-toolbar")) document.activeElement.blur(); }   // (no focus ring left on the tool you clicked last)
     else if (k === "f") { fitAll(); e.preventDefault(); }
-    else if (k === "escape") { closeMenu(); drawer.classList.remove("open"); hideHover(); closeDex(); }
+    else if (k === "escape") { if (viewAs) { exitViewAs(); e.preventDefault(); return; } closeMenu(); drawer.classList.remove("open"); hideHover(); closeDex(); }
   });
 
   function simplify(pts) {
@@ -2748,7 +2791,7 @@ export function renderHub(container, state) {
     }, 9000 + Math.random() * 22000);
     next();
   })();
-  hubMap = mountHubMap(root, { me, getDmToken: () => dmToken, say, playerView: true, openEditor: () => openFromHub("mapeditor") });
+  hubMap = mountHubMap(root, { me, getDmToken: () => dmToken, say, playerView: true, openEditor: () => openFromHub("mapeditor"), viewAs: () => viewAs && { id: viewAs.id, token: viewAs.token } });
   const quickD = (v) => QUICK_LIST.find((q) => q[0] === v)?.[2] || "";
   const ICON = {
     map: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14",

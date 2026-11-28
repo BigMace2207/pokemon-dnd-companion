@@ -2507,7 +2507,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return self._send_json({"map": None})
                 viewer = qs.get("id", [None])[0]
                 viewer = viewer if viewer in (acc.get("linkedIds") or []) else None
-                return self._send_json({"map": map_view_for(pm, viewer, self._dm_ok(qs.get("token", [None])[0], cid), set(entry["meta"].get("memberIds") or []) | set(state["trainers"].keys()))})
+                members = set(entry["meta"].get("memberIds") or []) | set(state["trainers"].keys())
+                is_dm = self._dm_ok(qs.get("token", [None])[0], cid)
+                view_as = qs.get("as", [None])[0]
+                if view_as:
+                    # the DM's "view as a player" preview: the map exactly as that member gets it (only with the DM token,
+                    # and only for someone in this campaign; the DM can already see everything, so nothing new leaks)
+                    if not is_dm or view_as not in members:
+                        return self._send_json({"error": "DM only"}, 403)
+                    return self._send_json({"map": map_view_for(pm, view_as, False, members)})
+                return self._send_json({"map": map_view_for(pm, viewer, is_dm, members)})
 
             # ---- Shared static asset folders (not campaign-scoped) ----
             if parts[1:] == ["backgrounds"]:

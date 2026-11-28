@@ -275,8 +275,9 @@ export async function getDmPings(token) {
 export function clearDmPings(token, id = null) { return postJSON("/api/dmping/clear", { token, id }); }
 // The one map the DM shares with the table. Players get only the places the DM has revealed; the DM token gets all of them.
 // viewerId: who's looking (your own trainer id), for the fog of war: you see what you've uncovered.
-export async function getPartyMap(dmToken, viewerId = "") {
-  const q = [dmToken ? `token=${encodeURIComponent(dmToken)}` : "", viewerId ? `id=${encodeURIComponent(viewerId)}` : ""].filter(Boolean).join("&");
+// asId (with the DM token): the map exactly as that player gets it, for the DM's "view as a player" preview.
+export async function getPartyMap(dmToken, viewerId = "", asId = "") {
+  const q = [dmToken ? `token=${encodeURIComponent(dmToken)}` : "", viewerId ? `id=${encodeURIComponent(viewerId)}` : "", asId ? `as=${encodeURIComponent(asId)}` : ""].filter(Boolean).join("&");
   const res = await getJSON(`/api/partymap${q ? `?${q}` : ""}`);
   return res?.map ?? null;
 }

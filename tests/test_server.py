@@ -718,6 +718,34 @@ class SavedHubPages(ServerCase):
         self.assertEqual(self.post([self.page(f"p{i}") for i in range(20)], self.owner_tok)[0], 200)
 
 
+class DmViewAsPlayer(ServerCase):
+    """The DM's preview of a player's map (/api/partymap?as=): needs the DM token, only for campaign members, and gives
+    exactly the player's view (their fog and revealed places), nothing more."""
+
+    def setUp(self):
+        super().setUp()
+        reg = lambda email, nid: call(self.base, "POST", "/api/auth/register", {"email": email, "password": "password-123", "networkId": nid})[1]["token"]
+        self.owner_tok, self.member_tok = reg("o@example.com", "id-owner"), reg("m@example.com", "id-member")
+        self.cid, self.entry = self.make_campaign("id-owner", "Table")
+        self.entry["meta"]["memberIds"].append("id-member")
+        self.entry["state"]["partyMap"] = {"name": "World", "w": 100, "h": 100, "pins": [{"id": "a", "x": .2, "y": .2, "revealed": True}, {"id": "secret", "x": .8, "y": .8}],
+                                           "tokens": [{"id": "id-member", "x": .2, "y": .2}], "fog": {"enabled": False}}
+        self.dm = call(self.base, "POST", "/api/dm/login", {"campaignId": self.cid}, token=self.owner_tok)[1].get("token") or ""
+
+    def get(self, q, tok):
+        return call(self.base, "GET", f"/api/partymap?campaignId={self.cid}&{q}", token=tok)
+
+    def test_only_the_dm_and_only_as_a_member(self):
+        self.assertTrue(self.dm, "the owner gets a DM token")
+        self.assertEqual(self.get("as=id-member", self.member_tok)[0], 403, "a player can't look through someone else's eyes")
+        self.assertEqual(self.get(f"token={self.dm}&as=id-stranger", self.owner_tok)[0], 403)
+        status, body = self.get(f"token={self.dm}&as=id-member", self.owner_tok)
+        self.assertEqual(status, 200)
+        self.assertEqual([p["id"] for p in body["map"]["pins"]], ["a"], "the unrevealed place stays hidden, as for the player")
+        full = self.get(f"token={self.dm}", self.owner_tok)[1]
+        self.assertEqual(len(full["map"]["pins"]), 2, "without as= the DM still gets everything")
+
+
 class PlannerPlans(ServerCase):
     """The campaign planner: each player shares their own notes and checklists, and only the DM can read everyone's."""
 

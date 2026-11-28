@@ -18,7 +18,9 @@ const MINI = 252;           // the minimap's diameter
 const MINI_SPAN = 0.32;     // how much of the map (of its longest side) the minimap shows across
 const AREA_COLOURS = ["#9b7be0", "#5aa8f0", "#7bc96f", "#e8a33a", "#f07ab8", "#17a5a5", "#e05a5a", "#e0c05a"];
 
-export function mountHubMap(root, { me, getDmToken, say, playerView = false, openEditor = null }) {
+// viewAs (optional): () => { id, token } while the DM previews the hub as a player: the map comes from the server exactly
+// as that player gets it (/api/partymap?as=, DM token only) and their token is the one marked as "you".
+export function mountHubMap(root, { me, getDmToken, say, playerView = false, openEditor = null, viewAs = () => null }) {
   // playerView (D&D): everyone sees the map as a player does, the DM included: only the places that were revealed, the
   // fog as players get it, your own token, and no area tools. The DM's way in is the Map editor: pressing the map sends them there.
   const dmView = () => !playerView && !!getDmToken();
@@ -50,7 +52,8 @@ export function mountHubMap(root, { me, getDmToken, say, playerView = false, ope
   root.append(wrap);
   let mini = null, full = null;
 
-  const myToken = () => map?.tokens?.find((t) => t.id === me.id) || null;
+  const youId = () => viewAs()?.id || me.id;
+  const myToken = () => map?.tokens?.find((t) => t.id === youId()) || null;
   function placeMini() {
     if (!mini || !map) return;
     const k = MINI / (MINI_SPAN * Math.max(map.w, map.h));
@@ -87,14 +90,17 @@ export function mountHubMap(root, { me, getDmToken, say, playerView = false, ope
 
   async function load() {
     let m = null;
-    try { m = await getPartyMap(dmView() ? getDmToken() : null, me.id); } catch { m = null; }
+    const as = viewAs();
+    try { m = as ? await getPartyMap(as.token, me.id, as.id) : await getPartyMap(dmView() ? getDmToken() : null, me.id); } catch { m = null; }
+    const meId = as ? as.id : me.id;
+    if (mini && mini.meId !== meId) { mini = null; sig = ""; }   // (entering or leaving the preview: draw it again for whoever is "you")
     const next = JSON.stringify(m);
     if (next === sig) return;
     if (full?.busy) return;   // a token is being dragged: the next poll brings the change
     sig = next; map = m;
     wrap.classList.toggle("empty", !map);
     if (!map) { mini = null; miniFrame.replaceChildren(miniEmpty); full?.close(); shownArea = null; areaText.textContent = ""; return; }
-    if (!mini) { mini = mapStage(map, { labels: false, grid: false, meId: me.id, see: dmView() }); miniFrame.replaceChildren(mini.stage); }
+    if (!mini) { mini = mapStage(map, { labels: false, grid: false, meId, see: dmView() && !as }); mini.meId = meId; miniFrame.replaceChildren(mini.stage); }
     else mini.update(map);
     placeMini();
     drawArea();
@@ -112,7 +118,7 @@ export function mountHubMap(root, { me, getDmToken, say, playerView = false, ope
   function openFull() {
     if (!map || full) return;
     const dm = dmView();
-    const st = mapStage(map, { labels: true, meId: me.id, see: dm });
+    const st = mapStage(map, { labels: true, meId: youId(), see: dm && !viewAs() });
     const frame = el("div", { class: "hub-map-frame" }, st.stage);
     const rulerTop = el("div", { class: "hub-map-ruler top", "aria-hidden": "true" });
     const rulerLeft = el("div", { class: "hub-map-ruler left", "aria-hidden": "true" });
@@ -304,7 +310,7 @@ export function mountHubMap(root, { me, getDmToken, say, playerView = false, ope
         }) : [el("p", { class: "hub-menu-note" }, dm ? "No places yet. Add them in the Map editor." : "The DM hasn't revealed any places yet.")]),
         el("h4", {}, `Players (${(m.tokens || []).length})`),
         el("div", { class: "hub-map-list" }, (m.tokens || []).length ? m.tokens.map((t) => {
-          const b = el("button", { type: "button", class: "hub-map-row" }, [el("span", { class: "mv-token-dot small", style: `--c:${t.color}` }, (t.name || "?").slice(0, 1).toUpperCase()), el("span", {}, `${t.name}${t.id === me.id ? " (you)" : ""}`), el("small", {}, [areaAt(m, t.x, t.y)?.name, gridRef(m, t.x, t.y)].filter(Boolean).join(" · "))]);
+          const b = el("button", { type: "button", class: "hub-map-row" }, [el("span", { class: "mv-token-dot small", style: `--c:${t.color}` }, (t.name || "?").slice(0, 1).toUpperCase()), el("span", {}, `${t.name}${t.id === youId() ? " (you)" : ""}`), el("small", {}, [areaAt(m, t.x, t.y)?.name, gridRef(m, t.x, t.y)].filter(Boolean).join(" · "))]);
           b.addEventListener("click", () => pz.centreOn(t.x * m.w, t.y * m.h));
           return b;
         }) : [el("p", { class: "hub-menu-note" }, "Nobody is on the map yet.")]),
