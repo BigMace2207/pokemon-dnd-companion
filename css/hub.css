@@ -1455,10 +1455,11 @@ html:not(.m) .hub .hub-zoom, html:not(.m) .hub.lava .hub-zoom {
 /* ---------------------------------------------------------------- account button + menu (campaign switcher) */
 /* The account button is always a white pill with your face or initial. Medium/Low graphics give every .hub-round a dark
    fill, which used to hide the account button's dark initial (it read as an empty black circle), so this outranks it. */
-:root .hub .hub-round.hub-account { background-color: #fff; color: #0b0b0c; border-color: #fff; overflow: hidden; padding: 0; font-weight: 700; }
-:root .hub .hub-round.hub-account:hover { background-color: #e4e4e7; }
-html[data-glass] .hub .hub-round.hub-account { background-color: #fff !important; }   /* the UI transparency setting tints every round button */
-html[data-glass] .hub .hub-round.hub-account.has-face, .hub .hub-round.hub-account.has-face { background-color: #e8e4ff !important; }
+:root .hub .hub-round.hub-account { background-color: var(--acct-bg, #fff); color: #0b0b0c; border-color: #fff; overflow: hidden; padding: 0; font-weight: 700; }
+:root .hub .hub-round.hub-account:hover { background-color: var(--acct-bg, #e4e4e7); filter: brightness(.94); }
+html[data-glass] .hub .hub-round.hub-account { background-color: var(--acct-bg, #fff) !important; }   /* the UI transparency setting tints every round button */
+html[data-glass] .hub .hub-round.hub-account.has-face, .hub .hub-round.hub-account.has-face { background-color: var(--acct-bg, #e8e4ff) !important; }
+.hub .hub-round.hub-account.dark-bg { color: #fff; border-color: rgba(255, 255, 255, .5); }
 .hub-account-face { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; image-rendering: pixelated; pointer-events: none; transform: scale(1.5) translateY(14%); }
 .hub-account-initial { font-size: calc(17px * var(--s)); line-height: 1; }
 .hub-acct-head { margin-top: calc(2px * var(--s)); text-transform: uppercase; letter-spacing: .08em; font-size: max(12px, calc(12px * var(--s))); }
@@ -1492,3 +1493,9 @@ html[data-glass] .hub .hub-round.hub-account.has-face, .hub .hub-round.hub-accou
 .hub-viewas-exit:hover { background: #3a2a10; }
 .hub.viewing-as .hub-stage { outline: 3px solid rgba(255, 210, 122, .55); outline-offset: -3px; }
 html.m .hub-viewas { top: calc(env(safe-area-inset-top) + 64px); font-size: 13px; }
+
+.hub-acct-colours { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(8px * var(--s)); padding: calc(4px * var(--s)) calc(8px * var(--s)) calc(6px * var(--s)); }
+.hub-acct-colour { aspect-ratio: 1; width: 100%; max-width: 34px; justify-self: center; border-radius: 50%; padding: 0; cursor: pointer; background: var(--c); border: 1px solid rgba(255, 255, 255, .25); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .15); transition: transform .12s, box-shadow .12s; }
+.hub-acct-colour:hover { transform: scale(1.08); }
+.hub-acct-colour.on { box-shadow: 0 0 0 2px #18181b, 0 0 0 4px #fff; }
+.hub-acct-colour:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

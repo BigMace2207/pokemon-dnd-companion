@@ -163,39 +163,61 @@ export function renderSettings(container) {
       if (key === "pokemon") playCry(25, "Pikachu");
       else if (key !== "ambience") hubSound("click");
     };
+    const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
     const sliders = rows.map(([key, label, hint]) => {
-      const value = el("span", { class: "audio-value" }, `${lv[key]}%`);
-      const input = el("input", { type: "range", min: "0", max: "100", step: "1", value: String(lv[key]), class: "audio-slider", "aria-label": `${label} volume` });
+      const value = el("output", { class: "aud-value" }, `${lv[key]}%`);
+      const input = el("input", { type: "range", min: "0", max: "100", step: "1", value: String(lv[key]), class: "audio-slider aud-slider", "aria-label": `${label} volume` });
       input.style.setProperty("--fill", `${lv[key]}%`);
       input.addEventListener("input", () => { setAudioLevel(key, input.value); value.textContent = `${input.value}%`; input.style.setProperty("--fill", `${input.value}%`); });
       input.addEventListener("change", () => sample(key));
-      return el("div", { class: "audio-row" }, [el("div", { class: "audio-label" }, [el("strong", {}, label), el("span", {}, hint)]), input, value]);
+      const test = el("button", { type: "button", class: "aud-test", "aria-label": `Play a ${label.toLowerCase()} sample`, title: "Play a sample" });
+      test.innerHTML = PLAY;
+      if (key === "ambience") test.disabled = true, test.title = "The ambience plays on the hub";
+      test.addEventListener("click", () => sample(key));
+      return el("div", { class: "aud-row aud-vol" }, [el("div", { class: "aud-text" }, [el("strong", {}, label), el("span", {}, hint)]), el("div", { class: "aud-ctl" }, [input, value, test])]);
     });
-    const list = el("div", { class: `audio-sliders${hubSoundOn() ? "" : " off"}` }, sliders);
-    return el("div", { class: "card" }, [
-      el("h4", {}, "Audio"),
-      el("div", { class: "settings-dm-toggle" }, [toggleSwitch(hubSoundOn(), (on) => { setHubSoundOn(on); list.classList.toggle("off", !on); if (on) hubSound("click"); }), el("span", {}, "Sound on this device")]),
-      list,
+    const vols = el("div", { class: `aud-group${hubSoundOn() ? "" : " off"}` }, sliders);
+    const master = toggleRow("Sound on this device", "Every sound effect, the ambience and the cries. Off mutes this device only.", hubSoundOn(), (on) => { setHubSoundOn(on); vols.classList.toggle("off", !on); if (on) hubSound("click"); });
+    return el("div", { class: "card aud-card" }, [
+      el("div", { class: "aud-head" }, [el("h4", {}, "Audio"), el("p", {}, "Levels and alerts for this device.")]),
+      el("div", { class: "aud-group" }, [master]),
+      el("h5", { class: "aud-section" }, "Volume"),
+      vols,
+      el("h5", { class: "aud-section" }, "Alerts"),
       turnAlertRows(),
     ]);
+  }
+
+  // one setting on a row: what it is and a line about it on the left, its switch on the right
+  function toggleRow(label, hint, on, onChange) {
+    const sw = toggleSwitch(on, onChange);
+    const id = `set-${Math.random().toString(36).slice(2, 8)}`;
+    sw.querySelector("input").id = id;
+    return el("div", { class: "aud-row" }, [el("label", { class: "aud-text", for: id }, [el("strong", {}, label), el("span", {}, hint)]), el("div", { class: "aud-ctl end" }, [sw])]);
   }
 
   // Turn alerts (js/turnAlert.js): a chime and toast when a fight's turn passes to you, and optionally a system
   // notification while this tab is in the background.
   function turnAlertRows() {
-    const status = el("span", { class: "view-sub turn-notify-status" });
-    const askBtn = el("button", { type: "button", class: "btn secondary small" }, "Allow notifications");
+    const badge = el("span", { class: "aud-badge" });
+    const askBtn = el("button", { type: "button", class: "btn secondary small aud-btn" }, "Allow");
+    const hint = el("span", {});
     const paint = () => {
-      if (!notificationsSupported()) { status.textContent = "This browser can't show notifications."; askBtn.hidden = true; return; }
+      if (!notificationsSupported()) { badge.textContent = "Unavailable"; badge.dataset.state = "off"; hint.textContent = "This browser can't show notifications."; askBtn.hidden = true; return; }
       const p = Notification.permission;
       askBtn.hidden = p !== "default";
-      status.textContent = p === "granted" ? "Notifications are on for this browser." : p === "denied" ? "Notifications are blocked: allow them in the browser's site settings." : "Get a notification when the tab is in the background.";
+      badge.hidden = p === "default";
+      badge.textContent = p === "granted" ? "On" : "Blocked";
+      badge.dataset.state = p === "granted" ? "on" : "blocked";
+      hint.textContent = p === "granted" ? "A system notification when it's your turn and this tab is in the background."
+        : p === "denied" ? "Blocked for this site. Allow notifications in the browser's site settings (the icon by the address)."
+        : "A system notification when it's your turn and this tab is in the background.";
     };
     askBtn.addEventListener("click", async () => { await askForNotifications(); paint(); });
     paint();
-    return el("div", { class: "turn-alert-settings" }, [
-      el("div", { class: "settings-dm-toggle", style: "margin-top:14px" }, [toggleSwitch(turnAlertsOn(), (on) => { setTurnAlertsOn(on); if (on) hubSound("turn"); }), el("span", {}, "Turn alerts: a chime when it's your turn in a fight")]),
-      el("div", { class: "settings-dm-toggle", style: "gap:12px;flex-wrap:wrap" }, [askBtn, status]),
+    return el("div", { class: "aud-group turn-alert-settings" }, [
+      toggleRow("Turn alerts", "A chime, a message and a flashing tab title when a fight's turn passes to you.", turnAlertsOn(), (on) => { setTurnAlertsOn(on); if (on) hubSound("turn"); }),
+      el("div", { class: "aud-row" }, [el("div", { class: "aud-text" }, [el("strong", {}, "Browser notifications"), hint]), el("div", { class: "aud-ctl end" }, [badge, askBtn])]),
     ]);
   }
 

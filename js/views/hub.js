@@ -224,8 +224,9 @@ export function renderHub(container, state) {
   const syncTheme = () => themeBtn.classList.toggle("on", document.documentElement.dataset.theme === "lava");
   const settingsBtn = roundBtn("Settings", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z", () => openFromHub("settings"), "hub-gear");
   const accountBtn = el("button", { type: "button", class: "hub-round hub-account", "aria-label": "Account", title: "Account" }, "?");
-  accountBtn.addEventListener("click", () => openAccountMenu());
-  fetchMe().then((acc) => { if (acc) { if (!accountBtn.querySelector(".hub-account-face, .hub-account-initial")) accountBtn.textContent = (acc.email || "?")[0].toUpperCase(); accountBtn.dataset.email = acc.email || ""; } });
+  // a second click on the account button closes its menu again
+  accountBtn.addEventListener("click", () => { if (menu.classList.contains("show") && menu.dataset.owner === "account") closeMenu(); else openAccountMenu(); });
+  fetchMe().then((acc) => { if (acc) { if (!accountBtn.querySelector(".hub-account-face, .hub-account-initial")) accountBtn.textContent = (acc.email || "?")[0].toUpperCase(); accountBtn.dataset.email = acc.email || ""; } paintAccountColour(); });
   // the Campaign Planner and the Library: buttons down the right-hand side, under the account button
   // a page button: the page's own icon (the same sprites the sidebar used), its name sliding out on hover
   const pageBtn = (view, label) => {
@@ -349,6 +350,21 @@ export function renderHub(container, state) {
     const copy = img ? el("img", { class: "hub-account-face", src: face.src, alt: "", draggable: "false" }) : el("span", { class: "hub-account-initial" }, face.textContent);
     accountBtn.replaceChildren(copy);
     accountBtn.classList.toggle("has-face", img);
+    paintAccountColour();
+  }
+  // the account button's background: your choice from the Account menu, kept in your save (so it follows you)
+  const ACCOUNT_COLOURS = ["#ffffff", "#e8e4ff", "#c4b5fd", "#93c5fd", "#86efac", "#fde68a", "#fdba74", "#fca5a5", "#f9a8d4", "#27272a"];
+  function accountColour() { const c = loadSave().accountColor; return ACCOUNT_COLOURS.includes(c) ? c : ""; }
+  function paintAccountColour() {
+    const c = accountColour();
+    if (c) accountBtn.style.setProperty("--acct-bg", c); else accountBtn.style.removeProperty("--acct-bg");
+    accountBtn.classList.toggle("dark-bg", c === "#27272a");
+  }
+  function setAccountColour(c) {
+    const s = loadSave();
+    s.accountColor = c;
+    writeSave(s);
+    paintAccountColour();
   }
   meBadge.addEventListener("click", () => openFromHub(DND ? (dndKit.hasCharacter() ? "dndSheet" : "dndCharacters") : "trainer"));
   meBadge.addEventListener("dragstart", (e) => {
@@ -1739,6 +1755,18 @@ export function renderHub(container, state) {
       item("All campaigns…", () => { clearSelectedCampaignId(); location.hash = ""; location.reload(); }),
       ...(dmToken ? [item("View as a player…", () => openViewAsMenu())] : viewAs ? [item(`Exit ${viewAs.name}'s view`, () => exitViewAs())] : []),
       el("hr", { class: "hub-menu-rule" }),
+      el("p", { class: "hub-menu-note hub-acct-head" }, "Icon colour"),
+      (() => {
+        const row = el("div", { class: "hub-acct-colours", role: "radiogroup", "aria-label": "Account icon colour" });
+        const cur = accountColour() || ACCOUNT_COLOURS[0];
+        for (const c of ACCOUNT_COLOURS) {
+          const b = el("button", { type: "button", class: `hub-acct-colour${c === cur ? " on" : ""}`, role: "radio", "aria-checked": String(c === cur), "aria-label": `Icon colour ${c}`, title: c, style: `--c:${c}` });
+          b.addEventListener("click", () => { setAccountColour(c); row.querySelectorAll(".hub-acct-colour").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", String(on)); }); });
+          row.append(b);
+        }
+        return row;
+      })(),
+      el("hr", { class: "hub-menu-rule" }),
       item("Settings", () => openFromHub("settings")),
       item("Sign out", async () => { await logout(); location.reload(); }, "danger"),
     );
@@ -1758,7 +1786,7 @@ export function renderHub(container, state) {
       }));
     }).catch(() => camps.replaceChildren(el("p", { class: "hub-menu-note" }, "Couldn't load your campaigns.")));
     const r = accountBtn.getBoundingClientRect(), rr = root.getBoundingClientRect();
-    openMenuAt(r.right - rr.left - 260, r.bottom - rr.top + 8);
+    openMenuAt(r.right - rr.left - (menu.offsetWidth || 260), r.bottom - rr.top + 8, "account");
   }
 
   // the DM picks whose view to preview: everyone in the campaign but the DM
@@ -1767,7 +1795,7 @@ export function renderHub(container, state) {
     menu.classList.remove("wide");
     menu.replaceChildren(el("p", { class: "hub-menu-title" }, "View as a player"), el("p", { class: "hub-menu-note" }, "See the hub and the map exactly as they do. Only your screen changes."), list);
     const r = accountBtn.getBoundingClientRect(), rr = root.getBoundingClientRect();
-    openMenuAt(r.right - rr.left - 260, r.bottom - rr.top + 8);
+    openMenuAt(r.right - rr.left - (menu.offsetWidth || 260), r.bottom - rr.top + 8, "account");
     const roster = (await getRoster(dmToken).catch(() => null)) || [];
     const people = roster.filter((p) => p.id && p.id !== me.id && !p.dm);
     if (!people.length) { list.replaceChildren(el("p", { class: "hub-menu-note" }, "Nobody else has joined yet.")); return; }
@@ -2072,13 +2100,19 @@ export function renderHub(container, state) {
   }
 
   // ------------------------------------------------------------------ button menu (DM) and clicks
-  function openMenuAt(x, y) {
+  // owner: who opened the menu ("account" for the account button, so a second click there can close it)
+  function openMenuAt(x, y, owner = "") {
     const rr = root.getBoundingClientRect();
-    menu.style.left = `${clamp(x, 8, rr.width - 280)}px`;
+    // keep clear of the pull tabs down the right (LOG, RULES, TYPES...): they sit above the hub and used to cover the menu
+    let right = rr.right;
+    for (const t of document.querySelectorAll(".pull-tabs")) { if (t.offsetParent === null || t.hidden) continue; const b = t.getBoundingClientRect(); if (b.width && b.left > rr.left + rr.width / 2) right = Math.min(right, b.left - 8); }
+    const w = menu.offsetWidth || 280;
+    menu.style.left = `${clamp(x, 8, Math.max(8, right - rr.left - w))}px`;
     menu.style.top = `${clamp(y, 8, rr.height - 60)}px`;
+    menu.dataset.owner = owner;
     menu.classList.add("show");
   }
-  function closeMenu() { menu.classList.remove("show", "at-send"); }
+  function closeMenu() { menu.classList.remove("show", "at-send"); delete menu.dataset.owner; }
   document.addEventListener("pointerdown", function outside(e) {
     if (!document.body.contains(root)) { document.removeEventListener("pointerdown", outside); return; }
     if (!menu.contains(e.target) && !e.target.closest(".hub-btn") && !e.target.closest(".hub-tool") && !e.target.closest(".hub-account")) closeMenu();

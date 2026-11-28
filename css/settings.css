@@ -1,0 +1,49 @@
+/* Settings -> Audio (js/views/settings.js soundCard): grouped rows, each a label and a line of explanation on the left and
+   its control on the right, like a system settings panel. Both themes (cosmic and lava) and the phone layout. */
+
+.aud-card { display: grid; gap: calc(10px * var(--s)); }
+.aud-head h4 { margin: 0; }
+.aud-head p { margin: calc(4px * var(--s)) 0 0; font-size: max(12px, calc(14px * var(--s))); color: var(--text-dim); }
+
+.aud-section { margin: calc(12px * var(--s)) 0 0; padding: 0 calc(4px * var(--s)); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+
+/* a group: rows stacked in one rounded panel, a hairline between them */
+.aud-group { border-radius: calc(14px * var(--s)); background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .08); overflow: hidden; transition: opacity .2s ease; }
+.aud-group.off { opacity: .45; }
+.aud-group.off .aud-ctl { pointer-events: none; }
+
+.aud-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: calc(16px * var(--s)); padding: calc(14px * var(--s)) calc(16px * var(--s)); min-height: calc(56px * var(--s)); }
+.aud-row + .aud-row { border-top: 1px solid rgba(255, 255, 255, .07); }
+.aud-row.aud-vol { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+
+.aud-text { display: grid; gap: 3px; min-width: 0; cursor: default; }
+label.aud-text { cursor: pointer; }
+.aud-text strong { font-size: max(12px, calc(15px * var(--s))); font-weight: 600; line-height: 1.25; }
+.aud-text span { font-size: 12px; line-height: 1.4; color: var(--text-dim); }
+
+.aud-ctl { display: flex; align-items: center; gap: calc(12px * var(--s)); min-width: 0; }
+.aud-ctl.end { justify-content: flex-end; }
+
+/* the slider itself: no box round it (some themes style every input as a filled field) */
+:root .aud-slider, :root input[type="range"].aud-slider { flex: 1; min-width: 0; height: 28px; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; border-radius: 0; }
+.aud-value { flex: none; width: 4ch; text-align: right; font-size: max(12px, calc(14px * var(--s))); font-variant-numeric: tabular-nums; color: var(--text); }
+
+.aud-test { flex: none; display: grid; place-items: center; width: calc(30px * var(--s)); height: calc(30px * var(--s)); min-width: 28px; min-height: 28px; padding: 0; border-radius: 50%; cursor: pointer;
+  color: var(--text); background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); transition: background-color .15s, transform .12s; }
+.aud-test svg { width: 46%; height: 46%; margin-left: 8%; }
+.aud-test:hover:not(:disabled) { background: rgba(255, 255, 255, .14); }
+.aud-test:active:not(:disabled) { transform: scale(.94); }
+.aud-test:disabled { opacity: .3; cursor: default; }
+.aud-test:focus-visible { outline: 2px solid var(--accent-2, #fff); outline-offset: 2px; }
+
+.aud-badge { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: .02em; border: 1px solid transparent; }
+.aud-badge[data-state="on"] { color: #86efac; background: rgba(34, 197, 94, .12); border-color: rgba(34, 197, 94, .35); }
+.aud-badge[data-state="blocked"] { color: #fca5a5; background: rgba(239, 68, 68, .12); border-color: rgba(239, 68, 68, .35); }
+.aud-badge[data-state="off"] { color: var(--text-dim); background: rgba(255, 255, 255, .06); }
+.aud-btn { flex: none; }
+
+@media (max-width: 640px) {
+  .aud-row.aud-vol { grid-template-columns: 1fr; gap: calc(8px * var(--s)); }
+}
+html.m .aud-row { padding: 14px; }
+@media (prefers-reduced-motion: reduce) { .aud-group, .aud-test { transition: none; } }
