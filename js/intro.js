@@ -20,6 +20,7 @@ export function showIntro() {
     const page = el("div", { class: "intro", role: "dialog", "aria-modal": "true", "aria-label": "Cosmos D&D" }, [
       el("div", { class: "start-bg intro-bg", "aria-hidden": "true" }, [el("i", { class: "start-stars" }), el("i", { class: "start-nebula" })]),
       el("main", { class: "intro-main" }, [
+        el("img", { class: "intro-logo", src: "assets/cosmos-logo.svg", alt: "", width: "96", height: "96", draggable: "false" }),
         el("h1", { class: "intro-title" }, "Cosmos D&D"),
         play,
       ]),

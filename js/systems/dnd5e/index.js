@@ -26,7 +26,7 @@ export default {
   name: "Cosmos Dungeons",
   tagline: "Characters, spells, monsters, dice and combat using 5th edition rules.",
   status: "stable",
-  brand: { title: "Cosmos Dungeons", logo: "assets/dnd-logo.svg", favicon: "assets/dnd-logo.svg" },
+  brand: { title: "Cosmos Dungeons", logo: "assets/cosmos-logo.svg", favicon: "assets/cosmos-logo.svg" },
   defaultView: "hub",   // the shared board, in lava (js/views/hub.js + js/hubKits/dnd.js); the Overview is a page off it
   // No sidebar: every page opens from the hub (its quick bar, page buttons and the All pages menu), and the top bar's
   // menu button takes you back to it. `nav` below still lists the pages so the router knows them.

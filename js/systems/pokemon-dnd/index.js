@@ -28,8 +28,8 @@ export default {
   tagline: "Trainers, Pokémon, dice-based battles and catching.",
   status: "stable",
   brand: {
-    title: "Cosmos Pokémon", logo: null,
-    favicon: "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%2307070d%22/><path d=%22M50 16l9 24 25 2-19 16 6 25-21-14-21 14 6-25-19-16 25-2z%22 fill=%22%23cdbfff%22/></svg>",
+    title: "Cosmos Pokémon", logo: "assets/cosmos-logo.svg",   // the Cosmos D&D mark on both sides (never a Poké Ball)
+    favicon: "assets/cosmos-logo.svg",
   },
   credit: "All Pokémon art is provided by PokeAPI and originates from Nintendo, Game Freak and The Pokémon Company. This is an unofficial fan project and is not affiliated with or endorsed by them.",
   defaultView: "hub",
