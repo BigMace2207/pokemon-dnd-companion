@@ -49,7 +49,7 @@ import { constellation as makeConstellation, cycleConstellations } from "../cons
 import { nebulaLayer } from "../nebula.js";
 import { createStarCanvas, HUB_STAR_LAYERS } from "../starCanvas.js";
 import { cursorColorOf } from "../cursorColor.js";
-import { listFiles, uploadFile, fileUrl, listMyCampaigns } from "../network.js";
+import { listFiles, uploadFile, fileUrl, listMyCampaigns, getSavedPages, putSavedPages } from "../network.js";
 import { fetchMe, logout } from "../account.js";
 import { getForcedTheme, getSelectedCampaignId, setSelectedCampaignId, clearSelectedCampaignId } from "../deviceSettings.js";
 import { dexPanel, makeCard, fillCard, CARD_MIME } from "../hubDex.js";
@@ -1491,10 +1491,28 @@ export function renderHub(container, state) {
     }
     if (moves.length) await opMany(moves);
   }
-  // pages put away: a page and what is on it are kept in this browser (per campaign) and come back from the Pages tab
+  // pages put away: a page and what is on it come back from the Pages tab. They are kept on the server for your account
+  // (per campaign: /api/savedpages), so they follow you to every device; this browser keeps a copy for when the server
+  // can't be reached. Pages saved before this (browser only) are uploaded the first time the server has none.
   const savedKey = () => `pkdnd-hub-pages:${getActiveCampaign() || "local"}`;
-  function loadSavedPages() { try { const v = JSON.parse(localStorage.getItem(savedKey()) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
-  function storeSavedPages(list) { try { localStorage.setItem(savedKey(), JSON.stringify(list)); return true; } catch { say("Couldn't save that page on this device."); return false; } }
+  const localPages = () => { try { const v = JSON.parse(localStorage.getItem(savedKey()) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+  let savedPages = localPages();
+  getSavedPages().then(async (remote) => {
+    if (remote === null) return;   // offline: keep this browser's copy
+    const local = localPages();
+    if (!remote.length && local.length) { if (await putSavedPages(local.slice(0, 20))) say(`Your ${local.length} saved page${local.length === 1 ? " is" : "s are"} now kept with your account.`); return; }
+    savedPages = remote;
+    try { localStorage.setItem(savedKey(), JSON.stringify(remote)); } catch { /* full or private: the server has them */ }
+    if (dexOpen === "page") toggleDex("page");   // (redraws the open Pages tab)
+  });
+  function loadSavedPages() { return savedPages; }
+  function storeSavedPages(list) {
+    savedPages = list;
+    let local = true;
+    try { localStorage.setItem(savedKey(), JSON.stringify(list)); } catch { local = false; }
+    putSavedPages(list).then((ok) => { if (!ok) say(local ? "Saved on this device only: the server couldn't be reached." : "Couldn't save that page."); });
+    return true;
+  }
   // while a page is carried, a small box appears to put it away in (the Pages tab lists what has been saved)
   const saveBox = el("div", { class: "hub-save-box", hidden: "", "aria-hidden": "true" }, [el("span", { class: "hub-save-ico" }), el("strong", {}, "Save page")]);
   saveBox.firstChild.innerHTML = icon("M6 3h9l3 3v15H6zM9 11h6M9 15h6M12 3v5");

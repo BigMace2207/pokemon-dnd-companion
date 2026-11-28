@@ -152,6 +152,16 @@ export function ackDirectives(id, ids) {
 }
 
 // --- Battle Log: shared, visible to everyone, no password needed to post. ---
+// Pages put away from the hub: kept on the server per account and campaign, so they follow you between devices.
+// null = couldn't reach the server (the hub then falls back to this browser's copy).
+export async function getSavedPages() {
+  const res = await getJSON("/api/savedpages");
+  return res && Array.isArray(res.pages) ? res.pages : null;
+}
+export async function putSavedPages(pages) {
+  const res = await postJSON("/api/savedpages", { pages });
+  return !!res?.ok;
+}
 export async function getBattleLog() {
   const res = await getJSON("/api/battlelog");
   return res?.entries || [];

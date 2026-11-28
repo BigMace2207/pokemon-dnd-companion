@@ -59,6 +59,7 @@ class ServerCase(unittest.TestCase):
         server.HUB_PINGS.clear()
         server.UPLOAD_DIR = tmp / "uploads"
         server.DOWNLOAD_DIR = tmp / "downloads"
+        server.SAVED_PAGES_DIR = tmp / "savedpages"
         server.CHALLENGES.clear()
         server.HUB_CURSORS.clear()
         server.mailer.PROVIDER, server.mailer.OUTBOX = "", ""   # no email codes unless a test turns them on
@@ -666,6 +667,55 @@ class CampaignAuthorization(ServerCase):
             self.assertEqual(e.code, 400)
         status, _ = call(self.base, "POST", "/api/campaigns/join", {"code": "çodé-ünicode", "networkId": "id-member"}, token=self.member_tok)
         self.assertEqual(status, 404, "a non-ASCII invite code is just a wrong code, not a crash")
+
+
+class SavedHubPages(ServerCase):
+    """Pages put away from the hub live with the account (per campaign), never in the save file, and only you see yours."""
+
+    def setUp(self):
+        super().setUp()
+        reg = lambda email, nid: call(self.base, "POST", "/api/auth/register", {"email": email, "password": "password-123", "networkId": nid})[1]["token"]
+        self.owner_tok, self.member_tok, self.outsider_tok = reg("o@example.com", "id-owner"), reg("m@example.com", "id-member"), reg("x@example.com", "id-outsider")
+        self.cid, self.entry = self.make_campaign("id-owner", "Table")
+        self.entry["meta"]["memberIds"].append("id-member")
+        self.other_cid, other = self.make_campaign("id-owner", "Other table")
+
+    def get(self, tok, cid=None):
+        return call(self.base, "GET", f"/api/savedpages?campaignId={cid or self.cid}", token=tok)
+
+    def post(self, pages, tok, cid=None):
+        return call(self.base, "POST", "/api/savedpages", {"campaignId": cid or self.cid, "pages": pages}, token=tok)
+
+    def page(self, pid="p1", n=2):
+        return {"id": pid, "title": "Ambush", "pageKind": "blank", "savedAt": 1, "items": [{"type": "note", "x": 10 * i, "y": 0, "text": "hi"} for i in range(n)]}
+
+    def test_members_only_and_each_account_sees_its_own(self):
+        self.assertEqual(self.get(None)[0], 401)
+        self.assertEqual(self.get(self.outsider_tok)[0], 403)
+        self.assertEqual(self.post([self.page()], self.outsider_tok)[0], 403)
+        self.assertEqual(self.post([self.page()], self.member_tok)[0], 200)
+        status, body = self.get(self.member_tok)
+        self.assertEqual(status, 200)
+        self.assertEqual([p["id"] for p in body["pages"]], ["p1"])
+        self.assertEqual(self.get(self.owner_tok)[1]["pages"], [], "another member doesn't see them")
+        self.assertEqual(self.get(self.owner_tok, self.other_cid)[1]["pages"], [])
+
+    def test_per_campaign_and_kept_out_of_the_save_file(self):
+        self.post([self.page("a")], self.owner_tok)
+        self.post([self.page("b")], self.owner_tok, self.other_cid)
+        self.assertEqual([p["id"] for p in self.get(self.owner_tok)[1]["pages"]], ["a"])
+        self.assertEqual([p["id"] for p in self.get(self.owner_tok, self.other_cid)[1]["pages"]], ["b"])
+        self.assertNotIn("Ambush", json.dumps(self.entry["state"]))
+        self.post([], self.owner_tok)
+        self.assertEqual(self.get(self.owner_tok)[1]["pages"], [])
+        self.assertEqual(len(self.get(self.owner_tok, self.other_cid)[1]["pages"]), 1, "clearing one campaign leaves the other")
+
+    def test_limits(self):
+        self.assertEqual(self.post([self.page(f"p{i}") for i in range(21)], self.owner_tok)[0], 400)
+        self.assertEqual(self.post([self.page(n=81)], self.owner_tok)[0], 400)
+        self.assertEqual(self.post("nope", self.owner_tok)[0], 400)
+        self.assertEqual(self.post([{"title": "no id", "items": []}], self.owner_tok)[0], 400)
+        self.assertEqual(self.post([self.page(f"p{i}") for i in range(20)], self.owner_tok)[0], 200)
 
 
 class PlannerPlans(ServerCase):

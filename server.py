@@ -277,6 +277,73 @@ def save_portfolio_config(spotify, title=""):
         os.replace(tmp, path)
 
 
+# --- Saved hub pages ---------------------------------------------------------
+# A page put away from the hub (with what's on it) used to live only in that browser's localStorage. Now it is kept per
+# account and per campaign in its own small file (never the save file, which is rewritten whole every few seconds), so
+# it follows you to every device you sign in on. The file name is a hash of the account id; the folder is in the data
+# dir, which is never served.
+SAVED_PAGES_DIR = DATA_DIR / "savedpages"
+SAVED_PAGES_LOCK = threading.Lock()
+SAVED_PAGES_MAX = 20            # pages per account per campaign (the hub's own limit)
+SAVED_PAGE_MAX_ITEMS = 80       # things on one saved page
+SAVED_PAGES_MAX_BYTES = 1_500_000   # one campaign's saved pages, as JSON
+
+
+def _saved_pages_path(account_id):
+    return SAVED_PAGES_DIR / (hashlib.sha256(str(account_id).encode("utf-8")).hexdigest()[:40] + ".json")
+
+
+def load_saved_pages(account_id, campaign_id):
+    try:
+        data = json.loads(_saved_pages_path(account_id).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    pages = data.get(campaign_id) if isinstance(data, dict) else None
+    return pages if isinstance(pages, list) else []
+
+
+def clean_saved_pages(pages):
+    """The list a client sent, checked: at most SAVED_PAGES_MAX dicts with a string id, a title, a list of items; or None."""
+    if not isinstance(pages, list) or len(pages) > SAVED_PAGES_MAX:
+        return None
+    out = []
+    for p in pages:
+        if not isinstance(p, dict) or not isinstance(p.get("id"), str) or not p["id"] or len(p["id"]) > 64:
+            return None
+        items = p.get("items")
+        if not isinstance(items, list) or len(items) > SAVED_PAGE_MAX_ITEMS or not all(isinstance(i, dict) for i in items):
+            return None
+        out.append({
+            "id": p["id"],
+            "title": str(p.get("title") or "Page")[:80],
+            "pageKind": str(p.get("pageKind") or "blank")[:32],
+            "savedAt": p["savedAt"] if isinstance(p.get("savedAt"), (int, float)) else 0,
+            "items": items,
+        })
+    if len(json.dumps(out)) > SAVED_PAGES_MAX_BYTES:
+        return None
+    return out
+
+
+def store_saved_pages(account_id, campaign_id, pages):
+    path = _saved_pages_path(account_id)
+    with SAVED_PAGES_LOCK:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict):
+                data = {}
+        except (OSError, ValueError):
+            data = {}
+        if pages:
+            data[campaign_id] = pages
+        else:
+            data.pop(campaign_id, None)
+        SAVED_PAGES_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, path)
+
+
 # --- Persistence -----------------------------------------------------------
 STATE_FILE = DATA_DIR / ".server_state.dat"
 AUTOSAVE_INTERVAL = 5  # seconds between disk writes, only if something changed
@@ -2382,6 +2449,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if parts[1:] == ["battlelog"]:
                 return self._send_json({"entries": state["battleLog"][-200:]})
 
+            if parts[1:] == ["savedpages"]:
+                # your own pages put away from this campaign's hub (see load_saved_pages); only ever the signed-in account's
+                return self._send_json({"pages": load_saved_pages(acc["id"], cid)})
+
             if parts[1:] == ["music"]:
                 return self._send_json({"slots": state["musicSlots"]})
 
@@ -3037,6 +3108,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 result = self._handle_player_move(state, data)
                 mark_dirty()
                 return self._send_json(result)
+
+            if parts[1:] == ["savedpages"]:
+                # replaces the signed-in account's saved pages for this campaign (the whole list: the client adds or removes one)
+                pages = clean_saved_pages(data.get("pages"))
+                if pages is None:
+                    return self._send_json({"error": f"saved pages: at most {SAVED_PAGES_MAX}, {SAVED_PAGE_MAX_ITEMS} things each"}, 400)
+                store_saved_pages(acc["id"], cid, pages)
+                return self._send_json({"ok": True, "count": len(pages)})
 
             if parts[1:] == ["battlelog"]:
                 # Open to any campaign member, not just the DM -- it's the
