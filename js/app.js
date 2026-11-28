@@ -377,6 +377,15 @@ async function startApp() {
   mountDiceWidget();
   mountPingWidget();   // players only: ask the DM for attention
   startDmPings();      // the DM only: the count on the PINGS tab
+  // a chime, toast and (if allowed) a notification when a fight's turn passes to you, on any page (js/turnAlert.js)
+  import("./turnAlert.js").then(async (m) => {
+    const myChar = system.id === "dnd5e" ? (await import("./systems/dnd5e/store.js").catch(() => null))?.activeCharacter : null;
+    m.startTurnAlerts({
+      meId: loadSave().networkId,
+      isDm: () => { try { return !!localStorage.getItem("pokemon-dnd-dm-token"); } catch { return false; } },
+      myCharacterId: () => { try { return myChar?.()?.id || null; } catch { return null; } },
+    });
+  }).catch(() => {});
   mountShortcuts();
   startTrainerPresenceWatcher(loadSave().networkId);
   window.addEventListener("pokemon-dnd-save-changed", () => {

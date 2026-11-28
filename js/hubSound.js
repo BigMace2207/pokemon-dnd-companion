@@ -219,6 +219,11 @@ export function hubSound(kind, x = null) {
       air({ dur: 0.5, from: 600, to: 2600, gain: 0.025 * g, pan });
       break;
     }
+    case "turn":   // it's your turn (js/turnAlert.js): three rising bell notes, clear enough to hear from another tab
+      voice({ freq: 659.25, decay: 0.7, gain: 0.12, verb: 0.55 });
+      setTimeout(() => voice({ freq: 880, decay: 0.7, gain: 0.12, verb: 0.55 }), 140);
+      setTimeout(() => { voice({ freq: 1318.5, decay: 1.1, gain: 0.13, verb: 0.65 }); voice({ freq: 1975.5, decay: 0.8, gain: 0.04, verb: 0.8, detune: 5 }); }, 290);
+      break;
     case "open":
       air({ dur: 0.32, from: 350, to: 2200, gain: 0.05, pan });
       voice({ freq: 659.25, to: 987.77, attack: 0.03, decay: 0.4, gain: 0.04, pan, verb: 0.8 });

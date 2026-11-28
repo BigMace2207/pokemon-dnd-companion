@@ -1,6 +1,7 @@
 import { el, field } from "../components.js";
 import { getGfx, setGfx } from "../gfx.js";
 import { hubSound, hubSoundOn, setHubSoundOn, getAudioLevels, setAudioLevel, playCry } from "../hubSound.js";
+import { turnAlertsOn, setTurnAlertsOn, notificationsSupported, askForNotifications } from "../turnAlert.js";
 import { getForcedTheme, getTheme, setTheme, getLavaFx, setLavaFx, getHiddenViews, setViewHidden, getSelectedCampaignId, clearSelectedCampaignId } from "../deviceSettings.js";
 import {
   getCampaign, renameCampaign, setCampaignEdition, regenerateInviteCode, setCampaignDm, getRoster,
@@ -175,6 +176,26 @@ export function renderSettings(container) {
       el("h4", {}, "Audio"),
       el("div", { class: "settings-dm-toggle" }, [toggleSwitch(hubSoundOn(), (on) => { setHubSoundOn(on); list.classList.toggle("off", !on); if (on) hubSound("click"); }), el("span", {}, "Sound on this device")]),
       list,
+      turnAlertRows(),
+    ]);
+  }
+
+  // Turn alerts (js/turnAlert.js): a chime and toast when a fight's turn passes to you, and optionally a system
+  // notification while this tab is in the background.
+  function turnAlertRows() {
+    const status = el("span", { class: "view-sub turn-notify-status" });
+    const askBtn = el("button", { type: "button", class: "btn secondary small" }, "Allow notifications");
+    const paint = () => {
+      if (!notificationsSupported()) { status.textContent = "This browser can't show notifications."; askBtn.hidden = true; return; }
+      const p = Notification.permission;
+      askBtn.hidden = p !== "default";
+      status.textContent = p === "granted" ? "Notifications are on for this browser." : p === "denied" ? "Notifications are blocked: allow them in the browser's site settings." : "Get a notification when the tab is in the background.";
+    };
+    askBtn.addEventListener("click", async () => { await askForNotifications(); paint(); });
+    paint();
+    return el("div", { class: "turn-alert-settings" }, [
+      el("div", { class: "settings-dm-toggle", style: "margin-top:14px" }, [toggleSwitch(turnAlertsOn(), (on) => { setTurnAlertsOn(on); if (on) hubSound("turn"); }), el("span", {}, "Turn alerts: a chime when it's your turn in a fight")]),
+      el("div", { class: "settings-dm-toggle", style: "gap:12px;flex-wrap:wrap" }, [askBtn, status]),
     ]);
   }
 
