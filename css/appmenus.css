@@ -18,7 +18,7 @@
 /* the player's Ping button sits with the dice and bag in the dock */
 .ping-widget-btn[hidden] { display: none !important; }
 .ping-widget-btn.sent { opacity: .75; }
-.pull-tab[data-count]:not([data-count=""])::after { content: attr(data-count); display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; margin-left: .5em; border-radius: 999px; background: #ff5a4e; color: #fff; font-size: .8em; font-weight: 700; letter-spacing: 0; }
+.pull-tab[data-count]:not([data-count=""])::after { content: attr(data-count); position: absolute; top: 3px; right: 3px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #ff5a4e; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 0; }
 
 /* the DM's PINGS tab */
 .dm-pings-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: calc(12px * var(--s)); font-size: calc(13px * var(--s)); }
@@ -41,7 +41,7 @@ html:has(#mainView[data-view="planner"]) :is(#quickConsoleBtn, .quick-console-pa
 .hub-toolbar .hub-tool:focus:not(:focus-visible) { outline: none; box-shadow: none; }
 
 /* the PINGS tab pulses red while someone is waiting, like a live battle on the hub */
-.pull-tab[data-count]:not([data-count=""]) { border-color: rgba(255, 90, 78, .85); background: rgba(255, 90, 78, .22); color: #fff; animation: ping-tab-pulse 1.6s ease-out infinite; }
+.pull-tab[data-count]:not([data-count=""]) { background: rgba(255, 90, 78, .22); color: #fff; animation: ping-tab-pulse 1.6s ease-out infinite; }
 @keyframes ping-tab-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 90, 78, .65); } 70%, 100% { box-shadow: 0 0 0 12px rgba(255, 90, 78, 0); } }
 @media (prefers-reduced-motion: reduce) { .pull-tab[data-count]:not([data-count=""]) { animation: none; } }
 

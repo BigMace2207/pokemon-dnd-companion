@@ -54,14 +54,14 @@ export function cellXY(page, col, row) {
 
 /** The pages the Widgets pull-out starts from: a title and the widgets that arrive on it, in grid cells (a 1x2 takes two columns). */
 export const PAGE_TEMPLATES = {
-  blank: { title: "Blank page", blurb: "Ruled lines to write on, draw on and pin widgets to.", widgets: [] },
-  battle: { title: "Battle tracker", blurb: "Whose turn it is, the initiative order, your character and the latest from the fight.", widgets: [
+  blank: { title: "Blank page", blurb: "Ruled, for notes and widgets", widgets: [] },
+  battle: { title: "Battle tracker", blurb: "Turn, initiative, you, the log", widgets: [
     { widget: "turn", size: "1x2", col: 0, row: 0 }, { widget: "mine", size: "1x2", col: 2, row: 0 },
     { widget: "order", size: "2x2", col: 0, row: 1 }, { widget: "battles", size: "2x2", col: 2, row: 1 }] },
-  sheet: { title: "Character sheet", blurb: "Your health, your fight, your purse and a die to roll.", widgets: [
+  sheet: { title: "Character sheet", blurb: "HP, combat, purse, dice", widgets: [
     { widget: "vitals", size: "1x2", col: 0, row: 0 }, { widget: "purse", size: "1x1", col: 2, row: 0 }, { widget: "dice", size: "1x1", col: 3, row: 0 },
     { widget: "mine", size: "1x2", col: 0, row: 1 }, { widget: "here", size: "1x1", col: 2, row: 1 }, { widget: "clock", size: "1x1", col: 3, row: 1 }] },
-  log: { title: "Area log", blurb: "Where everyone is, recent battles and the time, with room to write below.", widgets: [
+  log: { title: "Area log", blurb: "Places, battles, time, notes", widgets: [
     { widget: "positions", size: "2x2", col: 0, row: 0 }, { widget: "battles", size: "2x2", col: 2, row: 0 },
     { widget: "here", size: "1x1", col: 0, row: 2 }, { widget: "clock", size: "1x1", col: 1, row: 2 }, { widget: "online", size: "1x1", col: 2, row: 2 }] },
 };
@@ -69,12 +69,12 @@ export const PAGE_TEMPLATES = {
 /** The same four pages for a Pokemon campaign: its own widgets (the team, trainers' teams, money, the battle). */
 export const POKEMON_PAGE_TEMPLATES = {
   blank: PAGE_TEMPLATES.blank,
-  battle: { title: "Battle tracker", blurb: "Whether a battle is on and whose turn it is, your team and the latest from the fight.", widgets: [
+  battle: { title: "Battle tracker", blurb: "Battle, team, the log", widgets: [
     { widget: "battle", size: "2x2", col: 0, row: 0 }, { widget: "team", size: "2x2", col: 2, row: 0 }, { widget: "battles", size: "2x2", col: 0, row: 2 }] },
-  sheet: { title: "Trainer sheet", blurb: "Your team, your money, where you are and who is here.", widgets: [
+  sheet: { title: "Trainer sheet", blurb: "Team, money, place, who's here", widgets: [
     { widget: "team", size: "2x2", col: 0, row: 0 }, { widget: "money", size: "1x1", col: 2, row: 0 }, { widget: "clock", size: "1x1", col: 3, row: 0 },
     { widget: "here", size: "1x1", col: 2, row: 1 }, { widget: "online", size: "1x1", col: 3, row: 1 }] },
-  log: { title: "Area log", blurb: "Where everyone is, recent battles and the time, with room to write below.", widgets: [
+  log: { title: "Area log", blurb: "Places, battles, time, notes", widgets: [
     { widget: "positions", size: "2x2", col: 0, row: 0 }, { widget: "battles", size: "2x2", col: 2, row: 0 },
     { widget: "here", size: "1x1", col: 0, row: 2 }, { widget: "clock", size: "1x1", col: 1, row: 2 }, { widget: "online", size: "1x1", col: 2, row: 2 }] },
 };
@@ -210,4 +210,29 @@ export function unpackPage(saved, at, newId) {
     return out;
   });
   return { page, items };
+}
+
+// ---- fitting the view ----------------------------------------------------------------------------------------------
+/** The box round a list of [x0, y0, x1, y1] boxes. */
+export function unionBoxes(boxes) {
+  return boxes.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
+}
+
+/** Groups boxes that sit within gap of each other (directly or through a chain): [{ box, n }], n = how many boxes. */
+export function clusterBoxes(boxes, gap) {
+  let groups = boxes.map((b) => ({ box: [...b], n: 1 }));
+  const near = (a, b) => a[0] - gap <= b[2] && b[0] - gap <= a[2] && a[1] - gap <= b[3] && b[1] - gap <= a[3];
+  for (let merged = true; merged;) {
+    merged = false;
+    for (let i = 0; i < groups.length && !merged; i++) {
+      for (let j = i + 1; j < groups.length; j++) {
+        if (!near(groups[i].box, groups[j].box)) continue;
+        groups[i] = { box: unionBoxes([groups[i].box, groups[j].box]), n: groups[i].n + groups[j].n };
+        groups.splice(j, 1);
+        merged = true;
+        break;
+      }
+    }
+  }
+  return groups;
 }

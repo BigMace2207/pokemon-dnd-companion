@@ -227,7 +227,7 @@ function openForecasts(anchor, m, save) {
 
 export const WIDGETS = [
   {
-    id: "positions", size: "1x2", title: "Where everyone is", blurb: "Each player's place on the map. Drag one onto a place to move them there.",
+    id: "positions", size: "1x2", title: "Where everyone is", blurb: "Players on the map",
     async load(ctx) {
       const map = await data.map(ctx);
       if (!map) return { none: true };
@@ -253,7 +253,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "vitals", size: "1x2", only: "dnd", title: "Party health", blurb: "Hit points, armour class and conditions for everyone who is online.",
+    id: "vitals", size: "1x2", only: "dnd", title: "Party health", blurb: "HP, AC, conditions",
     async load(ctx) {
       const mine = ctx.mine();
       const others = (await data.people(ctx)) || [];
@@ -275,7 +275,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "weather", size: "1x2", title: "Weather and time", dm: true, every: 8000, blurb: "The day, the hour and the weather. The DM sets it; everyone sees it.",
+    id: "weather", size: "1x2", title: "Weather and time", dm: true, every: 8000, blurb: "Day, hour, weather",
     load(ctx, getIt) { const d = { ...WEATHER_DEFAULT, ...(getIt()?.data || {}) }; if (!WEATHER.some(([k]) => k === d.weather)) d.weather = "cloudy"; return { ...d, dm: ctx.dm(), boardWeathers: ctx.dm() ? whiteboardWeathers() : [] }; },
     view(m, ctx, getIt, _st, size) {
       const lv = LV[size];
@@ -311,7 +311,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "turn", size: "1x1", only: "dnd", title: "Whose turn", every: 3000, blurb: "Big and plain: the round and whose turn it is in the fight.",
+    id: "turn", size: "1x1", only: "dnd", title: "Whose turn", every: 3000, blurb: "Round and turn",
     async load(ctx) {
       const ft = await data.combat();
       if (!ft || !ft.combatants.length || ft.phase === "draft") return { live: false };
@@ -330,7 +330,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "order", size: "1x2", only: "dnd", title: "Initiative order", every: 3000, blurb: "The order of the fight, who's acting, and how hurt everyone looks.",
+    id: "order", size: "1x2", only: "dnd", title: "Initiative order", every: 3000, blurb: "Initiative",
     async load() {
       const ft = await data.combat();
       if (!ft || !ft.combatants.length || ft.phase === "draft") return { live: false };
@@ -352,7 +352,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "mine", size: "1x2", only: "dnd", title: "My character in the fight", every: 3000, blurb: "Your hit points and conditions in the fight, and a way to tell the DM your initiative.",
+    id: "mine", size: "1x2", only: "dnd", title: "My character in the fight", every: 3000, blurb: "Your HP and initiative",
     async load(ctx) {
       const ft = await data.combat();
       const live = !!ft && ft.combatants.length && ft.phase !== "draft";
@@ -384,7 +384,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "combatdm", size: "1x2", only: "dnd", title: "Combat control", dm: true, every: 3000, blurb: "The DM's turn controls: the round, whose turn it is, previous and next.",
+    id: "combatdm", size: "1x2", only: "dnd", title: "Combat control", dm: true, every: 3000, blurb: "Round and turn controls",
     load() {
       const c = getCombat();
       const cur = currentCombatant(c);
@@ -407,7 +407,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "battles", size: "1x2", title: "Recent battles", every: 6000, blurb: "The latest from the battle log: rolls, hits and how recent fights ended.",
+    id: "battles", size: "1x2", title: "Recent battles", every: 6000, blurb: "Battle log",
     async load() {
       const list = (await data.battles()) || [];
       return { rows: list.slice(-6).reverse().map((e) => ({ who: e.fromName, text: e.text, ts: Math.floor(e.ts / 60) * 60 })) };
@@ -419,7 +419,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "recap", size: "1x2", title: "Session recap", every: 15000, blurb: "What happened this session, from the battle log: the big moments and who was there. Copy it for anyone who missed it.",
+    id: "recap", size: "1x2", title: "Session recap", every: 15000, blurb: "This session, to copy",
     async load() {
       const r = buildRecap((await data.battles()) || []);
       if (!r) return { none: true };
@@ -447,7 +447,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "here", size: "1x1", title: "Where I am", blurb: "The map square and the area you're standing in.",
+    id: "here", size: "1x1", title: "Where I am", blurb: "Your square and area",
     async load(ctx) {
       const map = await data.map(ctx);
       if (!map) return { none: true };
@@ -466,7 +466,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "online", size: "1x1", title: "Who's here", every: 6000, blurb: "Everyone at the table right now.",
+    id: "online", size: "1x1", title: "Who's here", every: 6000, blurb: "Who's online",
     async load(ctx) { const list = (await data.people(ctx)) || []; return { names: [ctx.mine?.()?.name || ctx.me.name, ...list.map((p) => p.name)].filter(Boolean) }; },
     view(m, _c, _g, _st, size) {
       const lv = LV[size];
@@ -475,7 +475,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "dice", size: "1x2", only: "dnd", title: "Dice", quiet: true, every: 60000, blurb: "Quick dice: roll a d20 with advantage or disadvantage, or any other die.",
+    id: "dice", size: "1x2", only: "dnd", title: "Dice", quiet: true, every: 60000, blurb: "d20 and other dice",
     load() { return {}; },
     view(_m, _ctx, _g, st, size) {
       const lv = LV[size];
@@ -506,7 +506,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "purse", size: "1x1", only: "dnd", title: "My purse", every: 4000, blurb: "Your coins and how much you're carrying.",
+    id: "purse", size: "1x1", only: "dnd", title: "My purse", every: 4000, blurb: "Coins and load",
     load() {
       const c = activeCharacter();
       if (!c) return { none: true };
@@ -525,7 +525,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "clock", size: "1x1", title: "Table clock", quiet: true, every: 1000, blurb: "The real time, for knowing when to stop for the night.",
+    id: "clock", size: "1x1", title: "Table clock", quiet: true, every: 1000, blurb: "Real time",
     load() { const d = new Date(); return { time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, date: d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" }), min: Math.floor(Date.now() / 60000) }; },
     view(m, _c, _g, st, size) {
       const lv = LV[size];
@@ -536,7 +536,7 @@ export const WIDGETS = [
   },
   // ---- a Pokemon campaign's own (ctx.pokemon is built by hub.js from this device's save and the species data) ----
   {
-    id: "team", size: "1x2", only: "pokemon", title: "My team", every: 4000, blurb: "Your Pokémon and how hurt each one is.",
+    id: "team", size: "1x2", only: "pokemon", title: "My team", every: 4000, blurb: "Your Pokémon's HP",
     load(ctx) { return { rows: ctx.pokemon.team() }; },
     view(m, ctx, _g, _st, size) {
       if (!m.rows.length) return empty("No Pokémon on your team yet.");
@@ -551,7 +551,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "partyhp", size: "1x2", only: "pokemon", title: "Trainers' teams", every: 6000, blurb: "Each trainer online and how their team is doing.",
+    id: "partyhp", size: "1x2", only: "pokemon", title: "Trainers' teams", every: 6000, blurb: "Everyone's teams",
     async load(ctx) {
       const people = (await data.people(ctx)) || [];
       const mons = (list) => (list || []).filter((m) => m && m.name).slice(0, 6).map((m) => { const h = ctx.pokemon.hp(m); return { dex: h.dex, name: m.nickname || m.name, level: h.level, hp: h.hp, max: h.max }; });
@@ -569,7 +569,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "money", size: "1x1", only: "pokemon", title: "My money", every: 4000, blurb: "Your cash, your badges and what's in your bag.",
+    id: "money", size: "1x1", only: "pokemon", title: "My money", every: 4000, blurb: "Cash, badges, bag",
     load(ctx) { return ctx.pokemon.purse(); },
     view(m, _c, _g, _st, size) {
       const lv = LV[size], cash = `£${m.cash.toLocaleString()}`;
@@ -578,7 +578,7 @@ export const WIDGETS = [
     },
   },
   {
-    id: "battle", size: "1x2", only: "pokemon", title: "The battle", every: 3000, blurb: "Whether a battle is on, the round and whose turn it is.",
+    id: "battle", size: "1x2", only: "pokemon", title: "The battle", every: 3000, blurb: "Round and turn",
     async load(ctx) {
       const ft = await data.fullturn();
       if (!ft || ft.phase !== "live" || !(ft.combatants || []).length) return { live: false };

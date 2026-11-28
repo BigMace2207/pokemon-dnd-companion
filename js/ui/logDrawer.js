@@ -12,6 +12,22 @@ import { loadSave } from "../core/storage.js";
 
 const POLL_MS = 3000;
 
+// line icons for the rail (24px grid, stroked); a tab without one gets the book
+const TAB_ICONS = {
+  log: "M5 4h11l3 3v13H5zM8 9h8M8 13h8M8 17h5",
+  rules: "M4 5.5C6.5 4 9.5 4 12 5.5v14c-2.5-1.5-5.5-1.5-8 0zM12 5.5c2.5-1.5 5.5-1.5 8 0v14c-2.5-1.5-5.5-1.5-8 0z",
+  types: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  tiers: "M5 19h14M7 15h10M9 11h6M11 7h2",
+  library: "M5 4h4v16H5zM10 4h4v16h-4zM15.5 5l3.5-.9 3 15.4-3.6.9z",
+  pings: "M12 3a6 6 0 0 1 6 6c0 5 2 6 2 6H4s2-1 2-6a6 6 0 0 1 6-6zM10 19a2 2 0 0 0 4 0",
+  sound: "M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12",
+  party: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.5 3.5 5.2",
+  dice: "M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01",
+};
+const tabIcon = (id) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${TAB_ICONS[id] || TAB_ICONS.rules}"/></svg>`;
+// the panel's kicker above its title: what kind of page it is
+const KICKER = { log: "Record", dice: "Table", pings: "Dungeon Master", sound: "Dungeon Master", party: "Dungeon Master" };
+
 const DM_TOKEN_KEY = "pokemon-dnd-dm-token";
 const WIDTH_KEY = (id) => `pokemon-dnd-pull-width-${id}`;
 let recheckDm = () => {};
@@ -29,16 +45,19 @@ export function mountLogDrawer(container, { tabs = [], state = null } = {}) {
   let logTab = "battle";      // "mine" | "battle"
   const all = [{ id: "log", label: "LOG", title: "Logs" }, ...tabs];
 
-  document.querySelector(".pull-tabs.dm")?.remove();
-  const tabStack = el("div", { class: "pull-tabs", role: "tablist", "aria-label": "Side panels" });
-  const dmStack = el("div", { class: "pull-tabs dm", role: "tablist", "aria-label": "Dungeon Master panels", hidden: "" });
+  // one rail down the right edge: everyone's tabs, then the DM's under a rule (shown once this device is the DM)
+  const tabStack = el("div", { class: "pull-group", role: "tablist", "aria-label": "Side panels" });
+  const dmStack = el("div", { class: "pull-group dm", role: "tablist", "aria-label": "Dungeon Master panels", hidden: "" });
+  const rail = el("nav", { class: "pull-tabs", "aria-label": "Reference" }, [tabStack, dmStack]);
   const panelHost = el("div", { class: "pull-panels" });
-  container.append(tabStack, dmStack, panelHost);
+  container.append(rail, panelHost);
   const panels = new Map();   // id -> panel element
   let dmToken = null;
 
   const tabBtns = all.map((t) => {
-    const b = el("button", { type: "button", class: "pull-tab", role: "tab", "aria-selected": "false", "aria-controls": `pull-${t.id}`, title: t.title }, t.label);
+    const b = el("button", { type: "button", class: "pull-tab", role: "tab", "aria-selected": "false", "aria-controls": `pull-${t.id}`, "aria-label": t.title });
+    b.innerHTML = tabIcon(t.id);
+    b.append(el("span", { class: "pull-tab-label" }, t.label.charAt(0) + t.label.slice(1).toLowerCase()));
     b.addEventListener("click", () => toggle(t.id));
     (t.dm ? dmStack : tabStack).append(b);
     return [t.id, b];
@@ -60,7 +79,11 @@ export function mountLogDrawer(container, { tabs = [], state = null } = {}) {
     const body = el("div", { class: "pull-body" });
     const close = el("button", { type: "button", class: "pull-close", "aria-label": `Close ${t.title}`, title: "Close" }, "×");
     close.addEventListener("click", () => toggle(t.id));
-    const head = el("div", { class: "pull-head" }, [el("strong", {}, t.title), t.id === "log" ? logTabs() : el("span"), close]);
+    const kicker = KICKER[t.id] || (t.dm ? "Dungeon Master" : "Reference");
+    const head = el("div", { class: "pull-head" }, [
+      el("div", { class: "pull-titles" }, [el("span", { class: "pull-kicker" }, kicker), el("strong", {}, t.title)]),
+      t.id === "log" ? logTabs() : el("span"), close,
+    ]);
     const grip = el("div", { class: "pull-grip", role: "separator", "aria-orientation": "vertical", "aria-label": `Resize ${t.title}`, title: "Drag to resize" });
     p = el("section", { class: `pull-panel${t.wide ? " wide" : ""}${t.dm ? " dm" : ""}`, id: `pull-${t.id}`, role: "tabpanel", "aria-label": t.title }, [grip, head, body]);
     p.__body = body; p.__head = head;

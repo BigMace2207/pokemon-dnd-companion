@@ -34,9 +34,11 @@ app to change one thing. Each folder holds one concern; a file's first comment s
 | Campaign list / start screen / creating or joining | `js/views/campaignSelect.js`, `css/start.css`, `js/core/network.js` (campaign calls) | the hub, maps, Whiteboard |
 | Loading a campaign, page routing | `js/app.js`, `js/systems/registry.js` | page files |
 | Hub account menu, campaign switcher, "view as a player" | `js/hub/accountMenu.js`, `js/views/hub.js` (search `enterViewAs`), `css/hub.css` (search `account`) | everything else |
+| Trainer Sheet page | `js/views/trainer.js`, `css/trainer.css` (all `tr-` classes) | the hub |
 | Trainer icon colour | `js/ui/iconColour.js`, `js/views/trainer.js` (the picker), `css/settings.css` (search `icon-colour`) | |
 | Who's online pill (top right) | `js/views/hub.js` (search `drawPeople`), `css/hub.css` (search `hub-avatar`) | |
 | Hub board items, dragging, snapping, tidy, arrow keys | `js/views/hub.js` sections `items`, `pointer: pan, drag, draw, place`, `drag effects`; `js/hubKits/paper.js` | maps, widgets |
+| Fit everything (F) | `js/views/hub.js` (search `fitAll`), `clusterBoxes` in `js/hubKits/paper.js` (tested) | |
 | Hub widgets | `js/hubKits/widgets.js` (+ `HUB_WIDGETS` in `server.py` for a new id) | hub.js |
 | Hub minimap / full map | `js/hub/hubMap.js`, `js/hub/mapView.js` | campaign loading |
 | Map editor, importing maps | `js/views/mapEditor.js`, `js/planner/mapsTab.js` (section `importing and managing maps`), `js/planner/mapChrome.js` | the hub |
@@ -45,7 +47,7 @@ app to change one thing. Each folder holds one concern; a file's first comment s
 | Sounds | `js/fx/hubSound.js` (the `hubSound` switch), `js/fx/ambience.js` | |
 | Turn alerts | `js/ui/turnAlert.js`, `js/ui/turnOf.js` (tested) | |
 | Pokémon battle | `js/views/battleview.js`, `js/views/fullturn.js`, `js/pokemon/*` | the hub |
-| Side pull tabs (LOG, RULES...) | `js/ui/logDrawer.js`, `css/style.css` (search `pull-`) | |
+| Side pull tabs (LOG, RULES...) | `js/ui/logDrawer.js` (icons in `TAB_ICONS`), `css/style.css` (search `pull-`) | |
 | Branding (names, logo) | `js/systems/*/index.js` (`brand`), `index.html`, `js/ui/intro.js`, `assets/cosmos-logo.svg` | |
 
 ## The hub file

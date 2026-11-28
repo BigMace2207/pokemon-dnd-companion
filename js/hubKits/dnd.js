@@ -455,10 +455,10 @@ export function widgetsPanel(kind, { CARD_MIME, onPlace, onClose, onSwitch, dm, 
   };
   let rows, hint;
   if (kind === "widget") {
-    hint = "Drag a widget onto the hub, or press +. They keep themselves up to date.";
-    rows = widgetsFor(system, dm).map((w) => row(widgetIcon(w.id), w.title, `${w.blurb}${w.dm ? " (DM)" : ""}`, { type: "widget", widget: w.id, ...(w.id === "weather" ? { data: WEATHER_DEFAULT } : {}) }));
+    hint = "Drag onto the hub, or press +.";
+    rows = widgetsFor(system, dm).map((w) => row(widgetIcon(w.id), w.title, `${w.blurb}${w.dm ? " · DM" : ""}`, { type: "widget", widget: w.id, ...(w.id === "weather" ? { data: WEATHER_DEFAULT } : {}) }));
   } else if (kind === "page") {
-    hint = "Paper to write on and pin things to. Drag a page onto the hub. Everything on it moves with it.";
+    hint = "Drag onto the hub. What's on a page moves with it.";
     const paper = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"/></svg>`;
     rows = Object.entries(templates).map(([k, t]) => row(paper, t.title, t.blurb, { type: "page", pageKind: k, title: t.title }));
     if (saved.length) {
@@ -470,11 +470,11 @@ export function widgetsPanel(kind, { CARD_MIME, onPlace, onClose, onSwitch, dm, 
         r.querySelector(".hub-dex-head").append(del);
         rows.push(r);
       }
-    } else rows.push(el("p", { class: "hub-menu-note" }, "Drag a page by its header and a Save page box appears: drop it there to keep it here, with everything on it."));
+    } else rows.push(el("p", { class: "hub-menu-note" }, "Drag a page's header onto Save page to keep it here."));
   } else {
     const plan = getPlan(), shared = plan.maps.find((m) => m.shared);
     const places = placeNodes(plan);
-    hint = "Drag a place onto the hub. Then drag a player onto it to move them there on the map.";
+    hint = "Drag a place onto the hub, then drop a player on it to move them.";
     rows = places.length ? places.map(({ node }) => {
       const f = pinFields(node);
       const hit = placeOnMaps(plan, node.id, shared?.id);

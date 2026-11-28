@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { UNIT, GAP, PAGE_W, PAGE_H, PAGE, GRID, SIZE_NAMES, sizePx, nearestSize, pageAt, snapToCell, snapToLine, snapTextX, TEXT_STYLES, textDy, linesFor, cellXY, flowText, PAGE_TEMPLATES, POKEMON_PAGE_TEMPLATES, pageTemplates, resolveOverlap, packPage, unpackPage } from "../../js/hubKits/paper.js";
+import { UNIT, GAP, PAGE_W, PAGE_H, PAGE, GRID, SIZE_NAMES, sizePx, nearestSize, pageAt, snapToCell, snapToLine, snapTextX, TEXT_STYLES, textDy, linesFor, cellXY, flowText, PAGE_TEMPLATES, POKEMON_PAGE_TEMPLATES, pageTemplates, resolveOverlap, packPage, unpackPage, unionBoxes, clusterBoxes } from "../../js/hubKits/paper.js";
 
 test("the three widget sizes: one square, two wide, two by two", () => {
   assert.deepEqual(sizePx("1x1"), [UNIT, UNIT]);
@@ -203,4 +203,14 @@ test("a preset's size and an indent change how text flows", () => {
   const indented = flowText("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen", page, 0, [], w, { startX: left + 72 });
   assert.equal(indented.pieces[0].x, left + 72, "the first row starts at the indent");
   assert.equal(indented.pieces[1].x, left, "the rows after it return to the margin");
+});
+
+test("fit: boxes near each other group together; a far-off group stays apart", () => {
+  const main = [[0, 0, 200, 100], [300, 0, 500, 100], [600, 200, 800, 300]];
+  const far = [[-5000, 5000, -4800, 5100], [-4700, 5000, -4500, 5100]];
+  const groups = clusterBoxes([...main, ...far], 700).sort((a, b) => b.n - a.n);
+  assert.equal(groups.length, 2);
+  assert.deepEqual(groups[0], { box: [0, 0, 800, 300], n: 3 });
+  assert.deepEqual(groups[1].box, [-5000, 5000, -4500, 5100]);
+  assert.deepEqual(unionBoxes(main), [0, 0, 800, 300]);
 });

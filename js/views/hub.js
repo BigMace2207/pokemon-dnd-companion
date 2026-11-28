@@ -62,7 +62,7 @@ import { mountHubMap } from "../hub/hubMap.js";
 import { openPullTab } from "../ui/logDrawer.js";
 import { mountWheel, sheetDrag, spring } from "../mobile/wheel.js";
 import { trainerSpriteUrl } from "../ui/trainerSpritePicker.js";
-import { PAGE_W, PAGE_H, PAGE, UNIT, GAP, sizePx, nearestSize, pageAt, snapToCell, snapToLine, cellXY, flowText, TEXT_SIZE_ON_PAGE, TEXT_STYLES, DEFAULT_TEXT_STYLE, snapTextX, textDy, resolveOverlap, overlaps, packPage, unpackPage, PAGE_TEMPLATES, POKEMON_PAGE_TEMPLATES } from "../hubKits/paper.js";
+import { PAGE_W, PAGE_H, PAGE, UNIT, GAP, sizePx, nearestSize, pageAt, snapToCell, snapToLine, cellXY, flowText, TEXT_SIZE_ON_PAGE, TEXT_STYLES, DEFAULT_TEXT_STYLE, snapTextX, textDy, resolveOverlap, overlaps, packPage, unpackPage, PAGE_TEMPLATES, POKEMON_PAGE_TEMPLATES, unionBoxes, clusterBoxes } from "../hubKits/paper.js";
 
 // Buttons for the rest of the app. Beside the "Hub" title (a bar like the tool bar at the bottom): your trainer's
 // pages, the Pokédex and Move Dex (one pull-out with both) and the stat calculator. Down the right-hand side: the
@@ -882,11 +882,20 @@ export function renderHub(container, state) {
       : it.type === "shape" ? [Math.min(it.x, it.x2), Math.min(it.y, it.y2), Math.max(it.x, it.x2), Math.max(it.y, it.y2)]
       : [it.x, it.y, it.x + itemSize(it, 200, 60)[0], it.y + itemSize(it, 200, 60)[1]]);
     if (!boxes.length) { lookAt(0, 0, 1); return; }
-    const [x0, y0, x1, y1] = boxes.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
     // fit into the part of the screen the toolbars don't cover, so nothing ends up under the top bar, the bottom dock or the
     // pull tabs down the right (the old fit centred on the whole stage and left cards half under the dock)
     const r = stage.getBoundingClientRect(), safe = safeArea();
-    const k = clamp(Math.min((safe.w - 48) / Math.max(1, x1 - x0), (safe.h - 48) / Math.max(1, y1 - y0)), 0.25, 1.5);
+    const fitK = ([x0, y0, x1, y1]) => Math.min((safe.w - 48) / Math.max(1, x1 - x0), (safe.h - 48) / Math.max(1, y1 - y0));
+    // When everything won't fit at a readable zoom (a page or a few cards parked far off), centre on the main group of
+    // content instead: boxes within GAP of each other are one group, and the group with the most in it wins. Without
+    // this the view zooms right out and centres on the empty space between the groups.
+    let box = unionBoxes(boxes);
+    if (fitK(box) < 0.35) {
+      const groups = clusterBoxes(boxes, 700);
+      if (groups.length > 1) box = groups.sort((a, b) => b.n - a.n)[0].box;
+    }
+    const [x0, y0, x1, y1] = box;
+    const k = clamp(fitK(box), 0.25, 1.5);
     animateView(safe.x + safe.w / 2 - r.left, safe.y + safe.h / 2 - r.top, { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, k, 420);
   }
   // The open part of the screen (client px): the stage less whatever floating chrome overlaps its edges.
