@@ -61,7 +61,7 @@ import { mountHubMap } from "../hubMap.js";
 import { openPullTab } from "../logDrawer.js";
 import { mountWheel, sheetDrag, spring } from "../mobile/wheel.js";
 import { trainerSpriteUrl } from "../trainerSpritePicker.js";
-import { PAGE_W, PAGE_H, PAGE, UNIT, GAP, sizePx, nearestSize, pageAt, snapToCell, snapToLine, cellXY, flowText, TEXT_SIZE_ON_PAGE, TEXT_STYLES, DEFAULT_TEXT_STYLE, snapTextX, textDy, resolveOverlap, packPage, unpackPage, PAGE_TEMPLATES, POKEMON_PAGE_TEMPLATES } from "../hubKits/paper.js";
+import { PAGE_W, PAGE_H, PAGE, UNIT, GAP, sizePx, nearestSize, pageAt, snapToCell, snapToLine, cellXY, flowText, TEXT_SIZE_ON_PAGE, TEXT_STYLES, DEFAULT_TEXT_STYLE, snapTextX, textDy, resolveOverlap, overlaps, packPage, unpackPage, PAGE_TEMPLATES, POKEMON_PAGE_TEMPLATES } from "../hubKits/paper.js";
 
 // Buttons for the rest of the app. Beside the "Hub" title (a bar like the tool bar at the bottom): your trainer's
 // pages, the Pokédex and Move Dex (one pull-out with both) and the stat calculator. Down the right-hand side: the
@@ -1390,7 +1390,9 @@ export function renderHub(container, state) {
         setTimeout(() => node.classList.remove("hub-enter"), 500);
       }
       node.__item = it;
-      node.style.left = `${it.x}px`; node.style.top = `${it.y}px`;
+      // (never the thing in your hand: a sync arriving mid-drag used to snap it back to where it was, away from the cursor)
+      const held = (gesture?.node === node && (gesture.kind === "drag" || gesture.kind === "resize")) || nudge?.id === it.id;
+      if (!held) { node.style.left = `${it.x}px`; node.style.top = `${it.y}px`; }
       if (gesture?.kind !== "pagedrag") node.style.translate = "";   // (what rode along with a page that was just moved is at its new place now)
       if (it.type === "note") {
         node.style.setProperty("--note", it.color);
@@ -2382,6 +2384,7 @@ export function renderHub(container, state) {
 
   // ------------------------------------------------------------------ pointer: pan, drag, draw, place
   let gesture = null;
+  let nudge = null;   // an arrow-key move waiting to be sent (nudgeSelected)
   let liveStroke = null;
   const capture = (id) => { try { stage.setPointerCapture(id); } catch { /* that pointer is already gone */ } };
   // Two fingers pinch to zoom and pan the board (touch screens). A second finger cancels whatever the first one began
@@ -2551,7 +2554,11 @@ export function renderHub(container, state) {
     if (itemNode) {
       const it = itemNode.__item;
       const movable = it && (it.type === "button" ? !!dmToken : canEdit(it));
-      gesture = { ...start, kind: movable ? "drag" : "click", node: itemNode, ix: it.x, iy: it.y, hist: [[e.clientX, e.clientY, performance.now()]], tilt: 0, trailAt: null };
+      // start from where the card is drawn, not its last saved spot: after a drop it glides to a snapped place before the
+      // server confirms it, and starting from the old numbers made it jump away from the cursor (most often on pages)
+      const shownX = parseFloat(itemNode.style.left), shownY = parseFloat(itemNode.style.top);
+      gesture = { ...start, kind: movable ? "drag" : "click", node: itemNode, ix: Number.isFinite(shownX) ? shownX : it.x, iy: Number.isFinite(shownY) ? shownY : it.y, hist: [[e.clientX, e.clientY, performance.now()]], tilt: 0, trailAt: null };
+      itemNode.classList.remove("settling");   // (stop any glide: it would carry the card away from the pointer)
       itemNode.__settle?.forEach((a) => a.stop());
       itemNode.classList.add("pressed");
       capture(e.pointerId);
@@ -2700,7 +2707,6 @@ export function renderHub(container, state) {
 
   // Keyboard moves. The same rule as dragging (yours, or a DM's encounter button). Several presses in a row are sent once,
   // a moment after the last, so holding an arrow doesn't flood the server; the card moves on screen at once.
-  let nudge = null;
   function nudgeSelected(key, step) {
     const node = selectedItem && itemEls.get(selectedItem), it = node?.__item;
     if (!it || it.type === "stroke" || it.type === "shape") return false;
