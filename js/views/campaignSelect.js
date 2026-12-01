@@ -30,6 +30,8 @@ const D20 = `<svg viewBox="0 0 120 120" class="start-emblem" aria-hidden="true">
 </svg>`;
 
 export async function renderCampaignSelect(container, networkId, onEnterCampaign) {
+  // the sign-in form's field can still hold focus (and the phone keeps its keyboard up, squashing this page): let go of it
+  if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
   container.innerHTML = "";
   const onEnter = (id) => { noteRecentCampaign(id); onEnterCampaign(id); };
 
@@ -106,7 +108,7 @@ export async function renderCampaignSelect(container, networkId, onEnterCampaign
   }
 
   // ---- join with a code (the code knows which game it is for)
-  const codeInput = el("input", { type: "text", class: "start-input", placeholder: "Invite code from the campaign owner", "aria-label": "Invite code" });
+  const codeInput = el("input", { type: "text", class: "start-input", placeholder: "Invite code", "aria-label": "Invite code from the campaign owner" });
   const joinBtn = el("button", { type: "button", class: "start-btn ghost" }, "Join a campaign");
   const joinMsg = el("span", { class: "start-msg", role: "status" });
   joinBtn.addEventListener("click", async () => {
