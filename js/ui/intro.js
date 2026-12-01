@@ -7,11 +7,42 @@ import { CHANGELOG, LATEST } from "./changelog.js";
 
 const SEEN_KEY = "pkdnd.intro.seen";
 
+// Opened from the Home Screen (html.pwa), iOS closes and relaunches the app whenever it likes, which starts a new browser
+// session every time: there the title screen comes back only after half a day away, not on every relaunch.
+const PWA_SEEN_KEY = "pkdnd.intro.seen-at";
+const PWA_GAP_MS = 12 * 3600 * 1000;
+const installed = () => document.documentElement.classList.contains("pwa");
+
 function alreadySeen() {
-  try { return sessionStorage.getItem(SEEN_KEY) === "1"; } catch { return false; }
+  try {
+    if (installed()) return Date.now() - Number(localStorage.getItem(PWA_SEEN_KEY) || 0) < PWA_GAP_MS;
+    return sessionStorage.getItem(SEEN_KEY) === "1";
+  } catch { return false; }
 }
 function markSeen() {
-  try { sessionStorage.setItem(SEEN_KEY, "1"); } catch { /* private mode: it just shows again next time */ }
+  try { sessionStorage.setItem(SEEN_KEY, "1"); localStorage.setItem(PWA_SEEN_KEY, String(Date.now())); } catch { /* private mode: it just shows again next time */ }
+}
+
+// iPad and iPhone Safari (navigator.standalone exists only there), not yet installed and not waved away: how to put the
+// app on the Home Screen, where it opens full screen with its own icon and launch screen.
+const HINT_KEY = "pkdnd.install-hint.dismissed";
+function installHint() {
+  if (installed() || window.navigator.standalone !== false) return null;
+  try { if (localStorage.getItem(HINT_KEY)) return null; } catch { /* show it */ }
+  const ipad = !document.documentElement.classList.contains("m");
+  const share = el("span", { class: "intro-install-share", "aria-label": "Share" });
+  share.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>`;
+  const close = el("button", { type: "button", class: "intro-install-close", "aria-label": "Hide this tip" }, "×");
+  const hint = el("aside", { class: "intro-install", "aria-label": "Install Cosmos D&D" }, [
+    el("img", { src: "assets/apple-touch-icon.png", alt: "", width: "40", height: "40" }),
+    el("p", {}, [
+      el("strong", {}, `Put Cosmos D&D on your ${ipad ? "iPad" : "iPhone"}`),
+      el("span", {}, ["Tap ", share, ` in Safari's ${ipad ? "toolbar" : "bar"}, then `, el("b", {}, "Add to Home Screen"), ". It opens full screen, like an app."]),
+    ]),
+    close,
+  ]);
+  close.addEventListener("click", () => { try { localStorage.setItem(HINT_KEY, "1"); } catch { /* fine */ } hint.remove(); });
+  return hint;
 }
 
 export function showIntro() {
@@ -33,6 +64,7 @@ export function showIntro() {
         play,
       ]),
       whatsNew,
+      installHint(),
       el("p", { class: "intro-credit" }, [
         el("span", {}, "Created by Mason Allen"),
         el("a", { class: "intro-more", href: "/portfolio" }, "More from Me"),

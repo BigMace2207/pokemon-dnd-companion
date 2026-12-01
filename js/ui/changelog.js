@@ -4,6 +4,13 @@
 
 export const CHANGELOG = [
   {
+    version: "0.9.5", date: "1 December 2026", title: "On your Home Screen",
+    items: [
+      "On an iPad or iPhone, a tip on the title screen shows how to add Cosmos D&D to your Home Screen.",
+      "Opened from the Home Screen it has its own launch screen, sits under the status bar like an app, and doesn't replay the title screen every time it reopens.",
+    ],
+  },
+  {
     version: "0.9.4", date: "1 December 2026", title: "iPads and phones",
     items: [
       "iPads get the full layout, sized for fingers: bigger buttons, press-and-hold dragging and room around the screen's edges.",

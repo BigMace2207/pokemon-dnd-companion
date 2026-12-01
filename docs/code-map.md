@@ -44,6 +44,7 @@ app to change one thing. Each folder holds one concern; a file's first comment s
 | Hub board items, dragging, snapping, tidy, arrow keys | `js/views/hub.js` sections `items`, `pointer: pan, drag, draw, place`, `drag effects`; `js/hubKits/paper.js` | maps, widgets |
 | Fit everything (F) | `js/views/hub.js` (search `fitAll`), `clusterBoxes` in `js/hubKits/paper.js` (tested) | |
 | Hub props and prop sets | `js/hub/propSets.js` (the drawn genre sets), `PROPS` in `js/views/hub.js` (Classic emoji, the picker: search `prop sets`), `css/hub.css` (search `drawn prop sets`) | |
+| Home Screen app (iOS): launch screens, icons, install tip | `index.html` (head), `manifest.json`, `tools/generate_launch_screens.py` (draws `assets/launch/`), `installHint` in `js/ui/intro.js`, `html.pwa` in `js/layout-init.js` + `css/tablet.css` | |
 | iPads / tablets (`html.t`) | `js/layout-init.js` + `js/ui/mobileMode.js` (which layout), `css/tablet.css` | the phone layout |
 | Changelog on the title screen | `js/ui/changelog.js` (newest first; bump `version` in `js/systems/*/index.js` with it), `js/ui/intro.js`, `css/intro.css` | |
 | Windows app build and publish | `tools/ship_app.py` (builds with `desktop/build_app.py`, uploads to the downloads folder) | |

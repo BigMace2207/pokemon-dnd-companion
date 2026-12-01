@@ -50,3 +50,10 @@
     };
   }
 })();
+
+// Opened from the Home Screen (an installed web app): html.pwa (css/tablet.css and css/mobile.css use it; js/ui/intro.js
+// doesn't replay the title screen every time iOS relaunches the app).
+(function () {
+  var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  document.documentElement.classList.toggle("pwa", !!standalone);
+})();
