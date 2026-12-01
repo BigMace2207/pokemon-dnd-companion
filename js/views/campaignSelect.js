@@ -69,12 +69,8 @@ export async function renderCampaignSelect(container, networkId, onEnterCampaign
     // On a phone each side is one row (css/mobile.css): its logo on the left, its three most recent campaigns on the right,
     // then "View all campaigns" (the rest of the list, in place) and "New campaign" (the create form, folded until asked for).
     const panel = el("section", { class: `start-panel ${side.cls}`, "aria-label": side.title });
-    const viewAll = el("button", { type: "button", class: "start-more-btn start-view-all", "aria-expanded": "false" }, "View all campaigns");
-    viewAll.addEventListener("click", () => {
-      const on = panel.classList.toggle("show-all");
-      viewAll.setAttribute("aria-expanded", String(on));
-      viewAll.textContent = on ? "Show fewer" : viewAll.dataset.label || "View all campaigns";
-    });
+    const viewAll = el("button", { type: "button", class: "start-more-btn start-view-all" }, "View all campaigns");
+    viewAll.addEventListener("click", () => showAll(viewAll));
     const newBtn = el("button", { type: "button", class: "start-more-btn start-new-btn", "aria-expanded": "false" }, "New campaign");
     newBtn.addEventListener("click", () => {
       const on = panel.classList.toggle("creating");
@@ -130,22 +126,63 @@ export async function renderCampaignSelect(container, networkId, onEnterCampaign
   getApp.hidden = inApp();
   window.addEventListener("pywebviewready", () => { getApp.hidden = true; }, { once: true });   // (the app's bridge arrives a moment after the page)
 
-  container.appendChild(el("div", { class: "start-page" }, [
+  // ---- every campaign in one list (from "View all campaigns"): most recent first, both games together, a coloured dot
+  // for which game each one is. Back returns to the two sides.
+  const allList = el("div", { class: "start-all-list", role: "list" });
+  const back = el("button", { type: "button", class: "start-more-btn start-all-back" }, "← Back");
+  const allView = el("section", { class: "start-all", "aria-label": "All campaigns", hidden: "" }, [
+    el("header", { class: "start-all-head" }, [back, el("h2", {}, "All campaigns"), el("span", { class: "start-all-count" })]),
+    allList,
+  ]);
+  let lastOpener = null;
+  function showAll(opener) {
+    lastOpener = opener;
+    page.classList.add("all-open");
+    allView.hidden = false;
+    allList.scrollTop = 0;
+    back.focus({ preventScroll: true });
+  }
+  back.addEventListener("click", () => { page.classList.remove("all-open"); allView.hidden = true; lastOpener?.focus({ preventScroll: true }); });
+
+  const page = el("div", { class: "start-page" }, [
     el("div", { class: "start-panels" }, SIDES.map(sidePanel)),
+    allView,
     el("div", { class: "start-join" }, [codeInput, joinBtn, joinMsg, signOut, getApp]),
-  ]));
+  ]);
+  container.appendChild(page);
+
+  // 2. Nothing takes focus on its own as the page opens: on a phone that would raise the keyboard over the list (iOS can
+  // hand the sign-in form's focus on to the next text box). For a moment after opening, a focus nobody asked for (no
+  // tap, click or key first) is let go of again.
+  let asked = false;
+  const ask = () => { asked = true; };
+  page.addEventListener("pointerdown", ask, true);
+  page.addEventListener("keydown", ask, true);
+  const unasked = (e) => { if (!asked && e.target instanceof HTMLElement && e.target.matches("input, textarea")) e.target.blur(); };
+  page.addEventListener("focusin", unasked);
+  setTimeout(() => page.removeEventListener("focusin", unasked), 1500);
+  requestAnimationFrame(() => { if (!asked && page.contains(document.activeElement) && document.activeElement.matches("input, textarea")) document.activeElement.blur(); });
 
   // ---- fill in each side's campaigns: the ones this device opened most recently first, then the newest
   const campaigns = (await listMyCampaigns(networkId)) || [];
   const recent = recentCampaigns();
+  const byRecent = (a, b) => (recent[b.id] || 0) - (recent[a.id] || 0) || (b.createdAt || 0) - (a.createdAt || 0);
+  const kindOf = (c) => (getSystem(c.system) ? c.system : "pokemon-dnd");
+  allList.replaceChildren(...[...campaigns].sort(byRecent).map((c) => {
+    const kind = kindOf(c) === "dnd5e" ? "dnd" : "pokemon";
+    const row = campaignRow(c);
+    row.classList.add("start-all-row", kind);
+    row.setAttribute("role", "listitem");
+    row.prepend(el("span", { class: `start-dot ${kind}`, title: kind === "dnd" ? "Cosmos Dungeons" : "Cosmos Pokémon", "aria-label": kind === "dnd" ? "Cosmos Dungeons" : "Cosmos Pokémon" }));
+    return row;
+  }));
+  allView.querySelector(".start-all-count").textContent = `${campaigns.length}`;
   for (const side of SIDES) {
-    const mine = campaigns.filter((c) => (getSystem(c.system) ? c.system : "pokemon-dnd") === side.id)
-      .sort((a, b) => (recent[b.id] || 0) - (recent[a.id] || 0) || (b.createdAt || 0) - (a.createdAt || 0));
+    const mine = campaigns.filter((c) => kindOf(c) === side.id).sort(byRecent);
     lists.get(side.id).replaceChildren(...(mine.length ? mine.map(campaignRow) : [el("p", { class: "start-empty" }, "No campaigns yet. Start one, or join with an invite code.")]));
     const panel = lists.get(side.id).closest(".start-panel");
-    panel.classList.toggle("few", mine.length <= 3);
-    panel.__viewAll.dataset.label = `View all campaigns (${mine.length})`;
-    panel.__viewAll.textContent = panel.__viewAll.dataset.label;
+    panel.classList.toggle("few", campaigns.length <= 1);   // the combined list is worth opening once there's more than one
+    panel.__viewAll.textContent = `View all campaigns (${campaigns.length})`;
     if (!mine.length) panel.classList.add("creating");   // nothing to pick yet: the create form is open
   }
 }
