@@ -1,0 +1,70 @@
+/* Tablets (iPads): html.t, set by js/layout-init.js for a touch screen that isn't phone-sized. They get the full
+   (desktop) layout, sized and spaced for fingers: bigger targets, no hover tricks that stick after a tap, no zoom when a
+   field gets focus, everything clear of the rounded corners and the home indicator, and press-and-hold dragging
+   (js/mobile/touchDrag.js) instead of the browser's own drag. */
+
+html.t, html.t body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+html.t * { -webkit-tap-highlight-color: transparent; }
+html.t :is(button, a, [role="button"], .hub-tool, .pull-tab, .hub-prop-pick, .mon-row) { touch-action: manipulation; }
+html.t :is(button, [role="button"], .hub-tool, .hub-round, .pull-tab, .hub-team-mon, .hub-bag-item, .mon-row, .cc-index-item) {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+html.t [draggable="true"] { -webkit-user-drag: none; }   /* press-and-hold picks things up instead (touchDrag.js) */
+/* iPadOS zooms the page into any field under 16px when it gets focus */
+html.t :is(input, select, textarea) { font-size: max(16px, 1em); }
+
+/* ---- finger-sized targets (44px, Apple's guide) */
+html.t :is(button.btn, .pill-btn, .hub-pill, .hub-menu-item, .pull-seg-btn, .tr-roll, .tr-ab-bonus) { min-height: 44px; }
+html.t .hub-tool { min-height: 44px; min-width: 44px; justify-content: center; }
+html.t .hub-round { width: 44px; height: 44px; }
+html.t .hub-zoom-btn { width: 40px; height: 40px; }
+html.t .pull-tab { min-height: 56px; }
+html.t .pull-fold { min-height: 32px; }
+html.t .pull-close { width: 40px; height: 40px; }
+html.t .hub-prop-pick { width: 44px; height: 44px; }
+html.t .mon-handle { width: 40px; height: 48px; }
+html.t .tr-badge { min-width: 40px; min-height: 40px; }
+html.t .hub-dex-row { min-height: 52px; }
+html.t .hub-dex-add { opacity: 1; width: 34px; height: 34px; }   /* no hover to reveal it */
+/* press feedback, straight away */
+html.t :is(button, .hub-tool, .hub-round, .pull-tab, .cc-index-item):active { transform: scale(.97); transition: transform .08s ease-out; }
+
+/* ---- hover effects only where there's a real pointer that hovers (an iPad with a trackpad keeps them) */
+@media (hover: none) {
+  html.t .pull-tab:hover svg, html.t .hub-prop-pick:hover, html.t .hub-prop:hover, html.t .pull-close:hover { transform: none; }
+  html.t :is(.pull-tab, .hub-tool, .hub-dex-row, .mon-row, .rb-nav-item, .cc-index-item):hover:not(.open):not(.on):not(.active) { background: transparent; }
+}
+
+/* ---- clear of the screen's edges: the rounded corners, the home indicator and (installed to the Home Screen) the status bar */
+html.t .hub-top { padding-top: env(safe-area-inset-top, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+html.t :is(.hub-toolbar, .hub-subbar) { margin-bottom: env(safe-area-inset-bottom, 0px); }
+html.t .hub-zoom { margin-bottom: env(safe-area-inset-bottom, 0px); }
+html.t #widgetDock { margin-bottom: env(safe-area-inset-bottom, 0px); margin-right: env(safe-area-inset-right, 0px); }
+html.t .pull-tabs { right: calc(10px + env(safe-area-inset-right, 0px)); }
+html.t .topbar { padding-top: env(safe-area-inset-top, 0px); height: calc(var(--topbar-h) + env(safe-area-inset-top, 0px)); }
+html.t #app { grid-template-rows: calc(var(--topbar-h) + env(safe-area-inset-top, 0px)) 1fr; }
+html.t .main { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---- an upright iPad (about 750-1030px wide): the full layout, kept tidy at that width */
+@media (max-width: 1100px) {
+  html.t .hub-dex { width: min(400px, calc(100vw - 120px)); }
+  html.t .pull-panel.wide { width: calc(100vw - var(--pull-rail-w) - 40px); }
+  html.t .tr-abilities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.t .tr-ability:nth-child(3) { border-left: 0; }
+  html.t .tr-ability:nth-child(n + 3) { border-top: 1px solid var(--tr-line); }
+  html.t .cc-index { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* the hub on an iPad (either way up): the tool bar stays on the bottom edge but starts to the right of your trainer and
+   team (bottom left) instead of under them, icons only, sliding sideways if there isn't room for every tool; zooming is a
+   pinch (so the zoom bar steps aside), and the minimap is smaller so it doesn't cover the board's corner */
+@media (max-width: 1400px) {
+  html.t :is(.hub-toolbar, .hub-quick) .hub-tool span { display: none; }
+  html.t .hub-toolbar { left: calc(16px * var(--s) + 362px + env(safe-area-inset-left, 0px)); transform: none;
+    max-width: calc(100vw - 16px * var(--s) - 362px - 150px); overflow-x: auto; scrollbar-width: none; }
+  html.t .hub-toolbar::-webkit-scrollbar { display: none; }
+  html.t .hub-tool { flex: none; }
+  html.t .hub-subbar { left: calc(16px * var(--s) + 362px); transform: none; max-width: calc(100vw - 16px * var(--s) - 362px - 24px); overflow-x: auto; scrollbar-width: none; }
+  html.t .hub-zoom { display: none; }
+  html.t .hub-mini { transform: scale(.68); transform-origin: 0 0; }
+}

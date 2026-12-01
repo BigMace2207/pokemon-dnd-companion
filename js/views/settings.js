@@ -222,12 +222,12 @@ export function renderSettings(container) {
   }
 
   // Phone layout: the separate copy of the interface built for phones (css/mobile.css, js/mobile/). Automatic turns it on
-  // for a touch screen up to 820px wide; this device can also always or never use it.
+  // for a touch screen whose short side is under 600px (phones; iPads get the full layout); this device can also always or never use it.
   function layoutCard() {
     const group = pillGroup([["auto", "Automatic"], ["phone", "Always"], ["desktop", "Never"]], getLayoutPref(), (pref) => setLayoutPref(pref));
     return el("div", { class: "card" }, [
       el("h4", {}, "Phone layout"), group,
-      el("p", { class: "view-sub", style: "margin-top:12px" }, "The phone layout puts the hub's tools and pages on one wheel at the bottom of the screen, turns panels into sheets you can drag down, and keeps everything clear of the notch. Automatic uses it on phones."),
+      el("p", { class: "view-sub", style: "margin-top:12px" }, "The phone layout puts the hub's tools and pages on one wheel at the bottom of the screen, turns panels into sheets you can drag down, and keeps everything clear of the notch. Automatic uses it on phones; iPads get the full layout, sized for touch."),
     ]);
   }
 

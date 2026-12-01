@@ -1,0 +1,51 @@
+// What's changed, newest first: shown from the title screen ("What's new", js/ui/intro.js). Add an entry at the top for
+// each release (and bump `version` in both js/systems/*/index.js to match, so the Beta badges agree). Plain words about
+// what someone at the table will notice; no file names.
+
+export const CHANGELOG = [
+  {
+    version: "0.9.4", date: "1 December 2026", title: "iPads and phones",
+    items: [
+      "iPads get the full layout, sized for fingers: bigger buttons, press-and-hold dragging and room around the screen's edges.",
+      "Phones no longer show an empty band at the bottom of the screen, and the side tabs start folded so pages use the full width.",
+      "This changelog, on the title screen.",
+    ],
+  },
+  {
+    version: "0.9.3", date: "28 November 2026", title: "Prop sets and motion",
+    items: [
+      "Props come in sets: Wilderness, Star chart, Dungeon, Town and Haunted, each drawn in its own style, beside the original icons.",
+      "The side tabs slide in when unfolded, and their pages fade up as they open.",
+      "My Team shows each Pokémon on one line with an HP bar; Expand opens its details, View in… finds it in the Pokédex or the Stat Calculator, and you can drag to reorder.",
+      "The DM's Control Centre matches the Trainer and Team pages.",
+    ],
+  },
+  {
+    version: "0.9.2", date: "28 November 2026", title: "One tab at a time",
+    items: [
+      "Opening Cosmos D&D in a second tab pauses the first, so the two never overwrite each other.",
+      "My Team and the Stat Calculator have the reference-book look.",
+      "The side tabs can be folded away, and sit clear of the top bar.",
+      "The hub's bars, drawers, rulebook and type chart share the new look; the rulebook's contents are numbered.",
+    ],
+  },
+  {
+    version: "0.9.1", date: "28 November 2026", title: "The Trainer Sheet",
+    items: [
+      "The Trainer Sheet reads like an encyclopedia entry: portrait, name, eight badges to click, then numbered sections.",
+      "The side tabs are one rail of icons with plain labels.",
+      "Shorter widget descriptions.",
+      "Fit everything centres on your content, even with a page parked far away.",
+    ],
+  },
+  {
+    version: "0.9.0", date: "28 November 2026", title: "Cosmos D&D enters Beta",
+    items: [
+      "Two sides under one name: Cosmos Dungeons and Cosmos Pokémon.",
+      "A campaign switcher, a session recap widget, alerts when it's your turn, and a DM preview of what any player sees.",
+      "Tidy the board, move cards with the arrow keys, and save pages to reuse.",
+    ],
+  },
+];
+
+export const LATEST = CHANGELOG[0];

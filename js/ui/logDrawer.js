@@ -59,15 +59,17 @@ export function mountLogDrawer(container, { tabs = [], state = null } = {}) {
     fold.setAttribute("aria-expanded", String(!folded));
     fold.setAttribute("aria-label", folded ? "Show the side tabs" : "Hide the side tabs");
     fold.title = folded ? "Show the side tabs" : "Hide the side tabs";
-    try { localStorage.setItem(COLLAPSE_KEY, folded ? "1" : ""); } catch { /* ignore */ }
   };
-  let startFolded = false;
-  try { startFolded = localStorage.getItem(COLLAPSE_KEY) === "1"; } catch { /* ignore */ }
-  setFolded(startFolded);
+  const remember = (folded) => { try { localStorage.setItem(COLLAPSE_KEY, folded ? "1" : "0"); } catch { /* ignore */ } };
+  // until you choose, it starts folded on a phone (where it would cover the page's edge) and open everywhere else
+  let saved = null;
+  try { saved = localStorage.getItem(COLLAPSE_KEY); } catch { /* ignore */ }
+  setFolded(saved === "1" || (saved !== "0" && document.documentElement.classList.contains("m")));
   fold.addEventListener("click", () => {
     const folding = !rail.classList.contains("folded");
     if (folding && open) toggle(open);   // folding the rail closes its panel too
     setFolded(folding);
+    remember(folding);
   });
   const panelHost = el("div", { class: "pull-panels" });
   container.append(rail, panelHost);

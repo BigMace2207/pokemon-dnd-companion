@@ -14,6 +14,7 @@ python tools/check.py [--quick]        every test and check, one line each, "ALL
 python tools/status.py [--local]       branch, uncommitted files, GitHub, and what's live on the server
 python tools/ship.py -m "message"      commit, push, fast-forward master, deploy (backup, tests on the server, install, verify)
 python tools/ship.py --dry-run         what ship would do, changing nothing; --no-deploy pushes only; --rehearse stops before installing
+python tools/ship_app.py [--bump]      build the Windows app and publish it to fluxdev.org/download (--site -m "msg" ships the site first)
 ```
 
 `ship.py` reads the live commit from `<app>/.deployed_commit` on the server and refuses to deploy if the server's files
@@ -61,8 +62,8 @@ for the section or route you need instead of reading them whole.
   e-reader; `js/fx/lavaTheme.js` the lava sea behind every D&D page (`#lavaSky`). See docs/architecture.md.
 - `css/vvd.css` vvd.world's taste over the Pokémon (cosmic) theme: white-at-opacity text, glass with hairlines instead of
   shadows, white pills, serif titles. `css/mobile.css` + `js/mobile/` + `js/ui/mobileMode.js` the separate phone layout,
-  on when `<html>` has class `m` (`js/layout-init.js` sets it before first paint: coarse pointer and up to 820px, or
-  Settings -> Appearance -> Phone layout). Scope every phone rule under `html.m`.
+  on when `<html>` has class `m` (`js/layout-init.js` sets it before first paint: coarse pointer and a screen under 600px on its short side, or
+  Settings -> Appearance -> Phone layout). Scope every phone rule under `html.m`. Other touch screens (iPads) get `html.t`: the full layout sized for fingers, `css/tablet.css`.
 - `js/views/hub.js` the hub, both systems' home page (shared board, live cursors, the DM's encounter buttons; the only
   way into a Pokémon Battle). A D&D campaign's hub is the same file in lava, its own pieces in `js/hubKits/dnd.js`;
   `js/views/admin.js` the admin console (admins only).

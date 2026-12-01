@@ -233,3 +233,20 @@ html.m [draggable="true"]:not(input) { -webkit-touch-callout: none; -webkit-user
 .touch-drag-ghost { position: fixed; left: 0; top: 0; z-index: 10000; pointer-events: none; opacity: .92; will-change: transform; border-radius: 14px; }
 .touch-drag-ghost.img { width: 64px; height: 64px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .55)); }
 .touch-dragging { opacity: .4; }
+
+/* ---- round 3: no blank band at the bottom, and the edges kept clear ----
+   Safari's toolbar floats over the page (iOS 26). A page 100dvh tall stopped where the toolbar begins, leaving an empty
+   band of plain background behind the see-through toolbar; the large viewport (100lvh) runs the page underneath it, and
+   everything that sits at the bottom is fixed against the visible area (see round 2), so nothing ends up hidden. */
+html.m #app { height: 100lvh; }
+html.m .hub { height: 100lvh; }
+html.m, html.m body { background: #05050a; }
+/* every page: an even margin on both sides, clear of the folded side tabs, with room for the dot at the bottom */
+html.m .main { padding-left: max(16px, env(safe-area-inset-left, 0px)) !important; padding-right: max(48px, calc(env(safe-area-inset-right, 0px) + 40px)) !important; }
+html.m .pull-tabs { right: max(4px, env(safe-area-inset-right, 0px)); }
+html.m .pull-tabs.folded { top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 12px); }
+/* the start screen's join bar: one compact row, not a quarter of the screen */
+html.m .start-join { gap: 8px; padding: 10px max(12px, env(safe-area-inset-left, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-right, 0px)); }
+html.m .start-join .start-input { flex: 1 1 160px; width: auto; min-height: 44px; padding-top: 8px; padding-bottom: 8px; font-size: 16px; }
+html.m .start-join :is(button, .start-btn) { min-height: 44px; padding: 8px 14px; font-size: 15px; }
+html.m .start-app { display: none; }   /* the desktop download means nothing on a phone */

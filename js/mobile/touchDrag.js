@@ -4,8 +4,9 @@
 // finger, then drop and dragend, with a little copy of it following your finger. So every existing drop target (the
 // board, a trainer's card, Send To, a Whiteboard slot) works on a phone without knowing the difference.
 //
-// Hold still for a moment to pick something up: a quick swipe still scrolls a list or pans the board. Only on the phone
-// layout (html.m); the browser's own drag is turned off there (css/mobile.css) so the two never both run.
+// Hold still for a moment to pick something up: a quick swipe still scrolls a list or pans the board. On the phone layout
+// (html.m) and tablets (html.t); the browser's own drag is turned off there (css/mobile.css, css/tablet.css) so the two
+// never both run.
 
 const HOLD_MS = 260, SLOP = 9;
 
@@ -80,7 +81,8 @@ export function enableTouchDrag() {
   }
 
   document.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch" || !document.documentElement.classList.contains("m")) return;
+    const root = document.documentElement;
+    if (e.pointerType !== "touch" || !(root.classList.contains("m") || root.classList.contains("t"))) return;   // phones and tablets
     const src = e.target.closest?.('[draggable="true"]');
     if (!src || e.target.closest("input, textarea, select")) return;
     press = { src, x: e.clientX, y: e.clientY, id: e.pointerId, timer: setTimeout(() => { if (press) begin(); }, HOLD_MS) };

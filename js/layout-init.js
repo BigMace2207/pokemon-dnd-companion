@@ -1,13 +1,16 @@
-// Picks the phone layout before first paint (no flash of the desktop layout on an iPhone). The phone layout is a
-// separate copy of the interface (css/mobile.css, js/mobile/): it turns on for a touch screen that's phone-sized, by
-// what the device can do (a coarse pointer and a narrow viewport), never by sniffing the browser name. Settings ->
-// Appearance can force it on or off. Keep the key in sync with js/ui/mobileMode.js.
+// Picks the layout before first paint (no flash of the wrong one). The phone layout is a separate copy of the interface
+// (css/mobile.css, js/mobile/): it turns on for a touch screen whose screen is phone-sized (its short side under 600px, so
+// a phone stays a phone turned sideways and every iPad is a tablet), by what the device can do, never by sniffing the
+// browser name. Other touch screens (iPads) get the full layout tuned for fingers: html.t, css/tablet.css. Settings ->
+// Appearance can force the phone layout on or off. Keep this in step with js/ui/mobileMode.js.
 (function () {
   var pref = "auto";
   try { pref = localStorage.getItem("pkdnd-layout") || "auto"; } catch (e) { /* storage blocked */ }
-  var auto = window.matchMedia && window.matchMedia("(pointer: coarse) and (max-width: 820px)").matches;
-  var phone = pref === "phone" || (pref !== "desktop" && auto);
+  var touch = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  var small = Math.min(screen.width || 9999, screen.height || 9999) < 600;
+  var phone = pref === "phone" || (pref !== "desktop" && touch && small);
   document.documentElement.classList.toggle("m", phone);
+  document.documentElement.classList.toggle("t", touch && !phone);
 })();
 
 // The graphics setting (js/ui/gfx.js), also before first paint so the heavy effects never start on Low or Medium.
