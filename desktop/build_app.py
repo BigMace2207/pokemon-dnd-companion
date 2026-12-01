@@ -17,6 +17,7 @@ Windows only for now: PyInstaller builds for the OS it runs on, and a Mac instal
 """
 import os
 import shutil
+import tempfile
 import subprocess
 import sys
 from pathlib import Path
@@ -24,7 +25,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 OUT = ROOT / "dist-app"
-WORK = ROOT / "build-app"
+# the scratch build folder lives in the system temp folder, not the project: a sync app (OneDrive, Google Drive...) watching
+# the project folder locks PyInstaller's half-written files and fails the build. PKDND_BUILD_DIR moves it elsewhere.
+WORK = Path(os.environ.get("PKDND_BUILD_DIR") or (Path(tempfile.gettempdir()) / "cosmos-dnd-build-app"))
 APP_NAME = "DnD Companion"                   # the app's folder and .exe: no "&" in anything on disk
 
 
