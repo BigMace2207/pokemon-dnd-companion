@@ -9,6 +9,7 @@
 import { calcAllStats, computeDamage } from "./calc.js";
 import { statusDamageModifier } from "./statusEffects.js";
 import { isDirectSpecial, specialDamage } from "./specialMoves.js";
+import { stageMult } from "./moveEffects.js";
 import {
   applyChoiceStatBoost, attackerDamageModifiers as itemAttackerDamageModifiers,
   expertBeltModifier, defenderDamageModifiers as itemDefenderDamageModifiers,
@@ -21,7 +22,13 @@ import {
 
 export function statsAtLevel(species, level) {
   const lvl = Math.min(100, Math.max(1, Number(level) || 1));
-  return { ...species, ...calcAllStats(species, lvl, 15, 0, 1) };
+  return { ...species, ...calcAllStats(species, lvl, 15, 0, 1), level: lvl };
+}
+
+// stat stages in battle (mon.stages, js/pokemon/moveEffects.js): ×1.5 per stage up, ×0.67 per stage down
+function applyStages(stats, stages) {
+  if (!stages) return;
+  for (const k of ["atk", "def", "spa", "spd", "spe"]) if (stages[k]) stats[k] = Math.max(1, Math.floor(stats[k] * stageMult(stages[k])));
 }
 
 // A quick "would this be super/not-very effective" preview for move-picking
@@ -52,10 +59,15 @@ export function computeBattleDamage({
   state, move,
   attackerSpecies, attackerLevel, attackerAbility, attackerItem, attackerStatus, attackerCurrentHp = null,
   defenderSpecies, defenderLevel, defenderAbility, defenderItem, defenderStatus, defenderCurrentHp = null,
-  diceRoll,
+  attackerStages = null, defenderStages = null,
+  roll, diceRoll,
 }) {
   const attackerAtLevel = statsAtLevel(attackerSpecies, attackerLevel);
   const defenderAtLevel = statsAtLevel(defenderSpecies, defenderLevel);
+  const maxHpAttacker = attackerAtLevel.hp, maxHpDefender = defenderAtLevel.hp;
+  applyStages(attackerAtLevel, attackerStages);
+  applyStages(defenderAtLevel, defenderStages);
+  attackerAtLevel.hp = maxHpAttacker; defenderAtLevel.hp = maxHpDefender;
 
   const appliedMods = [];
   const postFormulaMods = [];
@@ -104,7 +116,7 @@ export function computeBattleDamage({
 
   const result = computeDamage({
     attacker: attackerAtLevel, defender: defenderAtLevel, move,
-    typeEffectiveness: effectiveTypeEff, diceRoll, damageModifiers: postFormulaMods,
+    typeEffectiveness: effectiveTypeEff, roll: roll ?? diceRoll, damageModifiers: postFormulaMods,
   });
 
   // Fixed-damage / OHKO / HP-based moves (data/special_moves.json): the

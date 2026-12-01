@@ -48,6 +48,11 @@ app to change one thing. Each folder holds one concern; a file's first comment s
 | iPads / tablets (`html.t`) | `js/layout-init.js` + `js/ui/mobileMode.js` (which layout), `css/tablet.css` | the phone layout |
 | Changelog on the title screen | `js/ui/changelog.js` (newest first; bump `version` in `js/systems/*/index.js` with it), `js/ui/intro.js`, `css/intro.css` | |
 | Windows app build and publish | `tools/ship_app.py` (builds with `desktop/build_app.py`, uploads to the downloads folder) | |
+| Battle damage, the d20 roll, stat stages | `js/pokemon/calc.js` (computeDamage), `js/pokemon/battleMath.js`, `js/pokemon/moveResolution.js` (tested in `tests/js/moveEffects.test.mjs`) | |
+| What moves do besides damage (drain, recoil, heal, stages, status) | `js/pokemon/moveEffects.js`, applied in `js/views/battleview.js` (player) and `js/views/fullturn.js` (DM) | |
+| Fainting, fleeing, finishing a battle | `js/views/battleview.js` (search `downed`), `js/views/fullturn.js` (`finishBattle`, `fleeRequest`), `server.py` (`_handle_flee`, `fleeAnswer`) | |
+| Level-up heal and the learn-a-move prompt | `js/pokemon/levelUp.js` | |
+| Shops on the hub | widget `shop` in `js/hubKits/widgets.js` (shopView), `server.py` (`clean_shop`, `/api/shop`) | |
 | Hub widgets | `js/hubKits/widgets.js` (+ `HUB_WIDGETS` in `server.py` for a new id) | hub.js |
 | Hub minimap / full map | `js/hub/hubMap.js`, `js/hub/mapView.js` | campaign loading |
 | Map editor, importing maps | `js/views/mapEditor.js`, `js/planner/mapsTab.js` (section `importing and managing maps`), `js/planner/mapChrome.js` | the hub |

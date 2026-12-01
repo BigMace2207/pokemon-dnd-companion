@@ -8,7 +8,6 @@ import { renderMapEditor } from "../../views/mapEditor.js";
 import { renderMoves } from "../../views/moves.js";
 import { renderStatCalc } from "../../views/statcalc.js";
 import { renderTypeChart } from "../../views/typechart.js";
-import { renderTierGuide } from "../../views/tierguide.js";
 import { renderRulebook } from "../../views/rulebook.js";
 import { renderBattleView } from "../../views/battleview.js";
 import { renderHub } from "../../views/hub.js";
@@ -25,7 +24,7 @@ import { mountQuickConsole } from "../../ui/console.js";
 export default {
   id: "pokemon-dnd",
   name: "Cosmos Pokémon",
-  version: "0.9.6", stage: "beta",   // shown on the start screen and the hub title (bump on each release, with js/ui/changelog.js)
+  version: "0.9.7", stage: "beta",   // shown on the start screen and the hub title (bump on each release, with js/ui/changelog.js)
   tagline: "Trainers, Pokémon, dice-based battles and catching.",
   status: "stable",
   brand: {
@@ -54,7 +53,6 @@ export default {
     { label: "Reference", views: [
       { id: "rulebook", label: "Rulebook", render: renderRulebook },
       { id: "typechart", label: "Type Chart", render: renderTypeChart },
-      { id: "tierguide", label: "Move Tier Guide", render: renderTierGuide },
     ] },
   ],
   // Views that show this player's own save data: re-rendered when a DM
@@ -70,7 +68,6 @@ export default {
   pullTabs: [
     { id: "rules", label: "RULES", title: "Rulebook", render: (host) => renderRulebook(host), wide: true },
     { id: "types", label: "TYPES", title: "Type Chart", render: (host, state) => renderTypeChart(host, state), wide: true },
-    { id: "tiers", label: "TIERS", title: "Move Tier Guide", render: (host, state) => renderTierGuide(host, state), wide: true },
     { id: "library", label: "LIBRARY", title: "Library", render: (host) => renderLibrary(host), wide: true },
     // the DM's own, lower down and only once the DM password is in: music and sound effects, and the party at a glance
     { id: "pings", label: "PINGS", title: "Pings", render: (host) => import("../../ui/dmPings.js").then((m) => m.renderPingsTab(host)), dm: true },

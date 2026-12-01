@@ -79,3 +79,13 @@ html.pwa .start-app { display: none; }
 /* no double-tap zoom on phones and tablets (pinch still zooms where the page allows it). :where() keeps this weaker than
    any element's own touch-action, so the hub's board and the Whiteboard keep their gestures. */
 :where(html.m, html.t) :where(*) { touch-action: manipulation; }
+
+/* ---- search lists (the drop-downs under Pokémon, move and item boxes: js/ui/components.js makeCombo) stay solid and on
+   top. On phones and tablets glass panels each paint as their own layer, so text further down the page showed through the
+   open list; the list gets a solid background and whatever holds it is lifted above what follows. */
+.combo-list { background: #15151c; }
+:root[data-theme="lava"] .combo-list { background: #1c120f; }
+.combo:has(.combo-list.open) { z-index: 1000; }
+:is(.card, .mon-card, .tr-sec, .tr-entry, .field, .grid-2, .grid-3, .mon-details, .pull-panel, .hub-dex, .modal-box, .bc-shell section):has(.combo-list.open) { position: relative; z-index: 60; }
+:where(html.m, html.t) .combo-list { max-height: min(46vh, 320px); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; box-shadow: 0 18px 44px rgba(0, 0, 0, .6); }
+:where(html.m, html.t) .combo-opt { min-height: 44px; display: flex; align-items: center; }

@@ -7,6 +7,7 @@
 
 import { el } from "../ui/components.js";
 import { DEFAULT_GAME, battleMoves } from "../core/data.js";
+import { calcAllStats } from "./calc.js";
 
 // Moves learned strictly above fromLevel, up to and including toLevel,
 // de-duplicated (a move can appear at the same level across regional
@@ -74,44 +75,64 @@ export function learnableMoveNames(state, mon) {
   return names.length ? names.sort() : fallback();
 }
 
-// Shows a small modal asking whether to swap the newly-learned move into
-// one of the mon's 4 slots (or skip it). Resolves once the trainer picks.
-function promptOneMove(monLabel, moveName, currentMoves) {
+// One move, described: type, kind, power, accuracy, PP and what it does (for the learn-a-move prompt).
+function moveCard(state, name, { isNew = false } = {}) {
+  const m = name ? state.moves[state.moveByName.get(name)] : null;
+  if (!name) return el("div", { class: "lv-move empty" }, [el("strong", {}, "Empty slot")]);
+  if (!m) return el("div", { class: "lv-move" }, [el("strong", {}, name)]);
+  const facts = [m.type, m.category, m.power ? `Power ${m.power}` : "", m.accuracy ? `Accuracy ${m.accuracy}` : "Never misses", m.pp ? `${m.pp} PP` : ""].filter(Boolean).join(" · ");
+  return el("div", { class: `lv-move${isNew ? " new" : ""}` }, [
+    el("div", { class: "lv-move-head" }, [el("strong", {}, m.name), el("span", { class: `type-pill type-${String(m.type || "").toLowerCase()}` }, m.type || "")]),
+    el("span", { class: "lv-move-facts" }, facts),
+    m.effect ? el("p", { class: "lv-move-effect" }, m.effect) : null,
+  ].filter(Boolean));
+}
+
+// Shows a modal: the new move in full, then the four it knows (each described too) as the choices to replace, or skip.
+// Resolves with the slot picked (0-3) or null.
+function promptOneMove(state, monLabel, moveName, currentMoves) {
   return new Promise((resolve) => {
     const overlay = el("div", { class: "modal-overlay" });
+    const done = (v) => { overlay.remove(); resolve(v); };
     const slotBtns = [0, 1, 2, 3].map((i) => {
-      const label = currentMoves[i] ? currentMoves[i] : "(empty slot)";
-      const btn = el("button", { class: "btn secondary modal-slot-btn" }, `${i + 1}. ${label}`);
-      btn.addEventListener("click", () => { document.body.removeChild(overlay); resolve(i); });
+      const btn = el("button", { type: "button", class: "lv-slot", "aria-label": currentMoves[i] ? `Forget ${currentMoves[i]}` : `Learn it in empty slot ${i + 1}` }, [
+        el("span", { class: "lv-slot-tag" }, currentMoves[i] ? "Forget this" : "Use this slot"), moveCard(state, currentMoves[i]),
+      ]);
+      btn.addEventListener("click", () => done(i));
       return btn;
     });
-    const skipBtn = el("button", { class: "btn secondary" }, "Don't learn it");
-    skipBtn.addEventListener("click", () => { document.body.removeChild(overlay); resolve(null); });
-    overlay.appendChild(el("div", { class: "modal-box" }, [
-      el("h4", {}, `${monLabel} can learn ${moveName}!`),
-      currentMoves.every(Boolean)
-        ? el("p", { class: "view-sub" }, "It already knows 4 moves — pick one to replace, or skip it.")
-        : el("p", { class: "view-sub" }, "Pick a slot to learn it in, or skip it."),
-      el("div", { class: "modal-slot-list" }, slotBtns),
+    const skipBtn = el("button", { class: "btn secondary" }, `Don't learn ${moveName}`);
+    skipBtn.addEventListener("click", () => done(null));
+    overlay.appendChild(el("div", { class: "modal-box lv-learn", role: "dialog", "aria-modal": "true", "aria-label": `${monLabel} can learn ${moveName}` }, [
+      el("h4", {}, `${monLabel} wants to learn ${moveName}!`),
+      moveCard(state, moveName, { isNew: true }),
+      el("p", { class: "view-sub" }, currentMoves.every(Boolean) ? "It already knows four moves. Pick one to forget, or skip it." : "Pick a slot to learn it in, or skip it."),
+      el("div", { class: "lv-slots" }, slotBtns),
       skipBtn,
     ]));
     document.body.appendChild(overlay);
+    skipBtn.focus();
   });
 }
 
-// Walks through every move learned between fromLevel and toLevel (in level
-// order), prompting for each in turn, mutating mon.moves in place. Caller
-// is responsible for persisting afterward. Safe to call with no moves
-// learned (resolves immediately, no modal shown).
+// Levelling up heals a Pokémon by the max HP it gains (as in the games), then walks through every move learned between
+// fromLevel and toLevel (in level order), prompting for each in turn, mutating mon.moves in place. Caller is responsible
+// for persisting afterward. Safe to call with no moves learned (resolves immediately, no modal shown).
 export async function handleLevelUp(state, mon, fromLevel, toLevel) {
   if (!mon.moves) mon.moves = ["", "", "", ""];
   const species = state.pokemonByName.get(mon.name);
   if (!species) return;
+  if (toLevel > fromLevel) {
+    const clamp = (l) => Math.min(100, Math.max(1, Number(l) || 1));
+    const gained = calcAllStats(species, clamp(toLevel), 15, 0, 1).hp - calcAllStats(species, clamp(fromLevel), 15, 0, 1).hp;
+    const max = calcAllStats(species, clamp(toLevel), 15, 0, 1).hp;
+    if (mon.currentHp !== null && mon.currentHp !== undefined && mon.currentHp > 0 && gained > 0) mon.currentHp = Math.min(max, mon.currentHp + gained);
+  }
   const learned = movesLearnedBetween(state, species.dex, fromLevel, toLevel);
   const label = mon.nickname || mon.name;
   for (const { move } of learned) {
     if (mon.moves.includes(move.name)) continue; // already knows it (e.g. re-taught by TM)
-    const slot = await promptOneMove(label, move.name, mon.moves);
+    const slot = await promptOneMove(state, label, move.name, mon.moves);
     if (slot !== null) mon.moves[slot] = move.name;
   }
 }

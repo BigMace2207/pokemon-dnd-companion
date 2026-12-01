@@ -946,6 +946,108 @@ class AddPassword(ServerCase):
         self.assertEqual(call(self.base, "POST", "/api/auth/set-password", {"password": "a-good-password"}, token=token)[0], 400)
 
 
+class HubShops(ServerCase):
+    """The DM's shop widget: players haggle and buy as themselves; the DM's saves only answer offers, never lose them."""
+    def setUp(self):
+        super().setUp()
+        self.cid, self.entry = self.make_campaign("trainer-dm")
+        server.ACCOUNTS["p"] = {"id": "p", "email": "p@test.example.com", "password": "x", "providers": {}, "networkId": "trainer-p", "linkedIds": ["trainer-p"]}
+        with server.CAMPAIGNS_LOCK:
+            self.tok = server.issue_session("p")
+        self.entry["meta"]["memberIds"].append("trainer-p")
+        self.entry["state"]["hub"]["items"].append({"id": "s1", "type": "widget", "widget": "shop", "owner": "trainer-dm", "x": 0, "y": 0,
+            "data": server.clean_shop({"name": "Mart", "items": [{"id": "pot", "name": "Potion", "price": 200, "stock": 1}]})})
+
+    def shop(self, body, network_id="trainer-p"):
+        return call(self.base, "POST", "/api/shop", {"campaignId": self.cid, "id": network_id, "shopId": "s1", "itemId": "pot", **body}, token=self.tok)
+
+    def data(self):
+        return self.entry["state"]["hub"]["items"][-1]["data"]
+
+    def test_only_as_yourself(self):
+        self.assertEqual(self.shop({"op": "offer", "price": 150}, network_id="trainer-dm")[0], 403)
+
+    def test_an_offer_then_the_deal_price(self):
+        self.assertEqual(self.shop({"op": "offer", "price": 150})[0], 200)
+        offer = self.data()["offers"][-1]
+        self.assertEqual((offer["price"], offer["status"], offer["by"]), (150, "pending", "trainer-p"))
+        offer["status"] = "accepted"
+        code, body = self.shop({"op": "buy"})
+        self.assertEqual((code, body["price"], body["haggled"]), (200, 150, True))
+        self.assertEqual(self.data()["items"][0]["stock"], 0)
+        self.assertEqual(self.data()["offers"][-1]["status"], "used")
+        self.assertEqual(self.shop({"op": "buy"})[0], 409)   # sold out
+
+    def test_full_price_without_a_deal(self):
+        self.assertEqual(self.shop({"op": "buy"})[1]["price"], 200)
+
+    def test_the_dms_save_keeps_new_offers(self):
+        self.shop({"op": "offer", "price": 120})
+        handler_item = {"id": "s1", "type": "widget", "widget": "shop", "x": 0, "y": 0, "data": {"name": "Mart", "items": [{"id": "pot", "name": "Potion", "price": 200, "stock": 1}], "offers": []}}
+        cleaned = server.clean_hub_item(handler_item, "trainer-dm", True)
+        self.assertEqual(cleaned["data"]["offers"], [])
+        self.assertIsNone(server.clean_hub_item(handler_item, "trainer-p", False))   # players can't place or edit a shop
+
+
+class HubItemIcons(unittest.TestCase):
+    """A bag item's card can carry the picture its owner picked, but only a plain icon file name."""
+    def clean(self, icon):
+        return server.clean_hub_item({"type": "item", "id": "i1", "x": 0, "y": 0, "name": "Potion", "icon": icon}, "trainer-a", False)
+
+    def test_a_picked_icon_is_kept(self):
+        self.assertEqual(self.clean({"category": "medicine", "filename": "super-potion.png"})["icon"], {"category": "medicine", "filename": "super-potion.png"})
+
+    def test_anything_else_is_dropped(self):
+        for bad in ({"category": "../x", "filename": "a.png"}, {"category": "medicine", "filename": "../../server.py"}, {"category": "medicine", "filename": "a.svg"}, "medicine/a.png"):
+            self.assertNotIn("icon", self.clean(bad) or {})
+
+
+class BattleFlee(ServerCase):
+    """A player whose Pokémon fainted asks to flee; only the DM's answer takes them out of the battle."""
+    def setUp(self):
+        super().setUp()
+        self.cid, self.entry = self.make_campaign("trainer-dm")
+        server.ACCOUNTS["p"] = {"id": "p", "email": "p@test.example.com", "password": "x", "providers": {}, "networkId": "trainer-p", "linkedIds": ["trainer-p"]}
+        with server.CAMPAIGNS_LOCK:
+            self.tok = server.issue_session("p")
+        self.entry["meta"]["memberIds"].append("trainer-p")
+        self.entry["state"]["fullTurn"] = {"phase": "live", "combatants": [
+            {"id": "c1", "sourceKind": "player", "sourceId": "trainer-p", "sourceLabel": "Pat", "side": "A", "mon": {"id": "m1", "name": "Pikachu", "currentHp": 0}},
+            {"id": "c2", "sourceKind": "wild", "sourceId": "w1", "sourceLabel": "Wild", "side": "B", "mon": {"id": "w1", "name": "Rattata", "currentHp": 10}},
+        ]}
+
+    def act(self, network_id):
+        return call(self.base, "POST", "/api/fullturn/playeraction", {"campaignId": self.cid, "networkId": network_id, "kind": "flee"}, token=self.tok)
+
+    def test_only_for_your_own_trainer(self):
+        self.assertEqual(self.act("trainer-someone-else")[0], 403)
+        self.assertNotIn("fleeRequest", self.entry["state"]["fullTurn"])
+
+    def test_asking_only_asks(self):
+        code, body = self.act("trainer-p")
+        self.assertEqual((code, body.get("ok")), (200, True))
+        ft = self.entry["state"]["fullTurn"]
+        self.assertEqual(ft["fleeRequest"]["networkId"], "trainer-p")
+        self.assertEqual(len(ft["combatants"]), 2)   # still in the battle until the DM says so
+
+    def test_the_dm_lets_them_go(self):
+        self.act("trainer-p")
+        handler = server.Handler.__new__(server.Handler)
+        self.assertEqual(handler._handle_dm_action(self.entry["state"], "fleeAnswer", None, {"allow": True}), {"ok": True})
+        ft = self.entry["state"]["fullTurn"]
+        self.assertEqual([c["id"] for c in ft["combatants"]], ["c2"])
+        self.assertIsNone(ft["fleeRequest"])
+        self.assertTrue(ft["fleeAnswer"]["allowed"])
+
+    def test_the_dm_says_no(self):
+        self.act("trainer-p")
+        handler = server.Handler.__new__(server.Handler)
+        handler._handle_dm_action(self.entry["state"], "fleeAnswer", None, {"allow": False})
+        ft = self.entry["state"]["fullTurn"]
+        self.assertEqual(len(ft["combatants"]), 2)
+        self.assertFalse(ft["fleeAnswer"]["allowed"])
+
+
 class DevLogin(ServerCase):
     """The no-password local sign-in (PKDND_DEV_LOGIN): only on this machine, at a localhost address, never behind a proxy."""
     def tearDown(self):

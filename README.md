@@ -19,7 +19,7 @@
 - Pokémon campaigns have no sidebar: the Hub is home. Beside its title, a bar holds My Team, Bag, Trainer, the Dex
   (Pokédex and Move Dex in one pull-out) and the stat calculator; the Whiteboard and Control Centre buttons sit just left of the "N here" pill;
   the "N here" pill drops down the trainers online; your team sits bottom left with each Pokémon's health (drag one
-  onto the board). The Rulebook, Type Chart, Move Tier Guide and Library are pull tabs beside the log (drag a panel's
+  onto the board). The Rulebook, Type Chart and Library are pull tabs beside the log (drag a panel's
   edge to resize it), and the top bar's home button comes back
 - On the hub your trainer sits above your team (portrait, name, money): click it for the Trainer page, or drag it onto the
   board for a card with your character's details. Team Pokémon dragged onto the board show their health and moves; Dex

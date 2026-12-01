@@ -358,3 +358,8 @@ export function adminCampaign(id, action) { return postJSON("/api/admin/campaign
 // --- The Pokémon hub's shared board (server.py "The Pokémon hub") ---
 export function hubSync(id, since, cursor, ping = null, token = null) { return postJSON("/api/hub/sync", { id, since, cursor, ...(ping ? { ping } : {}), ...(token ? { token } : {}) }); }   // token: the DM's, so DM-only notes come too
 export function hubOp(id, body, token) { return postJSON("/api/hub/op", { id, ...body, ...(token ? { token } : {}) }); }
+
+// A shop widget on the hub (server.py: /api/shop): haggle (op "offer", with a price) or buy (op "buy") one item, as yourself.
+export function shopAction(payload) {
+  return postJSON("/api/shop", payload);
+}

@@ -19,7 +19,6 @@ export const NAV_ICONS = {
   trainersOnline: spriteIcon("sprites/trainers/acetrainercouple.png"),
   controlcentre: spriteIcon("sprites/icons/key-item/member-card.png"),
   typechart: spriteIcon("sprites/icons/plate/zap.png"),
-  tierguide: spriteIcon("sprites/icons/exp-candy/m.png"),
   settings: spriteIcon("sprites/icons/key-item/rule-book.png"),
   hub: spriteIcon("sprites/icons/key-item/town-map.png"),
 };

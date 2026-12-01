@@ -15,12 +15,9 @@ export function renderMoves(container, state) {
   typeSelect.value = getViewState("moves:type", "");
   const catSelect = el("select", {}, [el("option", { value: "" }, "All categories"), ...["Physical", "Special", "Status"].map((c) => el("option", { value: c }, c))]);
   catSelect.value = getViewState("moves:category", "");
-  const tierSelect = el("select", {}, [el("option", { value: "" }, "All tiers"), ...["Status", "Basic", "Light", "Moderate", "Strong", "Heavy", "Signature/Ultimate"].map((t) => el("option", { value: t }, t))]);
-  tierSelect.value = getViewState("moves:tier", "");
 
   container.appendChild(el("div", { class: "card" }, [
     el("div", { class: "grid-3" }, [searchInput, typeSelect, catSelect]),
-    el("div", { style: "margin-top:10px;max-width:240px" }, [tierSelect]),
   ]));
 
   const listWrap = el("div", { class: "table-wrap" });
@@ -35,7 +32,6 @@ export function renderMoves(container, state) {
         if (q && !m.name.toLowerCase().includes(q)) return false;
         if (typeSelect.value && m.type !== typeSelect.value) return false;
         if (catSelect.value && m.category !== catSelect.value) return false;
-        if (tierSelect.value && m.tier !== tierSelect.value) return false;
         return true;
       })
       .slice(0, 400);
@@ -43,7 +39,7 @@ export function renderMoves(container, state) {
     const table = el("table", { class: "data-table" }, [
       el("thead", {}, el("tr", {}, [
         el("th", {}, "Move"), el("th", {}, "Type"), el("th", {}, "Cat."),
-        el("th", { class: "hide-mobile" }, "Pow"), el("th", { class: "hide-mobile" }, "Acc"), el("th", {}, "Tier"),
+        el("th", { class: "hide-mobile" }, "Pow"), el("th", { class: "hide-mobile" }, "Acc"), el("th", {}, "PP"),
       ])),
       el("tbody", {}, rows.map(([m, idx]) => {
         const tr = el("tr", { onclick: () => renderDetail(m, idx, true) }, [
@@ -52,7 +48,7 @@ export function renderMoves(container, state) {
           el("td", {}, m.category || "—"),
           el("td", { class: "hide-mobile" }, m.power ?? "—"),
           el("td", { class: "hide-mobile" }, m.accuracy ?? "—"),
-          el("td", {}, m.tier || "—"),
+          el("td", {}, m.pp ?? "—"),
         ]);
         if (!m.stub) {
           attachInfoTooltip(tr, () => [
@@ -77,11 +73,11 @@ export function renderMoves(container, state) {
       m.type ? typePill(m.type) : null,
     ].filter(Boolean)));
     if (m.stub) {
-      card.appendChild(el("p", { class: "formula-note" }, "This move isn't in the Move List sheet (no Power/Accuracy/Tier data), so it can't be used in the Damage/Hit Chance calculators — same as in the spreadsheet. Shown here only so the Pokédex moveset list is complete."));
+      card.appendChild(el("p", { class: "formula-note" }, "This move isn't in the Move List sheet (no Power/Accuracy data), so it can't be used in the Damage/Hit Chance calculators — same as in the spreadsheet. Shown here only so the Pokédex moveset list is complete."));
     } else {
       card.appendChild(el("table", { class: "kv-table" }, [
-        ["Category", m.category], ["Power", m.power ?? "—"], ["Accuracy", m.accuracy],
-        ["PP", m.pp], ["Tier", m.tier], ["Dice", m.diceCount ? `${m.diceCount}d${m.dieSize}` : "—"],
+        ["Category", m.category], ["Power", m.power ? `${m.power}${m.powerAssumed ? " (varies; this is a typical value)" : ""}` : "—"], ["Accuracy", m.accuracy ?? "never misses"],
+        ["PP", m.pp],
       ].map(([k, v]) => el("tr", {}, [el("td", {}, k), el("td", {}, String(v))]))));
     }
     card.appendChild(el("p", {}, m.effect || ""));
@@ -116,7 +112,6 @@ export function renderMoves(container, state) {
   searchInput.addEventListener("input", () => { setViewState("moves:search", searchInput.value); renderList(); });
   typeSelect.addEventListener("input", () => { setViewState("moves:type", typeSelect.value); renderList(); });
   catSelect.addEventListener("input", () => { setViewState("moves:category", catSelect.value); renderList(); });
-  tierSelect.addEventListener("input", () => { setViewState("moves:tier", tierSelect.value); renderList(); });
   renderList();
 
   // Arrived here via a moveset chip click on the Pokédex page — open that

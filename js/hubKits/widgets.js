@@ -13,7 +13,8 @@
 
 import { el } from "../ui/components.js";
 import { SIZES } from "./paper.js";
-import { getPartyMap, listTrainers, getTrainerTeam, getBattleLog, getFullTurn, sendNoteToDm } from "../core/network.js";
+import { getPartyMap, listTrainers, getTrainerTeam, getBattleLog, getFullTurn, sendNoteToDm, shopAction } from "../core/network.js";
+import { loadSave, writeSave, addBagItem } from "../core/storage.js";
 import { gridRef, areaAt } from "../hub/mapView.js";
 import { fetchPublicCombat, getCombat, mutateCombat, publishCombat } from "../systems/dnd5e/combatState.js";
 import { orderedCombatants, currentCombatant, nextTurn, prevTurn } from "../systems/dnd5e/engine/encounter.js";
@@ -26,6 +27,7 @@ import { buildRecap } from "../hub/sessionRecap.js";
 
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICONS = {
+  shop: "M4 9l1.5-5h13L20 9M4 9h16v11H4zM4 9c0 1.7 2.7 1.7 2.7 0 0 1.7 2.6 1.7 2.6 0 0 1.7 2.7 1.7 2.7 0 0 1.7 2.6 1.7 2.6 0 0 1.7 2.7 1.7 2.7 0M9 20v-5h6v5",
   positions: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   vitals: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10zM7 12h3l1.5-3 2 5 1.5-2H17",
   weather: "M7 18h10a4 4 0 0 0 .6-7.9A5.5 5.5 0 0 0 7 9.5 4.3 4.3 0 0 0 7 18z",
@@ -225,7 +227,89 @@ function openForecasts(anchor, m, save) {
   document.addEventListener("keydown", forecastsKey, true);
 }
 
+// ---- A shop (the DM's): items with prices and stock. Players buy (the money and the item move in their own save) or haggle:
+// an offer at a lower price, which the DM accepts or declines right on the card; an accepted offer is their price for one.
+const SHOP_DEFAULT = { name: "Shop", note: "", items: [], offers: [] };
+const money = (n) => `£${Number(n || 0).toLocaleString("en-GB")}`;
+function shopView(m, ctx, getIt, size) {
+  const data = () => ({ ...SHOP_DEFAULT, ...(getIt()?.data || {}) });
+  const save = (patch) => ctx.update(getIt(), { data: { ...data(), ...patch } });
+  const lv = LV[size];
+  const head = el("div", { class: "hub-shop-head" }, [el("strong", {}, m.name || "Shop"), m.dm ? el("small", {}, `${m.items.length} item${m.items.length === 1 ? "" : "s"}`) : el("small", {}, `You have ${money(m.cash)}`)]);
+  if (m.dm) {
+    // the DM's side: name, note, the stock list (name, price, how many: blank is unlimited), and offers to answer
+    const name = el("input", { type: "text", class: "hub-input", maxlength: "40", value: m.name, "aria-label": "Shop name", placeholder: "Shop name" });
+    name.addEventListener("change", () => save({ name: name.value.trim() || "Shop" }));
+    const rows = m.items.map((it) => {
+      const nm = el("input", { type: "text", class: "hub-input", maxlength: "60", value: it.name, "aria-label": "Item" });
+      const pr = el("input", { type: "number", class: "hub-input hub-shop-num", min: "0", value: String(it.price), "aria-label": `${it.name} price` });
+      const st = el("input", { type: "number", class: "hub-input hub-shop-num", min: "0", value: it.stock < 0 ? "" : String(it.stock), placeholder: "∞", "aria-label": `${it.name} stock (blank: unlimited)` });
+      const upd = () => save({ items: data().items.map((x) => (x.id === it.id ? { ...x, name: nm.value.trim() || x.name, price: Math.max(0, Math.round(Number(pr.value) || 0)), stock: st.value === "" ? -1 : Math.max(0, Math.round(Number(st.value) || 0)) } : x)) });
+      for (const inp of [nm, pr, st]) inp.addEventListener("change", upd);
+      const rm = pill("×", () => save({ items: data().items.filter((x) => x.id !== it.id) }), " hub-shop-x");
+      rm.setAttribute("aria-label", `Remove ${it.name}`);
+      return el("div", { class: "hub-shop-row dm" }, [nm, pr, st, rm]);
+    });
+    const add = pill("+ Item", () => save({ items: [...data().items, { id: Math.random().toString(36).slice(2, 10), name: "New item", price: 100, stock: -1 }] }), " hub-shop-add");
+    const pending = m.offers.filter((o) => o.status === "pending");
+    const offers = pending.map((o) => {
+      const it = m.items.find((x) => x.id === o.itemId);
+      const answer = (status) => save({ offers: data().offers.map((x) => (x.id === o.id ? { ...x, status } : x)) });
+      return el("div", { class: "hub-shop-offer" }, [
+        el("span", {}, [el("b", {}, o.who || "A trainer"), ` offers ${money(o.price)} for ${it?.name || "an item"}`, it ? el("small", {}, ` (asks ${money(it.price)})`) : null].filter(Boolean)),
+        pill("Accept", () => answer("accepted"), " solid"), pill("Decline", () => answer("declined")),
+      ]);
+    });
+    return [head, lv >= 1 ? name : null, el("div", { class: "hub-shop-list" }, rows.length ? rows : [el("p", { class: "hub-w-empty" }, "Nothing for sale yet.")]), add,
+      pending.length ? el("div", { class: "hub-shop-offers" }, [el("h4", {}, "Offers"), ...offers]) : null].filter(Boolean);
+  }
+  // a player's side: what's for sale, a price for each (theirs, if the DM accepted an offer), Buy and Haggle
+  const mine = (it) => m.offers.filter((o) => o.by === ctx.me.id && o.itemId === it.id).slice(-1)[0];
+  const rows = m.items.map((it) => {
+    const deal = mine(it);
+    const price = deal?.status === "accepted" ? deal.price : it.price;
+    const soldOut = it.stock === 0;
+    const buy = pill(soldOut ? "Sold out" : `Buy ${money(price)}`, async () => {
+      const cash = Number(loadSave().trainer?.cash) || 0;
+      if (cash < price) { ctx.say(`You need ${money(price)} for ${it.name}; you have ${money(cash)}.`); return; }
+      const res = await shopAction({ id: ctx.me.id, shopId: getIt().id, itemId: it.id, op: "buy" });
+      if (!res?.ok) { ctx.say(res?.error || "Couldn't buy that. Try again."); return; }
+      const sv = loadSave();
+      sv.trainer.cash = (Number(sv.trainer.cash) || 0) - res.price;
+      addBagItem(sv, res.name, 1);
+      writeSave(sv);
+      window.dispatchEvent(new CustomEvent("pokemon-dnd-save-changed"));
+      ctx.say(`Bought ${res.name} for ${money(res.price)}${res.haggled ? " (your deal)" : ""}.`);
+    }, " solid");
+    if (soldOut) buy.disabled = true;
+    // haggling: one tap offers a lower price (10%, 20% or 30% off), or type your own
+    const haggle = el("div", { class: "hub-shop-haggle", hidden: "" }, [
+      ...[10, 20, 30].map((pct) => pill(`−${pct}% (${money(Math.round(it.price * (1 - pct / 100)))})`, () => offer(Math.round(it.price * (1 - pct / 100))))),
+      (() => { const own = el("input", { type: "number", class: "hub-input hub-shop-num", min: "0", placeholder: "£", "aria-label": `Your offer for ${it.name}` }); own.addEventListener("change", () => { if (own.value !== "") offer(Math.round(Number(own.value) || 0)); }); return own; })(),
+    ]);
+    async function offer(p) {
+      const res = await shopAction({ id: ctx.me.id, shopId: getIt().id, itemId: it.id, op: "offer", price: p });
+      ctx.say(res?.ok ? `You offered ${money(p)} for ${it.name}. The DM will answer.` : (res?.error || "Couldn't make the offer."));
+      haggle.hidden = true;
+    }
+    const haggleBtn = pill("Haggle", () => { haggle.hidden = !haggle.hidden; });
+    if (soldOut) haggleBtn.disabled = true;
+    const state = deal?.status === "pending" ? `You offered ${money(deal.price)}: waiting for the DM` : deal?.status === "accepted" ? `Deal: ${money(deal.price)}` : deal?.status === "declined" ? `${money(deal.price)} was declined` : "";
+    return el("div", { class: "hub-shop-item" }, [
+      el("div", { class: "hub-shop-row" }, [el("span", { class: "hub-shop-name" }, [el("strong", {}, it.name), el("small", {}, `${money(it.price)}${it.stock > 0 ? ` · ${it.stock} left` : ""}`)]), buy, haggleBtn]),
+      state ? el("small", { class: `hub-shop-state ${deal.status}` }, state) : null,
+      haggle,
+    ].filter(Boolean));
+  });
+  return [head, m.note ? el("p", { class: "hub-w-note" }, m.note) : null, el("div", { class: "hub-shop-list" }, rows.length ? rows : [el("p", { class: "hub-w-empty" }, "Nothing for sale yet.")])].filter(Boolean);
+}
+
 export const WIDGETS = [
+  {
+    id: "shop", size: "2x2", only: "pokemon", title: "Shop", dm: true, every: 4000, blurb: "Items for sale; players buy and haggle",
+    load(ctx, getIt) { const d = { ...SHOP_DEFAULT, ...(getIt()?.data || {}) }; return { ...d, dm: ctx.dm(), cash: Number(loadSave().trainer?.cash) || 0 }; },
+    view(m, ctx, getIt, _st, size) { return shopView(m, ctx, getIt, size); },
+  },
   {
     id: "positions", size: "1x2", title: "Where everyone is", blurb: "Players on the map",
     async load(ctx) {

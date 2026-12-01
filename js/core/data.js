@@ -25,11 +25,10 @@ async function getJSON(path) {
 }
 
 export async function loadData() {
-  const [pokemon, moves, typeChart, tierGuide, movesets, items, megaForms, evolutions, specialMoves] = await Promise.all([
+  const [pokemon, moves, typeChart, movesets, items, megaForms, evolutions, specialMoves] = await Promise.all([
     getJSON("data/pokemon.json"),
     getJSON("data/moves.json"),
     getJSON("data/type_chart.json"),
-    getJSON("data/tier_guide.json"),
     getJSON("data/movesets.json"),
     getJSON("data/items.json").catch(() => []),
     getJSON("data/mega_forms.json").catch(() => []),
@@ -96,7 +95,6 @@ export async function loadData() {
     pokemon, pokemonByDex, pokemonByName,
     moves, moveByName,
     typeChart, defTypeIndex, typeEffectiveness,
-    tierGuide,
     movesetsByDex, movesetsByMoveIdx,
     items, itemByName,
     megaForms, megaFormByStone,

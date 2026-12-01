@@ -1237,9 +1237,9 @@ HUB_TYPES = ("note", "stroke", "text", "button", "mon", "move", "shape", "prop",
 HUB_SHAPES = ("rect", "ellipse", "line", "arrow")
 # widget: a smart widget on a D&D hub (its data comes from the live game, shown by the client); place: somewhere the DM put on the hub,
 # which players can travel to. The DM alone places a place, and the weather and combat-control widgets.
-HUB_WIDGETS = ("positions", "vitals", "weather", "turn", "order", "mine", "combatdm", "battles", "here", "online", "dice", "purse", "clock",
+HUB_WIDGETS = ("shop", "positions", "vitals", "weather", "turn", "order", "mine", "combatdm", "battles", "here", "online", "dice", "purse", "clock",
                "team", "partyhp", "money", "battle", "recap")   # (team..battle are a Pokemon campaign's; recap is both sides')
-HUB_DM_WIDGETS = ("weather", "combatdm")
+HUB_DM_WIDGETS = ("weather", "combatdm", "shop")
 HUB_WIDGET_SIZES = ("1x1", "1x2", "2x2")   # a widget is one square, two squares wide, or two by two (the client draws them)
 # page: a sheet of paper on the board (A4 in proportion). Anything whose corner is on a page is attached to it and moves with it.
 HUB_PAGE_W, HUB_PAGE_H = 900, 1273
@@ -1256,6 +1256,32 @@ def _num(v, lo=-200000, hi=200000):
     except (TypeError, ValueError):
         return 0
     return 0 if f != f else round(min(hi, max(lo, f)), 1)
+
+
+# ---- Shops on the hub: a DM widget ("shop") listing items with prices and stock. Players haggle (an offer: a price they'd
+# pay for one item, which the DM accepts or declines on the widget) and buy (POST /api/shop): the shop's stock and offers
+# live here; the money and the item move in the buyer's own save, like every bag change.
+SHOP_MAX_ITEMS, SHOP_MAX_OFFERS = 30, 30
+SHOP_OFFER_STATUSES = ("pending", "accepted", "declined", "used")
+
+
+def clean_shop(d):
+    d = d if isinstance(d, dict) else {}
+    items = []
+    for it in (d.get("items") if isinstance(d.get("items"), list) else [])[:SHOP_MAX_ITEMS]:
+        if not isinstance(it, dict) or not _text(it.get("name"), 60):
+            continue
+        stock = it.get("stock")
+        stock = -1 if stock in (None, "", -1) else int(_num(stock, 0, 9999))
+        items.append({"id": _text(it.get("id"), 16) or secrets.token_hex(4), "name": _text(it.get("name"), 60),
+                      "price": int(_num(it.get("price"), 0, 999999)), "stock": stock})
+    offers = []
+    for o in (d.get("offers") if isinstance(d.get("offers"), list) else [])[-SHOP_MAX_OFFERS:]:
+        if not isinstance(o, dict) or o.get("status") not in SHOP_OFFER_STATUSES or not _text(o.get("id"), 16):
+            continue
+        offers.append({"id": _text(o.get("id"), 16), "by": _text(o.get("by"), 100), "who": _text(o.get("who"), 40), "itemId": _text(o.get("itemId"), 16),
+                       "price": int(_num(o.get("price"), 0, 999999)), "status": o["status"], "at": float(_num(o.get("at"), 0, 1e11))})
+    return {"name": _text(d.get("name"), 40) or "Shop", "note": _text(d.get("note"), 160), "items": items, "offers": offers}
 
 
 def _hub_link(raw, kind):
@@ -1325,6 +1351,12 @@ def clean_hub_item(raw, owner, is_dm):
         if not item["name"]:
             return None
         item["open"] = raw.get("open") is True
+        # a bag item's picture, when its owner picked one (a file under sprites/icons/<category>/, checked by shape only)
+        icon = raw.get("icon")
+        if kind == "item" and isinstance(icon, dict):
+            cat, fname = icon.get("category"), icon.get("filename")
+            if isinstance(cat, str) and isinstance(fname, str) and re.fullmatch(r"[a-z0-9-]{1,40}", cat) and re.fullmatch(r"[A-Za-z0-9._-]{1,80}\.png", fname) and ".." not in fname:
+                item["icon"] = {"category": cat, "filename": fname}
     elif kind == "place":
         # somewhere on the DM's map, as a card: only what players may read (the DM's notes never come here), and the id of its
         # label on the shared map, which "travel" checks against the map itself
@@ -1341,6 +1373,8 @@ def clean_hub_item(raw, owner, is_dm):
         item["widget"] = w
         if raw.get("size") in HUB_WIDGET_SIZES:
             item["size"] = raw["size"]
+        if w == "shop":
+            item["data"] = clean_shop(raw.get("data"))
         if w == "weather":
             d = raw.get("data") if isinstance(raw.get("data"), dict) else {}
             item["data"] = {"weather": d.get("weather") if d.get("weather") in HUB_WEATHER else "clear", "temp": _text(d.get("temp"), 12),
@@ -2971,6 +3005,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         if old["type"] == "button" and not is_dm:
                             return self._send_json({"error": "DM only"}, 403)
                         item["owner"], item["byName"] = old["owner"], old.get("byName", "")
+                        if item["type"] == "widget" and item.get("widget") == "shop" and old.get("widget") == "shop":
+                            answers = {o["id"]: o["status"] for o in (item.get("data") or {}).get("offers", [])}
+                            kept = [{**o, "status": answers.get(o["id"], o["status"])} for o in (old.get("data") or {}).get("offers", [])
+                                    if o["id"] in answers or o["status"] == "pending"]
+                            item["data"]["offers"] = kept[-SHOP_MAX_OFFERS:]
                         hub["items"][existing] = item
                         if item["type"] == "page":   # the page moved: what is on it goes with it
                             hub_move_page(hub, item["id"], item["x"] - old["x"], item["y"] - old["y"])
@@ -3129,6 +3168,43 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 egg["hatchedAt"] = time.time()
                 mark_dirty()
                 return self._send_json({"ok": True, "species": egg["species"]})
+
+            if parts[1:] == ["shop"]:
+                # a player haggles over (offer) or buys (buy) one item from a shop widget on the hub, as themselves
+                nid = data.get("id")
+                if nid not in mine:
+                    return self._send_json({"error": "not your identity"}, 403)
+                hub = state["hub"]
+                shop = next((it for it in hub["items"] if it["id"] == data.get("shopId") and it["type"] == "widget" and it.get("widget") == "shop"), None)
+                if not shop:
+                    return self._send_json({"error": "no such shop"}, 404)
+                sd = shop.setdefault("data", clean_shop({}))
+                ware = next((w for w in sd.get("items", []) if w["id"] == data.get("itemId")), None)
+                if not ware:
+                    return self._send_json({"error": "that's not for sale here"}, 404)
+                who = (state["trainers"].get(nid) or {}).get("name") or "A trainer"
+                if data.get("op") == "offer":
+                    price = int(_num(data.get("price"), 0, 999999))
+                    sd["offers"] = [o for o in sd.get("offers", []) if not (o["by"] == nid and o["itemId"] == ware["id"] and o["status"] == "pending")]
+                    sd["offers"].append({"id": secrets.token_hex(6), "by": nid, "who": who, "itemId": ware["id"], "price": price, "status": "pending", "at": time.time()})
+                    sd["offers"] = sd["offers"][-SHOP_MAX_OFFERS:]
+                    hub["rev"] = hub.get("rev", 0) + 1
+                    mark_dirty()
+                    return self._send_json({"ok": True})
+                if data.get("op") == "buy":
+                    if ware["stock"] == 0:
+                        return self._send_json({"error": f"{ware['name']} is sold out"}, 409)
+                    deal = next((o for o in reversed(sd.get("offers", [])) if o["by"] == nid and o["itemId"] == ware["id"] and o["status"] == "accepted"), None)
+                    price = deal["price"] if deal else ware["price"]
+                    if deal:
+                        deal["status"] = "used"
+                    if ware["stock"] > 0:
+                        ware["stock"] -= 1
+                    hub["rev"] = hub.get("rev", 0) + 1
+                    log_battle(state, who, f"{who} bought {ware['name']} for £{price}{' (haggled)' if deal else ''} at {sd.get('name') or 'the shop'}.")
+                    mark_dirty()
+                    return self._send_json({"ok": True, "price": price, "name": ware["name"], "haggled": bool(deal)})
+                return self._send_json({"error": "bad request"}, 400)
 
             if parts[1:] == ["fullturn", "playeraction"]:
                 if data.get("networkId") not in mine and not self._dm_ok(data.get("token"), cid):
@@ -3313,6 +3389,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return {"ok": True}
 
         # ---- Full Turn console roster (whole-blob save, like Music Board) ----
+        if action == "fleeAnswer":
+            # the DM lets a player flee (their Pokémon leave the battle) or refuses; either way the request is answered
+            ft = state.get("fullTurn") or {}
+            req = ft.get("fleeRequest")
+            if not req:
+                return {"error": "nobody is asking to flee"}
+            allow = data.get("allow") is True
+            combatants = ft.get("combatants") or []
+            if allow:
+                combatants = [c for c in combatants if not (c.get("sourceKind") in ("player", "team") and c.get("sourceId") == req.get("networkId"))]
+            state["fullTurn"] = {**ft, "combatants": combatants, "fleeRequest": None,
+                                 "fleeAnswer": {"networkId": req.get("networkId"), "allowed": allow, "at": time.time()}}
+            log_battle(state, "Dungeon Master", f"{req.get('name') or 'A trainer'} fled the battle!" if allow else f"The DM won't let {req.get('name') or 'them'} flee!")
+            return {"ok": True}
+
         if action == "fullTurnSave":
             existing = state.get("fullTurn") or {}
             current_index, round_no = data.get("currentIndex") or 0, data.get("round") or 1
@@ -3330,6 +3421,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 "background": data.get("background", existing.get("background", "")),
                 "spreadHitsAllies": data.get("spreadHitsAllies", existing.get("spreadHitsAllies", False)),
                 "phase": data.get("phase", existing.get("phase", "draft")),
+                # a question waiting for the DM, and the last answer, outlive the console's saves (cleared with the roster)
+                "fleeRequest": existing.get("fleeRequest") if data.get("combatants") else None,
+                "fleeAnswer": existing.get("fleeAnswer") if data.get("combatants") else None,
             }
             return {"ok": True}
 
@@ -3461,6 +3555,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         log_battle(state, down.get("sourceLabel") or "A trainer", f"{down.get('sourceLabel') or 'A trainer'} sent out {(pick.get('mon') or {}).get('nickname') or (pick.get('mon') or {}).get('name') or 'a Pokémon'}!")
         return {"ok": True}
 
+    def _handle_flee(self, state, data):
+        """Caller holds CAMPAIGNS_LOCK. A player whose Pokémon fainted asks to flee the battle: it isn't a turn, and it
+        only asks. The DM answers (dm action "fleeAnswer"); until then fullTurn.fleeRequest says who is waiting."""
+        ft = state.get("fullTurn") or {}
+        if ft.get("phase") != "live":
+            return {"error": "not live"}
+        network_id = data.get("networkId")
+        mine = [c for c in ft.get("combatants") or [] if c.get("sourceKind") in ("player", "team") and c.get("sourceId") == network_id]
+        if not mine:
+            return {"error": "you're not in this battle"}
+        name = mine[0].get("sourceLabel") or "A trainer"
+        state["fullTurn"] = {**ft, "fleeRequest": {"networkId": network_id, "name": name, "at": time.time()}}
+        log_battle(state, name, f"{name} wants to flee the battle!")
+        state["dmInbox"].append({"id": secrets.token_hex(8), "fromName": name, "text": "Battle: asks to flee", "ts": time.time()})
+        return {"ok": True}
+
     def _handle_player_action(self, state, data):
         """Runs under CAMPAIGNS_LOCK. Any choice other than a move (an item, running, switching Pokémon, or something
         else): recorded as this turn's choice, told to the DM and the battle log, and locks the player until the DM
@@ -3472,6 +3582,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._handle_lead(state, data)
         if data.get("kind") == "replace":
             return self._handle_replace(state, data)
+        if data.get("kind") == "flee":
+            return self._handle_flee(state, data)
         ft = state.get("fullTurn") or {}
         network_id = data.get("networkId")
         mover = self._player_on_turn(ft, network_id)

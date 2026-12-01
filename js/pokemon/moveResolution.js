@@ -5,18 +5,22 @@
 // dice pool for the whole move, then js/pokemon/battleMath.js's curated item/
 // ability/status modifiers per target.
 
-import { d20Roll, checkHit, rollMoveDice } from "./calc.js";
+import { d20Roll, checkHit } from "./calc.js";
 import { computeBattleDamage } from "./battleMath.js";
+import { stageMult } from "./moveEffects.js";
 
-export function rollMove(move) {
+// One d20 for the whole move: it decides whether the move hits (×5 against its accuracy, shifted by the attacker's
+// accuracy and the target's evasion stages) and, if it does, how hard (the roll ÷ 10 multiplies the damage: 10% on a 1,
+// 200% on a 20). Moves that never miss (no accuracy) always hit.
+export function rollMove(move, { attackerStages = null, defenderStages = null } = {}) {
   const d20 = d20Roll();
-  const { hit } = checkHit(move.accuracy, d20);
-  if (!hit || move.category === "Status") return { d20, hit, diceRoll: 0 };
-  const dice = rollMoveDice(move);
-  return { d20, hit, diceRoll: dice.total, diceRolls: dice.rolls };
+  const accStage = (attackerStages?.acc || 0) - (defenderStages?.eva || 0);
+  const accuracy = move.accuracy ? Math.min(100, move.accuracy * stageMult(accStage, "acc")) : 100;
+  const { hit } = checkHit(accuracy, d20);
+  return { d20, hit, roll: d20, diceRoll: d20 };
 }
 
-export function damageAgainst({ state, move, attackerSpecies, attackerMon, defenderSpecies, defenderMon, diceRoll }) {
+export function damageAgainst({ state, move, attackerSpecies, attackerMon, defenderSpecies, defenderMon, roll, diceRoll }) {
   const { result } = computeBattleDamage({
     state, move,
     attackerSpecies, attackerLevel: attackerMon.level, attackerAbility: attackerMon.ability,
@@ -24,7 +28,8 @@ export function damageAgainst({ state, move, attackerSpecies, attackerMon, defen
     defenderSpecies, defenderLevel: defenderMon.level, defenderAbility: defenderMon.ability,
     defenderItem: defenderMon.item, defenderStatus: defenderMon.status,
     defenderCurrentHp: defenderMon.currentHp ?? null,
-    diceRoll,
+    attackerStages: attackerMon.stages, defenderStages: defenderMon.stages,
+    roll: roll ?? diceRoll,
   });
   return result.damage;
 }

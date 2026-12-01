@@ -1,5 +1,5 @@
 /* Cosmos Pokémon's reference-book look, carried from the Trainer Sheet (css/trainer.css) to the hub's chrome and the
-   pull-tab pages (rulebook, type chart, tier guide, library). Ink panels with hairlines instead of pills and glass, small
+   pull-tab pages (rulebook, type chart, library). Ink panels with hairlines instead of pills and glass, small
    caps for labels, Fraunces for names and titles, starlight violet for whatever is selected. Pokémon side only
    ([data-theme="cosmic"]); the D&D side keeps its lava look. Loaded after hub.css, cosmic.css and vvd.css. */
 :root[data-theme="cosmic"] {

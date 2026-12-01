@@ -12,7 +12,7 @@ const load = () => (dataPromise ||= fetch("data/pokemon-dnd/rulebook.json").then
 // Which app pages are relevant to which rulebook pages.
 const TOOLS = {
   "types-and-stats": [["statcalc", "Stat Calculator"], ["typechart", "Type Chart"]],
-  "types-and-stats-continued": [["statcalc", "Stat Calculator"], ["tierguide", "Move Tier Guide"]],
+  "types-and-stats-continued": [["statcalc", "Stat Calculator"]],
   "how-a-turn-works": [["moves", "Move Dex"]],
   "make-your-trainer": [["trainer", "Trainer Sheet"]],
   "make-your-trainer-continued": [["trainer", "Trainer Sheet"], ["team", "My Team"]],

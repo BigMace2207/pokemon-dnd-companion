@@ -29,40 +29,41 @@ export function rollDice(count, size) {
   return { total, rolls };
 }
 
-// One damage roll for a move: its real dice pool, summed (4d8 is four d8s
-// added together, a bell curve) -- the single place live battle, the DM's
-// consoles and the Damage Calculator all roll from, so they always agree.
-// Status moves and moves with no dice roll 0.
-export function rollMoveDice(move) {
-  if (!move || !move.diceCount) return { total: 0, rolls: [] };
-  return rollDice(move.diceCount, move.dieSize || 6);
+// The attack roll: one d20 decides how hard a move lands, from 10% of its damage on a 1 to 200% on a 20 (the roll ÷ 10).
+export function rollMultiplier(d20) {
+  const r = Math.min(20, Math.max(1, Math.round(Number(d20) || 10)));
+  return r / 10;
 }
 
-// damageModifiers: optional array of {label, mult} — extra multipliers (from
-// the curated item/ability effect subsets in js/pokemon/itemEffects.js and
-// js/pokemon/abilityEffects.js) folded into the same final rounding step as STAB/
-// type effectiveness. attacker/defender stats should already have any
-// pre-formula stat boosts (Choice items, Huge Power, Fur Coat, etc.) applied
-// by the caller before this runs. Pass a wrapped `typeEffectiveness` (e.g.
-// forced to 0) to model a full type-immunity ability like Levitate.
-export function computeDamage({ attacker, defender, move, typeEffectiveness, diceRoll, damageModifiers = [] }) {
+// The games' damage formula, with the d20 roll's multiplier in place of their random factor:
+//   base = floor(floor(floor(2 × Level ÷ 5 + 2) × Power × Attack ÷ Defense) ÷ 50) + 2
+//   damage = base × STAB × type effectiveness × other modifiers × (d20 ÷ 10), at least 1 unless the target is immune.
+// attacker/defender are stats at their level (with any stat stages and pre-formula boosts already applied by the caller);
+// attacker.level is the attacker's level. damageModifiers: [{label, mult}] from items, abilities and Burn. Pass a wrapped
+// typeEffectiveness (forced to 0) for an immunity ability like Levitate. `roll` is the d20 (`diceRoll` is its old name).
+export function computeDamage({ attacker, defender, move, typeEffectiveness, roll, diceRoll, damageModifiers = [] }) {
   if (move.category === "Status") {
     return { status: true, damage: "N/A - Status move" };
   }
+  const d20 = roll ?? diceRoll ?? 10;
+  const level = Math.max(1, Number(attacker.level) || 50);
+  const power = Math.max(0, Number(move.power) || 0);
   const offStat = move.category === "Physical" ? attacker.atk : attacker.spa;
   const defStat = move.category === "Physical" ? defender.def : defender.spd;
   const stab = (move.type === attacker.type1 || move.type === attacker.type2) ? 1.5 : 1;
   const eff = typeEffectiveness(move.type, defender.type1) *
     (defender.type2 ? typeEffectiveness(move.type, defender.type2) : 1);
+  const rollMult = rollMultiplier(d20);
+  const base = Math.floor(Math.floor(Math.floor(2 * level / 5 + 2) * power * offStat / Math.max(1, defStat)) / 50) + 2;
   let damage;
   if (eff === 0) {
     damage = 0;
   } else {
-    let raw = (diceRoll + offStat - defStat) * stab * eff;
+    let raw = base * stab * eff * rollMult;
     for (const m of damageModifiers) raw *= m.mult;
     damage = Math.max(1, Math.floor(raw));
   }
-  return { status: false, offStat, defStat, stab, eff, damage };
+  return { status: false, offStat, defStat, stab, eff, power, base, roll: d20, rollMult, damage };
 }
 
 export function d20Roll() {

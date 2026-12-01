@@ -144,7 +144,15 @@ export async function renderCampaignSelect(container, networkId, onEnterCampaign
   }
   back.addEventListener("click", () => { page.classList.remove("all-open"); allView.hidden = true; lastOpener?.focus({ preventScroll: true }); });
 
+  // back to the title screen (js/ui/intro.js shows it once per visit: forget that it was seen, and start again)
+  const toTitle = el("button", { type: "button", class: "start-back", "aria-label": "Back to the title screen" }, "← Back");
+  toTitle.addEventListener("click", () => {
+    try { sessionStorage.removeItem("pkdnd.intro.seen"); localStorage.removeItem("pkdnd.intro.seen-at"); } catch { /* storage blocked */ }
+    location.reload();
+  });
+
   const page = el("div", { class: "start-page" }, [
+    toTitle,
     el("div", { class: "start-panels" }, SIDES.map(sidePanel)),
     allView,
     el("div", { class: "start-join" }, [codeInput, joinBtn, joinMsg, signOut, getApp]),

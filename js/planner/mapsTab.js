@@ -693,6 +693,24 @@ export function renderMapsTab(panel, shared = {}, arg = null) {
       drawStagePins(); drawList();
       editPin(m.id, p.id, true);
     }
+    // placing a player (or a marker) where the DM clicks: Place arms it, the next click on the map puts them there
+    viewerHost.__placeByClick = (id, name) => {
+      wrap.classList.add("placing");
+      toast(`Click the map where ${name} should go. Esc cancels.`);
+      const done = () => { wrap.classList.remove("placing"); wrap.removeEventListener("pointerdown", onDown, true); removeEventListener("keydown", onKey, true); };
+      const onDown = (e) => {
+        if (e.button !== 0) return;
+        const pt = toMap(e.clientX, e.clientY);
+        if (pt.x < 0 || pt.x > 1 || pt.y < 0 || pt.y > 1) return;
+        e.preventDefault(); e.stopPropagation();
+        done();
+        addToken(id, name, pt);
+        toast(`${name} is on the map.`);
+      };
+      const onKey = (e) => { if (e.key === "Escape") { done(); toast("Not placed."); } };
+      wrap.addEventListener("pointerdown", onDown, true);
+      addEventListener("keydown", onKey, true);
+    };
     viewerHost.__redraw = () => { drawStagePins(); drawPins(current(), focusPin); drawList(); };
     if (pendingFocus) { const id = pendingFocus; pendingFocus = null; requestAnimationFrame(() => requestAnimationFrame(() => focusPin(id))); }
   }
@@ -748,8 +766,8 @@ export function renderMapsTab(panel, shared = {}, arg = null) {
       pick.append(...people.filter((p) => !placed.has(p.id)).map((p) => el("option", { value: p.id }, p.name || "Player")));
       rows.push(el("div", { class: "dnd-row tight" }, [
         pick.options.length ? pick : null,
-        pick.options.length ? btn("Place player", () => { const o = pick.selectedOptions[0]; if (o) addToken(o.value, o.textContent); }, "btn secondary small") : null,
-        btn("Place a marker", async () => { const n = await promptDialog("Place a marker", "Name (a party, a monster, a ship...)", ""); if (n?.trim()) addToken(`custom-${uid()}`, n.trim()); }, "btn secondary small"),
+        pick.options.length ? btn("Place player", () => { const o = pick.selectedOptions[0]; if (o) (viewerHost.__placeByClick || addToken)(o.value, o.textContent); }, "btn secondary small") : null,
+        btn("Place a marker", async () => { const n = await promptDialog("Place a marker", "Name (a party, a monster, a ship...)", ""); if (n?.trim()) (viewerHost.__placeByClick || addToken)(`custom-${uid()}`, n.trim()); }, "btn secondary small"),
       ].filter(Boolean)));
       if (mm.shared) rows.push(el("p", { class: "dnd-small dnd-muted" }, "Players can move their own token on the hub's map. Drag any token here to move it; click one to take it off."));
       host.replaceChildren(...rows);
@@ -883,6 +901,7 @@ export function renderMapsTab(panel, shared = {}, arg = null) {
       areaFinish: () => viewerHost.__area?.finish(), areaUndo: () => viewerHost.__area?.undo(),
       roster: () => rosterCached(), rosterNow: () => rosterCache?.list || [], rosterLoaded: () => !!rosterCache,
       addToken, removeToken, removePlacePin,
+      placeByClick: (id, name) => (viewerHost.__placeByClick ? viewerHost.__placeByClick(id, name) : addToken(id, name)),
       placeOnMap: (nodeId, pt) => placeOnMap(nodeId, pt || viewerHost.__ctl?.middle() || { x: 0.5, y: 0.5 }),
       centreOnPin: (pin) => { viewerHost.__ctl?.centreOn({ x: pin.x, y: pin.y }); viewerHost.__openPin?.(pin.id); },
       closePinCard: () => viewerHost.__closePin?.(),

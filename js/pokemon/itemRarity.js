@@ -17,10 +17,12 @@ const MEDICINE_PRICES = {
   "Antidote": 100, "Burn Heal": 250, "Ice Heal": 250, "Awakening": 250, "Paralyze Heal": 200, "Full Heal": 400,
 };
 
-const TIER_RARITY = {
-  "Status": "common", "Basic": "common", "Light": "uncommon", "Moderate": "uncommon",
-  "Strong": "rare", "Heavy": "epic", "Signature/Ultimate": "legendary",
-};
+// a TM's rarity from its move's power (status moves are common)
+function powerRarity(move) {
+  const p = Number(move?.power) || 0;
+  if (!p || move?.category === "Status") return "common";
+  return p >= 140 ? "legendary" : p >= 110 ? "epic" : p >= 90 ? "rare" : p >= 55 ? "uncommon" : "common";
+}
 
 export const RARITY_COLORS = {
   common: "#9199a1", uncommon: "#2f9e44", rare: "#2f6fed", epic: "#ab6ac8", legendary: "#e8b800", keyitem: "#5a5366",
@@ -47,7 +49,7 @@ export function rarityOf({ section, name, state }) {
   if (section === "key") return "keyitem";
   if (section === "tm") {
     const move = state.moves[state.moveByName.get(name)];
-    return TIER_RARITY[move?.tier] || "common";
+    return powerRarity(move);
   }
   // held item
   if (state.megaFormByStone?.has(name)) return "legendary";

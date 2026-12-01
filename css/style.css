@@ -1430,3 +1430,8 @@ a, button, input, select, textarea, label, .nav-item, .pill-btn { touch-action: 
 .ui-savebar[hidden] { display: none; }
 .ui-savebar-btns { display: flex; gap: calc(8px * var(--s)); }
 .ui-savebar .btn { width: auto; margin: 0; }
+
+/* the Quick Console's bag list: each item's icon, its name and count, then Icon (change it) and -1 */
+.quick-console-bag-row { display: flex; align-items: center; gap: 8px; }
+.quick-console-bag-icon { flex: none; width: 28px; height: 28px; object-fit: contain; image-rendering: pixelated; }
+.quick-console-bag-name { flex: 1; min-width: 0; }

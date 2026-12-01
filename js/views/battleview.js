@@ -21,6 +21,7 @@
 // teams (NPCs, wild Pokémon, every online player) at once, not one lead
 // Pokémon in a scene.
 
+import { applyMoveEffects } from "../pokemon/moveEffects.js";
 import { combatantLabel, ownerName, levelText, monName } from "../pokemon/battleLabels.js";
 import { el } from "../ui/components.js";
 import { calcAllStats, BALL_TYPES } from "../pokemon/calc.js";
@@ -85,9 +86,9 @@ function hpPct(state, mon) {
 // unchanged encounter no longer causes a visible flash every poll.
 function snapshotOf(fullTurn, logEntries) {
   const combatants = fullTurn.combatants.map((c) => [
-    c.id, c.side, c.mon.currentHp, c.mon.status, c.mon.name, c.mon.nickname, c.mon.level, c.mon.item, c.mon.ability,
+    c.id, c.side, c.benched ? 1 : 0, c.mon.currentHp, c.mon.status, c.mon.name, c.mon.nickname, c.mon.level, c.mon.item, c.mon.ability, JSON.stringify(c.mon.stages || {}),
   ].join(":"));
-  return JSON.stringify([fullTurn.phase, fullTurn.background, fullTurn.currentIndex, fullTurn.round, fullTurn.turnId, fullTurn.acted?.combatantId, fullTurn.acted?.text, fullTurn.spreadHitsAllies, combatants, logEntries.length, logEntries[logEntries.length - 1]?.id]);
+  return JSON.stringify([fullTurn.phase, fullTurn.background, fullTurn.currentIndex, fullTurn.round, fullTurn.turnId, fullTurn.acted?.combatantId, fullTurn.acted?.text, fullTurn.spreadHitsAllies, combatants, logEntries.length, logEntries[logEntries.length - 1]?.id, fullTurn.fleeRequest?.at, fullTurn.fleeAnswer?.at]);
 }
 
 // options: only used when this screen is embedded somewhere other than its
@@ -387,7 +388,8 @@ export function renderBattleView(container, state, options = {}) {
   async function playMoveNow(attacker, move, targets) {
     const atkSpecies = speciesFor(state, attacker.mon);
     const atkName = attacker.mon.nickname || attacker.mon.name;
-    const { d20, hit, diceRoll } = rollMove(move);
+    // one d20: whether it hits, and how hard (the roll ÷ 10 multiplies the damage: 10% on a 1, 200% on a 20)
+    const { d20, hit, roll } = rollMove(move, { attackerStages: attacker.mon.stages, defenderStages: targets[0]?.mon?.stages });
 
     if (!hit) {
       showDiceRollFx({ label: move.name, d20, hit, resultText: "MISSED" });
@@ -397,35 +399,31 @@ export function renderBattleView(container, state, options = {}) {
       flash([`${atkName} used ${move.name}!`, `${atkName}'s attack missed!`]);
       return;
     }
-    if (move.category === "Status" || !atkSpecies) {
-      showDiceRollFx({ label: move.name, d20, hit, resultText: "no direct damage" });
-      const statusText = `${targetLabel(attacker)} used ${move.name} (status move — no direct damage).`;
-      await animateMove(move, attacker, targets, false, statusText);
-      await submitTurn({ logTexts: [statusText] });
-      flash(`${atkName} used ${move.name}!`);
-      return;
-    }
 
-    const updated = fullTurn.combatants.map((c) => ({ ...c, mon: { ...c.mon } }));
+    const updated = fullTurn.combatants.map((c) => ({ ...c, mon: { ...c.mon, stages: { ...(c.mon.stages || {}) } } }));
+    const me = updated.find((c) => c.id === attacker.id);
     const summaries = [];
+    const hits = [];
     for (const t of targets) {
       const targetInUpdated = updated.find((c) => c.id === t.id);
       const dSpecies = speciesFor(state, t.mon);
-      if (!targetInUpdated || !dSpecies) continue;
-      const dmg = damageAgainst({ state, move, attackerSpecies: atkSpecies, attackerMon: attacker.mon, defenderSpecies: dSpecies, defenderMon: t.mon, diceRoll });
+      if (!targetInUpdated || !dSpecies || t.id === attacker.id) continue;
+      if (move.category === "Status" || !atkSpecies) { hits.push({ mon: targetInUpdated.mon, species: dSpecies, maxHp: maxHpFor(state, t.mon), damage: 0 }); continue; }
+      const dmg = damageAgainst({ state, move, attackerSpecies: atkSpecies, attackerMon: attacker.mon, defenderSpecies: dSpecies, defenderMon: t.mon, roll });
       const before = currentHpFor(state, t.mon);
       const after = Math.max(0, before - dmg);
       targetInUpdated.mon.currentHp = after;
+      hits.push({ mon: targetInUpdated.mon, species: dSpecies, maxHp: maxHpFor(state, t.mon), damage: dmg });
       const eff = state.typeEffectiveness(move.type, dSpecies.type1) * (dSpecies.type2 ? state.typeEffectiveness(move.type, dSpecies.type2) : 1);
       summaries.push({ label: targetLabel(t), name: t.mon.nickname || t.mon.name, dmg, before, after, eff, fainted: after === 0 });
     }
-    if (!summaries.length) { flash("No valid targets."); return; }
+    if (move.category !== "Status" && !summaries.length) { flash("No valid targets."); return; }
 
-    // Authentic in-game phrasing for the on-screen text box -- one line
-    // for the move, then one per target for anything worth calling out
-    // (effectiveness, fainting). The blow-by-blow numbers (damage, HP
-    // before/after) stay out of here and go to logText below instead,
-    // which is what the Battle Log drawer actually shows.
+    // the move's own effects: drain, recoil, healing, stat stages, status (js/pokemon/moveEffects.js)
+    const fx = me ? applyMoveEffects({ move, attacker: { mon: me.mon, species: atkSpecies, maxHp: maxHpFor(state, attacker.mon) }, hits }) : { messages: [], log: [] };
+
+    // Authentic in-game phrasing for the on-screen text box -- one line for the move, then one per target for anything
+    // worth calling out (effectiveness, fainting, effects). The blow-by-blow numbers go to the Battle Log instead.
     const multi = summaries.length > 1;
     const messages = [`${atkName} used ${move.name}!`];
     summaries.forEach((s) => {
@@ -435,12 +433,18 @@ export function renderBattleView(container, state, options = {}) {
       else if (s.eff < 1) messages.push(`It was not very effective${who}...`);
       if (s.fainted) messages.push(`${s.name} fainted!`);
     });
-    flash(messages);
+    messages.push(...fx.messages);
+    if (move.category === "Status" && !fx.messages.length) messages.push(fx.log.length ? "" : "But nothing obvious happened...");
+    flash(messages.filter(Boolean));
 
-    showDiceRollFx({ label: move.name, d20, hit, resultText: summaries.map((s) => `${s.dmg} dmg`).join(", ") });
-    const logText = summaries.length > 1
-      ? `${targetLabel(attacker)} used ${move.name} on ${summaries.length} targets — ${summaries.map((s) => `${s.label}: ${s.dmg} dmg (${s.before}→${s.after})`).join("; ")}`
-      : `${targetLabel(attacker)} used ${move.name} on ${summaries[0].label} for ${summaries[0].dmg} damage! (${summaries[0].before} → ${summaries[0].after} HP)`;
+    const rollNote = `d20 ${d20}, ×${(d20 / 10).toFixed(1)}`;
+    showDiceRollFx({ label: move.name, d20, hit, resultText: summaries.length ? summaries.map((s) => `${s.dmg} dmg`).join(", ") : "hit" });
+    const head = !summaries.length
+      ? `${targetLabel(attacker)} used ${move.name}`
+      : summaries.length > 1
+        ? `${targetLabel(attacker)} used ${move.name} on ${summaries.length} targets — ${summaries.map((s) => `${s.label}: ${s.dmg} dmg (${s.before}→${s.after})`).join("; ")}`
+        : `${targetLabel(attacker)} used ${move.name} on ${summaries[0].label} for ${summaries[0].dmg} damage! (${summaries[0].before} → ${summaries[0].after} HP)`;
+    const logText = `${head} (${rollNote})${fx.log.length ? ". " + fx.log.join(". ") : ""}`;
     await animateMove(move, attacker, targets, false, logText);   // the HP drops when it lands
     await submitTurn({ combatants: updated, logTexts: [logText] });
   }
@@ -806,11 +810,28 @@ export function renderBattleView(container, state, options = {}) {
       // The blow-by-blow history lives in the Battle Log drawer (the LOG
       // button) now, not here -- this box only ever shows the one current
       // line, same as the real games' battle screen.
-      // one of mine fainted on the field and I have others waiting: send one out now (free, like the games)
-      const downed = !dm && fullTurn.phase === "live" ? myCombatants().find((c) => !c.benched && currentHpFor(state, c.mon) === 0 && benchFor(c).length) : null;
+      // one of mine fainted on the field: straight away, who comes out next (free, like the games), or flee. Fleeing only
+      // asks: the DM lets you go or not (server: fullTurn.fleeRequest, answered by the DM's Battle Control)
+      const downed = !dm && fullTurn.phase === "live" ? myCombatants().find((c) => !c.benched && currentHpFor(state, c.mon) === 0) : null;
       if (downed) {
-        box.appendChild(el("div", { class: "battle-prompt" }, `${monName(downed.mon)} fainted! Who will you send out?`));
-        box.appendChild(el("div", { class: "battle-party-list" }, benchFor(downed).map((c) => {
+        const asked = fullTurn.fleeRequest && fullTurn.fleeRequest.networkId === myNetworkId;
+        if (asked) {
+          box.appendChild(el("div", { class: "battle-prompt" }, "You asked to flee. Waiting for the Dungeon Master to answer…"));
+          dialogEl.appendChild(box);
+          return;
+        }
+        const bench = benchFor(downed);
+        const refused = fullTurn.fleeAnswer && fullTurn.fleeAnswer.networkId === myNetworkId && !fullTurn.fleeAnswer.allowed;
+        box.appendChild(el("div", { class: "battle-prompt" }, `${monName(downed.mon)} fainted! ${bench.length ? "Who will you send out?" : "There's no one left to send out."}${refused ? " (The DM won't let you flee.)" : ""}`));
+        const flee = el("button", { class: "btn secondary battle-flee-btn" }, "Flee");
+        flee.addEventListener("click", async () => {
+          const res = await playerAction({ networkId: myNetworkId, kind: "flee" });
+          if (!res || res.error) { flash(res?.error || "Couldn't reach the server — try again."); return; }
+          fullTurn = { ...fullTurn, fleeRequest: { networkId: myNetworkId, at: Date.now() / 1000 } };
+          lastSnapshot = null;
+          renderDialog();
+        });
+        box.appendChild(el("div", { class: "battle-party-list" }, [...bench.map((c) => {
           const max = maxHpFor(state, c.mon), cur = currentHpFor(state, c.mon);
           const b = el("button", { class: "btn battle-party-btn" }, `${monName(c.mon)} (Lv.${levelText(c.mon.level)}) — ${max === null ? "HP unknown" : `${cur}/${max} HP`}`);
           b.addEventListener("click", async () => {
@@ -821,7 +842,7 @@ export function renderBattleView(container, state, options = {}) {
             flash(`Go, ${monName(c.mon)}!`); renderScene();
           });
           return b;
-        })));
+        }), flee]));
         dialogEl.appendChild(box);
         return;
       }

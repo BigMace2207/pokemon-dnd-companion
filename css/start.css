@@ -111,3 +111,11 @@ html:not([data-gfx="low"]) .start-panel.pokemon .start-nebula { animation: start
 
 /* "View all campaigns" and "New campaign" only matter on a phone, where each side shows three campaigns (css/mobile.css) */
 .start-more { display: none; }
+
+/* back to the title screen: top left, over the first side */
+.start-back { position: absolute; z-index: 5; top: calc(14px + env(safe-area-inset-top, 0px)); left: calc(14px + env(safe-area-inset-left, 0px)); min-height: 40px; padding: 8px 14px;
+  border-radius: 10px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(6, 6, 10, .55); color: #fff; font: 600 14px var(--font-body, system-ui, sans-serif); cursor: pointer;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.start-back:hover { background: rgba(255, 255, 255, .12); }
+.start-back:focus-visible { outline: 2px solid #ffd23f; outline-offset: 2px; }
+.start-page.all-open .start-back { display: none; }

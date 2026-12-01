@@ -375,3 +375,25 @@
   .mon-card.just-opened .mon-details, .mon-card.just-opened .mon-details > *, .mon-card .mon-details.closing { animation: none !important; }
   .mon-row-sprite { transition: none; }
 }
+
+/* ---- the learn-a-move prompt (js/pokemon/levelUp.js): the new move in full, then the four it knows to choose from */
+.lv-learn { width: min(560px, calc(100vw - 32px)); max-height: 86vh; overflow-y: auto; display: grid; gap: 12px; }
+.lv-learn h4 { margin: 0; font-family: var(--font-head, Georgia, serif); font-weight: 500; font-size: 24px; }
+.lv-move { display: grid; gap: 4px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border, rgba(255, 255, 255, .14)); text-align: left; }
+.lv-move.new { border-color: rgba(201, 189, 253, .6); background: rgba(201, 189, 253, .1); }
+.lv-move.empty { opacity: .6; }
+.lv-move-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lv-move-head strong { font-size: 16px; }
+.lv-move-facts { font-size: 13px; color: var(--text-dim, #a1a1aa); }
+.lv-move-effect { margin: 2px 0 0; font-size: 14px; line-height: 1.45; }
+.lv-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 8px; }
+.lv-slot { display: grid; gap: 6px; padding: 8px; border-radius: 12px; border: 1px solid transparent; background: rgba(255, 255, 255, .03); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lv-slot:hover, .lv-slot:focus-visible { border-color: rgba(201, 189, 253, .55); outline: none; }
+.lv-slot-tag { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #fca5a5; }
+.lv-slot .lv-move { border: 0; padding: 4px 6px; }
+/* Battle Control's Finish battle prompt */
+.bc-finish { display: grid; gap: 10px; width: min(480px, calc(100vw - 32px)); }
+.bc-level-list { display: grid; gap: 6px; max-height: 40vh; overflow: auto; }
+.bc-level-row { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.bc-level-count { width: 4em; }
+.bc-flee .btn { margin-left: 6px; padding: 4px 10px; }

@@ -4,6 +4,19 @@
 
 export const CHANGELOG = [
   {
+    version: "0.9.7", date: "1 December 2026", title: "Battles, shops and the bag",
+    items: [
+      "Damage is the Pokémon games' formula now, and the d20 you roll to hit decides how hard it lands: a 1 deals 10%, a 20 deals 200%. Move tiers are gone.",
+      "Moves do what they say: Absorb drains, Double-Edge recoils, Recover heals, Swords Dance and Growl change stats, Thunder Wave paralyses, Ember can burn. Anything the app can't do itself, it tells the DM.",
+      "When your Pokémon faints you choose who comes out next straight away, or ask the DM to let you flee.",
+      "Levelling up heals a Pokémon by the max HP it gains, and a new move shows its details beside the four it knows. The DM can level up everyone who fought when a battle finishes.",
+      "Starting an encounter has a quick setup that brings every trainer's whole team and every Pokémon in the encounter; adding or removing Pokémon keeps the turn where it was.",
+      "The DM can put a shop on the hub; players buy, or haggle with one tap.",
+      "Pick an icon for any item in your bag, and it shows on the item's card on the hub. The quick bag works properly on phones.",
+      "Place players on a map by clicking where they go, a Back button on the campaign screen, and drop-down lists that stay solid on phones and tablets.",
+    ],
+  },
+  {
     version: "0.9.6", date: "1 December 2026", title: "Better on phones",
     items: [
       "The start screen on a phone shows each side's logo beside its three most recent campaigns, with View all campaigns and New campaign.",

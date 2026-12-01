@@ -334,3 +334,6 @@ html.planner-full .main::after { display: none; }
 /* the selected node (what Ctrl+C copies) */
 .pl-node.selected { outline: 3px solid #cdbfff; outline-offset: 5px; }
 .pl-savebar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* placing a player or marker on a map: the next click puts them there (js/planner/mapsTab.js placeByClick) */
+.placing, .placing * { cursor: crosshair !important; }

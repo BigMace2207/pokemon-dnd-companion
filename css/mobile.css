@@ -322,3 +322,11 @@ html.m .start-all-row { display: flex; padding: 12px 14px; border-radius: 12px; 
 html.m .start-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 html.m .start-dot.dnd { background: #ff8a3d; box-shadow: 0 0 8px rgba(255, 138, 61, .7); }
 html.m .start-dot.pokemon { background: #b9a6ff; box-shadow: 0 0 8px rgba(185, 166, 255, .7); }
+
+/* the phone start screen: the Back button sits in the top corner, and the first side starts below it */
+html.m .start-back { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+html.m .start-panel:first-child { padding-top: calc(62px + env(safe-area-inset-top, 0px)); }
+
+/* the Quick Console and the dice tray on a phone: full width above the column of buttons, not half off the screen */
+html.m :is(.quick-console-panel, .dice-widget-panel) { left: max(12px, env(safe-area-inset-left, 0px)) !important; right: max(12px, env(safe-area-inset-right, 0px)) !important;
+  width: auto !important; max-width: none !important; bottom: calc(max(var(--dock-edge), env(safe-area-inset-bottom)) + 3 * 62px) !important; max-height: 58vh; overflow-y: auto; box-sizing: border-box; }

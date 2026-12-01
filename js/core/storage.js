@@ -87,6 +87,7 @@ export function loadSave() {
       return fresh;
     }
     const parsed = JSON.parse(raw);
+    repairMonIds(parsed);
     // shallow-merge onto defaults so new fields added later don't crash old saves
     const base = defaultSave();
     return {
@@ -102,6 +103,27 @@ export function loadSave() {
   } catch {
     return defaultSave();
   }
+}
+
+// Every Pokémon in the party and PC needs its own id: level-ups, new moves, battle HP and the hub's linked cards all
+// find a Pokémon by id, so two sharing one (or one with none) let a change meant for one land on the other (a Pokémon
+// picking up another's moves). A repeat or missing id gets a fresh one, and every Pokémon gets its own four-slot move list.
+export function repairMonIds(save) {
+  if (!save || typeof save !== "object") return false;
+  const seen = new Set();
+  let changed = false;
+  for (const list of [save.party, save.pc]) {
+    if (!Array.isArray(list)) continue;
+    for (const m of list) {
+      if (!m || typeof m !== "object") continue;
+      if (!m.id || seen.has(String(m.id))) { m.id = emptyMon().id; changed = true; }
+      seen.add(String(m.id));
+      if (!Array.isArray(m.moves)) { m.moves = ["", "", "", ""]; changed = true; }
+      else if (m.moves.length !== 4) { m.moves = [...m.moves, "", "", "", ""].slice(0, 4); changed = true; }
+    }
+  }
+  if (changed) { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* storage blocked */ } }
+  return changed;
 }
 
 function hasPlayerData(save) {

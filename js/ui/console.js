@@ -7,6 +7,8 @@
 // browser's own save, exactly like My Team — it's a shortcut into the same
 // data, not a second source of truth.
 
+import { itemIconSrc } from "../pokemon/bagIcon.js";
+import { openIconPicker } from "./iconPicker.js";
 import { monWithLevel } from "../pokemon/battleLabels.js";
 import { el, field, makeCombo } from "./components.js";
 import { widgetDock, dockIcon } from "./widgetDock.js";
@@ -98,8 +100,21 @@ export function mountQuickConsole(state) {
           notifySaveChanged();
           renderBagList();
         });
+        // each item's picture, and a way to pick a different one (kept in your save: the Bag and the item's card on the
+        // hub use it too)
+        const icon = el("img", { class: "quick-console-bag-icon", alt: "", width: "28", height: "28", draggable: "false" });
+        itemIconSrc(name, state, save.itemIcons || {}).then((src) => { icon.src = src; });
+        const iconBtn = el("button", { class: "btn secondary quick-console-mini-btn", title: `Change ${name}'s icon`, "aria-label": `Change ${name}'s icon` }, "Icon");
+        iconBtn.addEventListener("click", () => openIconPicker((picked) => {
+          save.itemIcons = { ...(save.itemIcons || {}), [name]: picked };
+          writeSave(save);
+          notifySaveChanged();
+          renderBagList();
+        }));
         bagListWrap.appendChild(el("div", { class: "quick-console-bag-row" }, [
-          el("span", {}, `${name} ×${count}`),
+          icon,
+          el("span", { class: "quick-console-bag-name" }, `${name} ×${count}`),
+          iconBtn,
           removeBtn,
         ]));
       });
@@ -150,7 +165,12 @@ export function mountQuickConsole(state) {
         statusOut.textContent = "Checking for new moves…";
         await handleLevelUp(state, selected, from, to);
       }
-      writeSave(save);
+      // write just this Pokémon into the save as it is now (the move prompt can stay open while the team changes elsewhere;
+      // writing this tab's older copy of the whole save would undo those changes)
+      const fresh = loadSave();
+      const target = [...fresh.party, ...fresh.pc].find((m) => m.id === selected.id);
+      if (target) Object.assign(target, { level: selected.level, moves: [...selected.moves], currentHp: selected.currentHp, queuedLevel: selected.queuedLevel ?? null });
+      writeSave(target ? fresh : save);
       addLogEntry(`${selected.nickname || selected.name} is now Level ${to} (was ${from}).`);
       notifySaveChanged();
       statusOut.textContent = `${selected.nickname || selected.name} is now Level ${to}.`;

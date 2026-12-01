@@ -47,10 +47,13 @@ system.
 
 ## Move damage rules
 
-Live battle and the Damage Calculator roll the same dice: a move's tier pool
-**summed** (for example 4d8 is four d8s added up). Moves the spreadsheet has no
-dice for (Seismic Toss, Super Fang, OHKO moves, Z-moves, ...) are described in
-`data/special_moves.json`; see ARCHITECTURE.md.
+Live battle (the player's Battle screen, the DM's Battle Control and Force a Move) uses the Pokémon games' damage formula,
+with one d20 in place of their random factor: the roll decides whether the move hits (x5 against its accuracy) and how
+hard it lands (the roll ÷ 10: 10% on a 1, 200% on a 20). `js/pokemon/calc.js` (computeDamage) and
+`js/pokemon/moveResolution.js` (rollMove). Stat stages from moves feed it. Moves with no power in the data (variable-power
+moves) get a typical one; fixed-damage and OHKO moves follow `data/special_moves.json`. Move effects (drain, recoil,
+healing, stat stages, status conditions, flinching) are read from each move's description by
+`js/pokemon/moveEffects.js`; anything it can't automate goes to the battle log for the DM. There are no move tiers.
 
 ## Running it
 
@@ -249,7 +252,7 @@ everything else) — none of this is shared with other players, it's all
   already covers that), and hidden entirely on iOS Safari, which doesn't
   support it — use "Add to Home Screen" instead (see above).
 - **Sidebar Pages**: show/hide individual pages in the nav on this device.
-  Calculators, Move Tier Guide, and Control Centre start hidden; everything
+  Calculators and Control Centre start hidden; everything
   else starts visible. A page you show (or hide) stays that way on that
   device from then on, regardless of which trainer name you're using —
   hiding a page only removes it from the sidebar list, it's still reachable
@@ -289,7 +292,7 @@ folder (`D:\Pokemon D&D\Logo.png`), copied in as `app/assets/logo.png`.
   original roll-under rule if you ever compare by hand.
 - The Damage/Hit Chance calculators' move picker only offers the 808 moves
   in the *Move List* sheet, exactly like the spreadsheet's own dropdown
-  (`AllMoveNames`) does — moves without Power/Accuracy/Tier data can't be
+  (`AllMoveNames`) does — moves without Power/Accuracy data can't be
   used there in the original file either.
 - ~103 newer-generation moves show up in the *Movesets* data (so a Pokémon
   can learn them) but were never added to *Move List*. The app still lists

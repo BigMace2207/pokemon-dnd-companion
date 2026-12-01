@@ -22,7 +22,6 @@ const moveByName = (state, name) => {
   const i = state?.moveByName?.get(name);
   return i === undefined ? (state?.moves || []).find((m) => m.name === name) || null : state.moves[i];
 };
-const dice = (m) => (m?.diceCount && m?.dieSize ? `${m.diceCount}d${m.dieSize}` : "");
 const abilities = (p) => [p.ability1, p.ability2, p.hiddenAbility && `${p.hiddenAbility} (hidden)`].filter(Boolean).join(" · ");
 
 // ------------------------------------------------------------------ the pull-out
@@ -55,7 +54,7 @@ export function dexPanel(state, kind, { onPlace, onClose, openFull, onSwitch }) 
       add.addEventListener("click", (e) => { e.stopPropagation(); onPlace(card); });
       const head = isMon
         ? [el("img", { class: "hub-dex-sprite", src: spriteUrl(x.dex), alt: "", loading: "lazy", draggable: "false" }), el("span", { class: "hub-dex-name" }, [el("strong", {}, x.name), el("span", {}, `#${x.dex}`)]), el("span", { class: "hub-dex-types" }, [typePill(x.type1), typePill(x.type2)].filter(Boolean))]
-        : [el("span", { class: "hub-dex-name" }, [el("strong", {}, x.name), el("span", {}, [x.category, x.power ? `${x.power} power` : "", dice(x)].filter(Boolean).join(" · "))]), el("span", { class: "hub-dex-types" }, typePill(x.type))];
+        : [el("span", { class: "hub-dex-name" }, [el("strong", {}, x.name), el("span", {}, [x.category, x.power ? `${x.power} power` : ""].filter(Boolean).join(" · "))]), el("span", { class: "hub-dex-types" }, typePill(x.type))];
       const row = el("div", { class: `hub-dex-row${opened === x.name ? " open" : ""}`, role: "listitem", draggable: "true", tabindex: "0", title: "Drag onto the board" }, [el("div", { class: "hub-dex-head" }, [...head, add])]);
       if (opened === x.name) row.append(isMon ? monDetail(x) : moveDetail(x));
       row.addEventListener("dragstart", (e) => {
@@ -95,7 +94,7 @@ function monDetail(p) {
 }
 function moveDetail(m) {
   return el("div", { class: "hub-dex-detail" }, [
-    el("p", { class: "hub-dex-meta" }, [`${m.category}`, m.power ? `power ${m.power}` : "", m.accuracy ? `accuracy ${m.accuracy}` : "", m.pp ? `${m.pp} PP` : "", dice(m) ? `damage ${dice(m)}` : "", m.tier ? `${m.tier} tier` : ""].filter(Boolean).join(" · ")),
+    el("p", { class: "hub-dex-meta" }, [`${m.category}`, m.power ? `power ${m.power}` : "", m.accuracy ? `accuracy ${m.accuracy}` : "", m.pp ? `${m.pp} PP` : ""].filter(Boolean).join(" · ")),
     m.effect ? el("p", {}, m.effect) : null,
   ].filter(Boolean));
 }
@@ -147,7 +146,7 @@ function abilityEffect(state, name, p) {
 }
 
 // A Pokémon from a player's team: everything on its sheet. Closed, the card shows its health, status, ability, held
-// item and each move's type, kind, power and damage dice; opened, it adds what the ability, item, status and every
+// item and each move's type, kind and power; opened, it adds what the ability, item, status and every
 // move actually do, and its stats at its level.
 function fillTeamMon(node, it, state, p) {
   const open = !!it.open;
@@ -176,7 +175,7 @@ function fillTeamMon(node, it, state, p) {
     ])),
     it.moves?.length ? el("div", { class: `hub-card-movelist${open ? " full" : ""}` }, it.moves.map((name) => {
       const mv = moveByName(state, name);
-      const line = mv ? [mv.category, mv.power ? `${mv.power} pow` : "", dice(mv), mv.accuracy ? `${mv.accuracy}%` : "", mv.pp ? `${mv.pp} PP` : ""].filter(Boolean).join(" · ") : "Not in the Move Dex";
+      const line = mv ? [mv.category, mv.power ? `${mv.power} pow` : "", mv.accuracy ? `${mv.accuracy}%` : "", mv.pp ? `${mv.pp} PP` : ""].filter(Boolean).join(" · ") : "Not in the Move Dex";
       return el("div", { class: "hub-card-move", style: `--mc:${typeColor(mv?.type)}` }, [
         el("div", { class: "hub-card-move-top" }, [el("strong", {}, name), mv ? el("span", { class: "hub-card-move-type" }, mv.type) : null].filter(Boolean)),
         el("span", { class: "hub-card-move-line" }, line),
@@ -209,7 +208,7 @@ function fillMove(node, it, state) {
   node.style.setProperty("--tc", typeColor(m?.type));
   node.replaceChildren(...[
     el("div", { class: "hub-card-head" }, [
-      el("div", { class: "hub-card-title" }, [el("strong", {}, it.name), el("span", {}, m ? [m.category, m.power ? `${m.power} power` : "", dice(m)].filter(Boolean).join(" · ") : "")]),
+      el("div", { class: "hub-card-title" }, [el("strong", {}, it.name), el("span", {}, m ? [m.category, m.power ? `${m.power} power` : ""].filter(Boolean).join(" · ") : "")]),
       typePill(m?.type),
     ].filter(Boolean)),
     it.open && m ? moveDetail(m) : null,
@@ -219,7 +218,7 @@ function fillMove(node, it, state) {
 function fillItem(node, it, state) {
   node.style.setProperty("--tc", it.name === MONEY ? "#facc15" : "#8b9bb4");
   const img = el("img", { class: "hub-card-icon", alt: "", draggable: "false" });
-  itemIconSrc(it.name, state).then((src) => { img.src = src; });
+  itemIconSrc(it.name, state, it.icon ? { [it.name]: it.icon } : {}).then((src) => { img.src = src; });   // (the owner's picked picture, if any)
   const section = it.name === MONEY ? "key" : categorizeItem(it.name, state);
   node.replaceChildren(...[
     el("div", { class: "hub-card-head" }, [img, el("div", { class: "hub-card-title" }, [el("strong", {}, it.name), el("span", {}, SECTION_LABELS[section] || "Item")])]),

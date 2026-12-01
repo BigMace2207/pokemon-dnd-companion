@@ -496,8 +496,8 @@ export function renderHub(container, state) {
         const tools = el("span", { class: "hub-bag-tools" });
         itemIconSrc(name, state, s.itemIcons || {}).then((src) => {
           img.src = src;
-          if (!isMoney && src.includes("unknown-item")) {   // no picture found: offer to pick one
-            const pick = el("button", { type: "button", class: "hub-bag-mini", title: "Pick an icon" }, "Icon");
+          if (!isMoney) {   // any item's picture can be changed (it's kept in your save, and goes with the item onto the board)
+            const pick = el("button", { type: "button", class: "hub-bag-mini", title: src.includes("unknown-item") ? "Pick an icon" : "Change the icon", "aria-label": `Change ${name}'s icon` }, "Icon");
             pick.addEventListener("click", (e) => { e.stopPropagation(); openIconPicker((picked) => { const sv = loadSave(); sv.itemIcons = sv.itemIcons || {}; sv.itemIcons[name] = picked; writeSave(sv); drawBag(); }); });
             tools.prepend(pick);
           }
@@ -513,7 +513,8 @@ export function renderHub(container, state) {
         ]);
         cell.addEventListener("dragstart", (e) => {
           e.stopPropagation();
-          e.dataTransfer.setData(CARD_MIME, JSON.stringify({ type: "item", name }));
+          const icon = !isMoney && s.itemIcons?.[name];   // the picture you picked for it, shown on its card for everyone
+          e.dataTransfer.setData(CARD_MIME, JSON.stringify({ type: "item", name, ...(icon ? { icon: { category: icon.category, filename: icon.filename } } : {}) }));
           e.dataTransfer.effectAllowed = "copyMove";
           startOwnDrag({ kind: isMoney ? "money" : "item", name, count, label: name });
           itemSound(isMoney ? "money" : /berry$/i.test(name) ? "berry" : sec, e.clientX);
@@ -2148,12 +2149,14 @@ export function renderHub(container, state) {
     return board?.nodes.find((n) => n.id === nodeId) || null;
   }
 
-  async function enemyCombatants(it) {
+  async function enemyCombatants(it, { all = false } = {}) {
     const src = it.source;
     if (src.kind === "npc") {
       const npc = await getNpc(src.id);
-      const lead = (npc?.team?.party || []).find((m) => m?.name);
-      return lead ? [combatant("npc", src.id, npc.name || "NPC", lead, "B")] : [];
+      const party = (npc?.team?.party || []).filter((m) => m?.name);
+      if (!party.length) return [];
+      // quick setup brings the trainer's whole team: their first Pokémon out, the rest waiting on the bench
+      return (all ? party : party.slice(0, 1)).map((m, i) => ({ ...combatant("npc", src.id, npc.name || "NPC", m, "B"), benched: i > 0 }));
     }
     if (src.kind === "wild") {
       const mon = await getWildMon(src.id);
@@ -2199,14 +2202,20 @@ export function renderHub(container, state) {
     say("Setting up the battle…");
     const current = await getFullTurn();
     if (current?.combatants?.length && activeButton !== it.id && !(await confirmDialog("A battle is already set up at the table. Start this one in its place?", { title: "Replace the battle?", ok: "Start this one", cancel: "Keep the current battle", danger: true }))) return;
-    const enemies = await enemyCombatants(it);
+    // Quick setup: every trainer online brings their whole team and every Pokémon in the encounter comes in. Otherwise
+    // each side's lead only (the DM can change the line-up in Battle Control either way).
+    const quick = await confirmDialog("Quick setup adds every trainer's whole team (their first Pokémon goes out, the rest wait on the bench, ready to switch in) and every Pokémon in the encounter.", { title: "Set up the battle", ok: "Quick setup", cancel: "Leads only" });
+    const enemies = await enemyCombatants(it, { all: quick });
     if (!enemies.length) { say("That encounter has no Pokémon. Add some in the DM's library or planner first."); return; }
-    // every trainer who's online brings their lead Pokémon (the DM can change the line-up in Battle Control)
     const players = [];
     for (const t of await listTrainers(me.id)) {
       const team = await getTrainerTeam(t.id);
-      const lead = (team?.team?.party || []).find((m) => m?.name && m.currentHp !== 0);
-      if (lead) players.push(combatant("player", t.id, t.name || "A trainer", lead, "A"));
+      const party = (team?.team?.party || []).filter((m) => m?.name);
+      // the first Pokémon on their team list goes out (the next one if it has fainted)
+      const lead = party.find((m) => m.currentHp !== 0);
+      if (!lead) continue;
+      players.push(combatant("player", t.id, t.name || "A trainer", lead, "A"));
+      if (quick) for (const m of party) if (m !== lead && m.currentHp !== 0) players.push({ ...combatant("player", t.id, t.name || "A trainer", m, "A"), benched: true });
     }
     const res = await dmAction(dmToken, "fullTurnSave", {
       combatants: [...players, ...enemies], currentIndex: 0, round: 1,

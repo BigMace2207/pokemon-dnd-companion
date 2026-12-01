@@ -1,6 +1,7 @@
 import { combatantLabel, ownerName } from "../pokemon/battleLabels.js";
 import { el, field, makeCombo } from "../ui/components.js";
-import { calcAllStats, checkHit, d20Roll, rollMoveDice, BALL_TYPES } from "../pokemon/calc.js";
+import { calcAllStats, checkHit, d20Roll, BALL_TYPES } from "../pokemon/calc.js";
+import { rollMove } from "../pokemon/moveResolution.js";
 import { battleMoves } from "../core/data.js";
 import { STATUS_OPTIONS } from "../pokemon/statusEffects.js";
 import { newMon } from "../core/storage.js";
@@ -240,14 +241,12 @@ function renderDmTools(body, state, token) {
     const atkSpecies = state.pokemonByName.get(atk.mon.name);
     const defSpecies = state.pokemonByName.get(def.mon.name);
     if (!atkSpecies || !defSpecies) { rollOut.textContent = "Species not recognized."; return; }
-    const d20 = d20Roll();
-    const { hit } = checkHit(move.accuracy, d20);
+    const { d20, hit } = rollMove(move, { attackerStages: atk.mon.stages, defenderStages: def.mon.stages });
     if (!hit) {
       rollOut.textContent = `${combatantLabel(atk)} used ${move.name} — MISSED (d20 rolled ${d20}).`;
       await postBattleLog("Dungeon Master", rollOut.textContent);
       return;
     }
-    const diceRoll = rollMoveDice(move).total;
     // Same engine the Damage Calculator and Full Turn console use (see
     // js/pokemon/battleMath.js) — each combatant's own item/ability/status feeds
     // the same curated modifier pipeline, instead of a bare base-formula hit.
@@ -258,12 +257,13 @@ function renderDmTools(body, state, token) {
       defenderSpecies: defSpecies, defenderLevel: Number(def.mon.level) || 5, defenderAbility: def.mon.ability,
       defenderItem: def.mon.item, defenderStatus: def.mon.status,
       defenderCurrentHp: def.mon.currentHp ?? null,
-      diceRoll,
+      attackerStages: atk.mon.stages, defenderStages: def.mon.stages,
+      roll: d20,
     });
     const dmg = result.status ? 0 : result.damage;
     rollOut.textContent = result.status
       ? `${combatantLabel(atk)} used ${move.name} (status move — no direct damage).`
-      : `${combatantLabel(atk)} used ${move.name} on ${combatantLabel(def)} for ${dmg} damage!`
+      : `${combatantLabel(atk)} used ${move.name} on ${combatantLabel(def)} for ${dmg} damage! (d20 ${d20}, ×${(d20 / 10).toFixed(1)})`
         + (result.special?.note ? ` (${result.special.note})` : "");
     if (dmg > 0) {
       await dmAction(token, "forceMove", {

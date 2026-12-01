@@ -2,7 +2,7 @@
 // OHKO moves, variable-power moves, Z-moves...). Their rules live in
 // data/special_moves.json so they can be tuned without touching code.
 //
-//  - kind "tier":  borrows that tier's dice and then uses the normal formula.
+//  - kind "tier":  (from the old dice tiers) gets that tier's typical power and then uses the normal formula.
 //  - direct kinds: fixed / level / levelRange / fractionCurrentHp / ohko /
 //                  endeavor / finalGambit set the damage themselves, ignoring
 //                  stats, STAB and items (as in the games) but still respecting
@@ -10,23 +10,21 @@
 //  - kind "dm":    can't be automated (needs damage the user took) -> 0 damage
 //                  and a note telling the DM to rule on it.
 
-export const TIER_DICE = {
-  Basic: [1, 6], Light: [2, 6], Moderate: [3, 6],
-  Strong: [4, 8], Heavy: [5, 10], "Signature/Ultimate": [6, 12],
-};
+// a power for the damaging moves the data gives none (variable-power moves): the old tier names, as a typical power
+const TIER_POWER = { Basic: 40, Light: 60, Moderate: 80, Strong: 100, Heavy: 120, "Signature/Ultimate": 150 };
 
-// Mutates the loaded moves: gives "tier" moves their dice and tags every
-// special move with `special` (the rule) so engines and UIs can see it.
+// Mutates the loaded moves: tags every special move with `special` (the rule), gives every damaging move a power to use
+// in the damage formula, and drops the old dice tiers (damage is the games' formula times the d20 roll now).
 export function applySpecialMoveRules(moves, rules) {
   const table = rules?.moves || {};
   for (const m of moves) {
     const rule = table[m.name];
-    if (!rule || m.diceCount) continue;
-    m.special = rule;
-    if (rule.kind === "tier" && TIER_DICE[rule.tier]) {
-      [m.diceCount, m.dieSize] = TIER_DICE[rule.tier];
-      m.tier = rule.tier;
+    if (rule) m.special = rule;
+    if (m.category !== "Status" && !(Number(m.power) > 0)) {
+      m.power = (rule?.kind === "tier" && TIER_POWER[rule.tier]) || TIER_POWER[m.tier] || 60;
+      m.powerAssumed = true;
     }
+    delete m.tier; delete m.diceCount; delete m.dieSize;
   }
   return moves;
 }
