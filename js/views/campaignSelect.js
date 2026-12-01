@@ -12,6 +12,7 @@ import { betaBadge, versionLine } from "../ui/betaBadge.js";
 import { rayquazaConstellation } from "../fx/constellation.js";
 import { lavaSky } from "../fx/lavaTheme.js";
 import { logout } from "../account/account.js";
+import { recentCampaigns, noteRecentCampaign } from "../core/deviceSettings.js";
 
 // the two sides: which game, what to call it, and the picture at the top
 const SIDES = [
@@ -28,8 +29,9 @@ const D20 = `<svg viewBox="0 0 120 120" class="start-emblem" aria-hidden="true">
   <text x="60" y="76" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-size="26" font-weight="700" fill="url(#start-d20)">20</text>
 </svg>`;
 
-export async function renderCampaignSelect(container, networkId, onEnter) {
+export async function renderCampaignSelect(container, networkId, onEnterCampaign) {
   container.innerHTML = "";
+  const onEnter = (id) => { noteRecentCampaign(id); onEnterCampaign(id); };
 
   // ---- one side: its backdrop, logo, title, campaigns, and a way to start a new one
   const lists = new Map();
@@ -62,7 +64,22 @@ export async function renderCampaignSelect(container, networkId, onEnter) {
     go.addEventListener("click", create);
     name.addEventListener("keydown", (e) => { if (e.key === "Enter") create(); });
 
-    return el("section", { class: `start-panel ${side.cls}`, "aria-label": side.title }, [
+    // On a phone each side is one row (css/mobile.css): its logo on the left, its three most recent campaigns on the right,
+    // then "View all campaigns" (the rest of the list, in place) and "New campaign" (the create form, folded until asked for).
+    const panel = el("section", { class: `start-panel ${side.cls}`, "aria-label": side.title });
+    const viewAll = el("button", { type: "button", class: "start-more-btn start-view-all", "aria-expanded": "false" }, "View all campaigns");
+    viewAll.addEventListener("click", () => {
+      const on = panel.classList.toggle("show-all");
+      viewAll.setAttribute("aria-expanded", String(on));
+      viewAll.textContent = on ? "Show fewer" : viewAll.dataset.label || "View all campaigns";
+    });
+    const newBtn = el("button", { type: "button", class: "start-more-btn start-new-btn", "aria-expanded": "false" }, "New campaign");
+    newBtn.addEventListener("click", () => {
+      const on = panel.classList.toggle("creating");
+      newBtn.setAttribute("aria-expanded", String(on));
+      if (on) name.focus();
+    });
+    panel.append(
       bg,
       logo,
       // the side's name with its Beta badge, and its version underneath (both from the system's manifest)
@@ -70,8 +87,11 @@ export async function renderCampaignSelect(container, networkId, onEnter) {
       versionLine(getSystem(side.id)),
       el("p", { class: "start-tag" }, side.blurb),
       list,
+      el("div", { class: "start-more" }, [viewAll, newBtn]),
       el("div", { class: "start-new" }, [el("h3", {}, side.create), el("div", { class: "start-new-row" }, [name, go]), edition, msg].filter(Boolean)),
-    ]);
+    );
+    panel.__viewAll = viewAll;
+    return panel;
   }
 
   function campaignRow(c) {
@@ -113,10 +133,17 @@ export async function renderCampaignSelect(container, networkId, onEnter) {
     el("div", { class: "start-join" }, [codeInput, joinBtn, joinMsg, signOut, getApp]),
   ]));
 
-  // ---- fill in each side's campaigns
+  // ---- fill in each side's campaigns: the ones this device opened most recently first, then the newest
   const campaigns = (await listMyCampaigns(networkId)) || [];
+  const recent = recentCampaigns();
   for (const side of SIDES) {
-    const mine = campaigns.filter((c) => (getSystem(c.system) ? c.system : "pokemon-dnd") === side.id);
-    lists.get(side.id).replaceChildren(...(mine.length ? mine.map(campaignRow) : [el("p", { class: "start-empty" }, "No campaigns yet. Start one below, or join with an invite code.")]));
+    const mine = campaigns.filter((c) => (getSystem(c.system) ? c.system : "pokemon-dnd") === side.id)
+      .sort((a, b) => (recent[b.id] || 0) - (recent[a.id] || 0) || (b.createdAt || 0) - (a.createdAt || 0));
+    lists.get(side.id).replaceChildren(...(mine.length ? mine.map(campaignRow) : [el("p", { class: "start-empty" }, "No campaigns yet. Start one, or join with an invite code.")]));
+    const panel = lists.get(side.id).closest(".start-panel");
+    panel.classList.toggle("few", mine.length <= 3);
+    panel.__viewAll.dataset.label = `View all campaigns (${mine.length})`;
+    panel.__viewAll.textContent = panel.__viewAll.dataset.label;
+    if (!mine.length) panel.classList.add("creating");   // nothing to pick yet: the create form is open
   }
 }

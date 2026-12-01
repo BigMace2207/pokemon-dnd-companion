@@ -118,6 +118,19 @@ export function getSelectedCampaignId() {
 
 export function setSelectedCampaignId(id) {
   try { localStorage.setItem(CAMPAIGN_KEY, id); } catch { /* ignore */ }
+  noteRecentCampaign(id);
+}
+
+// The campaigns this device opened, most recent first ({ id: when }): the start screen lists each side's newest first.
+const RECENT_KEY = "pokemon-dnd-recent-campaigns";
+export function recentCampaigns() {
+  try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || "{}"); return v && typeof v === "object" ? v : {}; } catch { return {}; }
+}
+export function noteRecentCampaign(id) {
+  if (!id) return;
+  const all = { ...recentCampaigns(), [id]: Date.now() };
+  const keep = Object.entries(all).sort((a, b) => b[1] - a[1]).slice(0, 40);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(Object.fromEntries(keep))); } catch { /* ignore */ }
 }
 
 export function clearSelectedCampaignId() {

@@ -37,7 +37,10 @@ function installHint() {
     el("img", { src: "assets/apple-touch-icon.png", alt: "", width: "40", height: "40" }),
     el("p", {}, [
       el("strong", {}, `Put Cosmos D&D on your ${ipad ? "iPad" : "iPhone"}`),
-      el("span", {}, ["Tap ", share, ` in Safari's ${ipad ? "toolbar" : "bar"}, then `, el("b", {}, "Add to Home Screen"), ". It opens full screen, like an app."]),
+      ipad
+        ? el("span", {}, ["Tap ", share, " in Safari's toolbar, then ", el("b", {}, "Add to Home Screen"), ". It opens full screen, like an app."])
+        // (on an iPhone with iOS 26, Share is inside Safari's ••• menu)
+        : el("span", {}, ["Tap ", share, " Share (in the ", el("b", {}, "•••"), " menu on newer iPhones), then ", el("b", {}, "Add to Home Screen"), ". It opens full screen, like an app."]),
     ]),
     close,
   ]);

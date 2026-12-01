@@ -24,7 +24,7 @@ const lazy = (path, fn) => async (container, state) => {
 export default {
   id: "dnd5e",
   name: "Cosmos Dungeons",
-  version: "0.9.5", stage: "beta",   // shown on the start screen and the hub title (bump on each release, with js/ui/changelog.js)
+  version: "0.9.6", stage: "beta",   // shown on the start screen and the hub title (bump on each release, with js/ui/changelog.js)
   tagline: "Characters, spells, monsters, dice and combat using 5th edition rules.",
   status: "stable",
   brand: { title: "Cosmos Dungeons", logo: "assets/cosmos-logo.svg", favicon: "assets/cosmos-logo.svg" },

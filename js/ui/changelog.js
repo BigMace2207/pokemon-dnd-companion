@@ -4,6 +4,16 @@
 
 export const CHANGELOG = [
   {
+    version: "0.9.6", date: "1 December 2026", title: "Better on phones",
+    items: [
+      "The start screen on a phone shows each side's logo beside its three most recent campaigns, with View all campaigns and New campaign.",
+      "On the phone hub the buttons in the bottom right stand in one matching column, the side-tab arrow sits below your picture, and the online count steps aside.",
+      "Medium graphics keeps panels and widgets nearly solid, so they're easier to read.",
+      "Double-tapping no longer zooms the page.",
+      "Clearer steps for adding Cosmos D&D to an iPhone's Home Screen.",
+    ],
+  },
+  {
     version: "0.9.5", date: "1 December 2026", title: "On your Home Screen",
     items: [
       "On an iPad or iPhone, a tip on the title screen shows how to add Cosmos D&D to your Home Screen.",

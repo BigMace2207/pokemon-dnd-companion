@@ -45,3 +45,12 @@ html[data-focus="strong"] :focus-visible { outline: 3px solid #ffd23f !important
 .ui-size-row.changed .ui-size-val { color: var(--accent, #e9c27a); }
 .ui-note { margin: 0 0 calc(10px * var(--s)); font-size: max(12px, calc(13px * var(--s))); color: var(--text-dim); }
 @media (max-width: 640px) { .ui-size-row { grid-template-columns: 1fr; } }
+
+/* Medium and Low graphics turn the blur behind the glass off, and see-through panels without it are hard to read: there
+   they stay at least nearly solid, whatever the Transparency setting */
+html[data-glass]:is([data-gfx="medium"], [data-gfx="low"]) :is(.hub-toolbar, .hub-subbar, .hub-title, .hub-people, .hub-round, .hub-team, .hub-zoom, .hub-quick, .hub-save-box, .hub-dex, .hub-bag-drop, .hub-people-drop, .hub-drawer, .hub-map-tools, .hub-menu, .me-toolbar, .me-subbar, .me-zoom, .me-drawer, .me-top .hub-title, .me-mapbtn, .me-share) {
+  background: rgba(14, 12, 18, max(.9, calc(var(--ui-glass, 1) * .9))) !important;
+}
+/* ...and the board's cards (widgets are a see-through wash) get a solid colour underneath them */
+:root:is([data-gfx="medium"], [data-gfx="low"]) .hub-items > .hub-card { background-color: #141416; }
+:root[data-theme="lava"]:is([data-gfx="medium"], [data-gfx="low"]) .hub-items > .hub-card { background-color: #1a110f; }

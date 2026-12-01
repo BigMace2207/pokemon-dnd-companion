@@ -75,3 +75,7 @@ html.pwa, html.pwa body { overscroll-behavior: none; }
 html.pwa body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 html.pwa :is(input, textarea, [contenteditable="true"], .md, .pull-body, .rb-page, .cl-list, .pull-entry) { -webkit-user-select: text; user-select: text; }
 html.pwa .start-app { display: none; }
+
+/* no double-tap zoom on phones and tablets (pinch still zooms where the page allows it). :where() keeps this weaker than
+   any element's own touch-action, so the hub's board and the Whiteboard keep their gestures. */
+:where(html.m, html.t) :where(*) { touch-action: manipulation; }

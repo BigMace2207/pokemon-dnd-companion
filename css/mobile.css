@@ -250,3 +250,45 @@ html.m .start-join { gap: 8px; padding: 10px max(12px, env(safe-area-inset-left,
 html.m .start-join .start-input { flex: 1 1 160px; width: auto; min-height: 44px; padding-top: 8px; padding-bottom: 8px; font-size: 16px; }
 html.m .start-join :is(button, .start-btn) { min-height: 44px; padding: 8px 14px; font-size: 15px; }
 html.m .start-app { display: none; }   /* the desktop download means nothing on a phone */
+
+/* ---- round 4 (testing on an iPhone) ----
+   the bottom-right buttons (dice, ping, bag...) stand in one column up the right edge, all the same size and colour */
+html.m .widget-dock { flex-direction: column-reverse; align-items: center; gap: 10px; }
+html.m .widget-dock > button { flex: none; width: 52px; height: 52px; border-radius: 50%; background: rgba(14, 14, 22, .94) !important; color: #f4f4f5 !important;
+  border: 1px solid rgba(255, 255, 255, .18) !important; box-shadow: 0 8px 20px rgba(0, 0, 0, .45); font-size: 22px; }
+html.m .widget-dock > button.open { background: #f4f4f5 !important; color: #0b0b0c !important; border-color: #f4f4f5 !important; }
+html.m .widget-dock > button svg { width: 24px; height: 24px; }
+/* their panels open to the left of the column, from the bottom */
+html.m :is(.dice-widget-panel, .quick-console-panel) { right: calc(max(var(--dock-edge), env(safe-area-inset-right)) + 52px + 12px); bottom: max(var(--dock-edge), env(safe-area-inset-bottom)); }
+/* the "N here" pill steps aside on a phone (who's online is in the wheel's pages) */
+html.m .hub-people, html.m .hub-people-drop { display: none !important; }
+/* the folded side-tab arrow sits below the profile picture, not over it */
+html.m .pull-tabs.folded { top: max(calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 12px), calc(env(safe-area-inset-top, 0px) + 76px)); }
+
+/* ---- the start screen on a phone: each side is one row, its logo on the left and its three most recent campaigns on the
+   right, with "View all campaigns" (the rest, in place) and "New campaign" (the create form, folded until asked for) */
+html.m .start-panels { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
+html.m .start-panel { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 14px; align-items: start; justify-items: stretch; text-align: left;
+  padding: 18px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); }
+html.m .start-panel:first-child { padding-top: calc(18px + env(safe-area-inset-top, 0px)); }
+html.m .start-panel + .start-panel { border-left: 0; border-top: 1px solid rgba(255, 255, 255, .1); }
+html.m .start-panel > :not(.start-bg):not(.start-logo) { grid-column: 2; }
+html.m .start-logo { grid-column: 1; grid-row: 1 / span 7; width: 96px; height: 96px; align-self: start; }
+html.m .start-logo .start-emblem { width: 96px; height: 96px; }
+html.m .start-panel .start-constellation { height: 96px; max-width: 96px; }
+html.m .start-title { margin: 0; font-size: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+html.m .start-panel .start-version, html.m .start-panel .version-line { margin: 2px 0 0; text-align: left; }
+html.m .start-tag { display: none; }
+html.m .start-list { width: 100%; margin-top: 10px; gap: 6px; }
+html.m .start-camp { padding: 10px 12px; border-radius: 12px; gap: 8px; }
+html.m .start-camp strong { font-size: 16px; }
+html.m .start-panel:not(.show-all) .start-camp:nth-child(n + 4) { display: none; }
+html.m .start-more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+html.m .start-panel.few .start-view-all { display: none; }
+html.m .start-more-btn { min-height: 40px; padding: 8px 14px; border-radius: 10px; font: 600 14px var(--font-body, system-ui, sans-serif); color: #fff; cursor: pointer;
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .18); }
+html.m .start-more-btn[aria-expanded="true"] { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .34); }
+html.m .start-panel:not(.creating) .start-new { display: none; }
+html.m .start-new { width: 100%; margin-top: 12px; }
+html.m .start-panel.creating .start-new-btn { display: none; }
+html.m .start-panel > :not(.start-bg) { animation: none !important; }

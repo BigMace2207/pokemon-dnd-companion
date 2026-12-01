@@ -108,3 +108,6 @@ html:not([data-gfx="low"]) .start-panel.pokemon .start-nebula { animation: start
 /* the small one on the hub's title (js/views/hub.js) */
 .beta-badge.small { margin-left: 2px; padding: 3px 7px; vertical-align: middle; font-size: 11px; letter-spacing: .06em; color: #0b0b0c; background: rgba(255, 255, 255, .9); }
 .hub.lava .beta-badge.small { background: linear-gradient(135deg, #ffd27a, #ff8a3d); }
+
+/* "View all campaigns" and "New campaign" only matter on a phone, where each side shows three campaigns (css/mobile.css) */
+.start-more { display: none; }
