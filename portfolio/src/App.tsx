@@ -9,6 +9,7 @@ import { TextReveal } from "./amicro/text-reveal";
 import { ConcentricPulse } from "./amicro/concentric-pulse";
 import ContactSheet from "./Contact";
 import Player from "./Player";
+import Hero from "./Hero";
 import { sfx } from "./sfx";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -154,10 +155,12 @@ export default function App() {
     return () => { host.removeEventListener("pointermove", move); host.removeEventListener("pointerleave", leave); host.removeEventListener("pointerdown", down); cancelAnimationFrame(raf); };
   }, [reduced]);
 
+  /** the hero panel shows (and stands in for the region label) while the hero region is selected in orbit */
+  const heroOn = !!country.hero && mode === "browse" && !introOn;
   const accent = useMemo(() => ({ "--acc": css(country.color), "--acc-soft": css(country.color, 0.16) }) as CSSProperties, [country]);
 
   return (
-    <div className="pf" ref={root} data-mode={mode} data-open={active ? "" : undefined} data-intro={introOn ? "" : undefined} style={accent}>
+    <div className="pf" ref={root} data-mode={mode} data-open={active ? "" : undefined} data-hero={heroOn ? "" : undefined} data-intro={introOn ? "" : undefined} style={accent}>
       <div className="pf-stage" onPointerDown={onPointerDown} onPointerMove={onPointerMove}
         onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
         <Scene pos={pos} mode={mode} drag={drag} activeId={activeId} pulseKey={pulseKey} spinKey={spinKey}
@@ -226,6 +229,9 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <Hero country={country} visible={heroOn} onLand={land}
+        screenshots={country.projects.map((p) => p.img).filter((s): s is string => !!s)} />
 
       <Player accent={css(country.color)} />
 
