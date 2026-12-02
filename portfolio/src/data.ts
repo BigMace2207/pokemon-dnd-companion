@@ -16,6 +16,10 @@ export type Country = {
   lat: number;
   /** the "Me" region also carries the music box */
   me?: boolean;
+  /** the hero region: a panel with a pitch, links and screenshots shows while it is selected in orbit */
+  hero?: boolean;
+  /** one-line pitch for the hero panel */
+  pitch?: string;
   projects: Project[];
   center: [number, number, number];
 };
@@ -29,6 +33,12 @@ export const CONTACT = {
   body: "Hi Mason,\n\nI found your portfolio and I'd like to talk about a project.\n\nWhat I need:\n\nThanks,\n",
 };
 
+/** Where the hero's buttons go. */
+export const HERO_LINKS = {
+  play: "/",
+  source: "https://github.com/BigMace2207/pokemon-dnd-companion",
+};
+
 type RawProject = Omit<Project, "at">;
 type RawCountry = Omit<Country, "center" | "projects"> & { projects: RawProject[] };
 
@@ -36,10 +46,34 @@ const IMG = (name: string) => `/assets/portfolio/img/${name}`;
 
 const RAW: RawCountry[] = [
   {
+    id: "cosmos", name: "Cosmos", blurb: "My strongest build", color: [0.78, 0.85, 1.0], lat: 0.1, hero: true,
+    pitch: "Cosmos D&D is a live tabletop companion for D&D 5e and Pokémon campaigns, built solo from the server to the interface and running at fluxdev.org.",
+    projects: [
+      { id: "hub", title: "The Hub", year: "2025–now", kicker: "Shared board for the whole table",
+        desc: "Every player lands on a shared whiteboard with notes, drawings and everyone's live cursor in their own colour. The DM drags encounters, maps and widgets onto it, players drag their team and bag items out, and pings point something out to the table.",
+        tags: ["Realtime", "Vanilla JS", "Canvas", "UX"], link: HERO_LINKS.play },
+      { id: "dnd5e", title: "D&D 5e system", year: "2026", kicker: "Rules engine with tests",
+        desc: "A full 5e system built on the SRD data: character sheets and builder, dice, encounters, generators, a dungeon tool and an e-reader library. The rules engine has no DOM code, so it is covered by its own automated tests.",
+        tags: ["Rules engine", "Node tests", "SRD data"] },
+      { id: "pokemon", title: "Pokémon side", year: "2025–now", kicker: "Pokédex, trainers and battles",
+        desc: "The original half of the app: a Pokédex and move dex, trainer sheets, teams and bags, and battles with a d20 damage multiplier, move effects, fainting and fleeing, level-up prompts and shops, all driven by the DM's turn controls.",
+        tags: ["Battles", "Game rules", "Data"] },
+      { id: "devices", title: "Phone, tablet and Windows app", year: "2026", kicker: "One app, every screen",
+        desc: "A separate phone layout built for touch, a full layout for iPads, Add to Home Screen support on iPhone and iPad, and a Windows app that is built and published from a single script.",
+        tags: ["Responsive", "PWA", "Windows app"] },
+      { id: "server", title: "Server and security", year: "2026", kicker: "Python standard library only",
+        desc: "A no-dependency Python server with session-based authorisation, a strict content security policy, an allowlist for static files, sign-in by emailed code or Google, hourly backups and automatic recovery. Deploys are backed up and checked against the live save file.",
+        tags: ["Python", "Security", "Self-hosted", "Backups"] },
+      { id: "planner", title: "Campaign planner and maps", year: "2026", kicker: "Prep tools for the DM",
+        desc: "A shared planner for notes and checklists, a map editor with importing, places and fog of war, and a minimap on the hub that shows only what the DM has revealed.",
+        tags: ["Maps", "Fog of war", "Planning"] },
+    ],
+  },
+  {
     id: "me", name: "Me", blurb: "About Mason", color: [1.0, 0.55, 0.42], lat: 0.06, me: true,
     projects: [
       { id: "hello", title: "Hello, I'm Mason", year: "2026", kicker: "Computing (Games Programming)",
-        desc: "I'm a recently graduating computing student with a passion for games programming, 3D modelling and anything that bridges design and development. I've worked behind a bar since 2023, which has taught me teamwork, how to lead when I have to, and how to stay steady when things get hard.",
+        desc: "I'm a recently graduating computing student with a passion for games programming, 3D modelling and anything that bridges design and development. My biggest project is Cosmos, a live tabletop companion I built from server to interface. I've worked behind a bar since 2023, which has taught me teamwork, how to lead when I have to, and how to stay steady when things get hard.",
         tags: ["Games programming", "3D modelling", "Teamwork"] },
       { id: "toolkit", title: "My toolkit", year: "2021–now", kicker: "Gener8 · Edge Hill University",
         desc: "Blender has been my passion since I started using it in 2021, in my first year of college. Unity was my first engine, but after its terms-of-service change I added Godot too, to keep my options open. I also work in Unreal, Aseprite for pixel art, and Luau for Roblox.",
@@ -52,9 +86,6 @@ const RAW: RawCountry[] = [
   {
     id: "web", name: "Web & Apps", blurb: "Full-stack tools", color: [0.36, 0.9, 1.0], lat: 0.18,
     projects: [
-      { id: "companion", title: "Pokémon D&D Companion", year: "2025–now", kicker: "Live at fluxdev.org",
-        desc: "A tabletop companion web app: Pokédex, calculators, trainer sheets and live multi-campaign multiplayer with a DM Control Centre. It also carries a full D&D 5e system, an e-reader library and a lava theme. Built with a Python standard-library server and a no-build vanilla JavaScript front end.",
-        tags: ["Python", "Vanilla JS", "Realtime", "Self-hosted"], link: "/" },
       { id: "portfolio", title: "This Portfolio", year: "2026", kicker: "React · Three.js",
         desc: "The planet you are flying around. A custom shader draws one landmass per category, springs carry the camera between orbit and surface, and the interface uses Amicro's open-source micro-interactions.",
         tags: ["React", "Three.js", "GLSL", "Motion"] },
