@@ -293,7 +293,9 @@ button { font: inherit; color: inherit; cursor: pointer; user-select: none; -web
 .pf-hero-play { margin-top: 0; }
 .pf-hero-source { font: 700 22px/1 var(--hand); color: var(--ink); text-decoration: none; background: none; border: 0; border-bottom: 1.5px solid var(--acc); padding: 0 0 2px; cursor: pointer; }
 .pf[data-hero] :is(.pf-label, .pf-tether) { opacity: 0; pointer-events: none; }   /* the hero stands in for the region label */
-.pf-hero-shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
+.pf-hero-shots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
+.pf-hero-shots li:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 7; }
+.pf-hero-shots li:not(:first-child) { aspect-ratio: 16 / 8; }
 .pf-hero-shots li { aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--rule); border-radius: 8px; background: #050814; }
 .pf-hero-shots img { display: block; width: 100%; height: 100%; object-fit: cover; }
 @media (hover: hover) and (pointer: fine) { .pf-hero-source:hover { color: var(--acc); } }
