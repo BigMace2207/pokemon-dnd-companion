@@ -20,7 +20,7 @@ const LinkedIn = () => (
   </svg>
 );
 
-/** The "Work with me" sheet: an email that starts itself, plus GitHub and LinkedIn. */
+/** The "Work with me" sheet: what I build, an email that starts itself, plus GitHub and LinkedIn. */
 export default function ContactSheet({ onClose }: { onClose: () => void }) {
   const first = useRef<HTMLAnchorElement>(null);
   useEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
@@ -30,7 +30,10 @@ export default function ContactSheet({ onClose }: { onClose: () => void }) {
       <div className="pf-sheet" role="dialog" aria-label="Work with me">
         <button type="button" className="pf-close" aria-label="Close" onClick={onClose}>×</button>
         <h2 className="pf-sheet-title">Work with me</h2>
-        <p className="pf-sheet-text">Need 3D assets, a game system, a Roblox experience or a web app built? Tell me what you have in mind.</p>
+        <p className="pf-sheet-text">Open for remote coding commissions. Tell me what you need and I'll reply with a scope, a fixed price and a delivery date.</p>
+        <ul className="pf-sheet-list">
+          {CONTACT.services.map((s) => <li key={s}>{s}</li>)}
+        </ul>
         <a ref={first} className="pf-visit pf-sheet-main" href={MAILTO}><Mail />Email me</a>
         <p className="pf-sheet-addr">{CONTACT.email}</p>
         <div className="pf-sheet-links">

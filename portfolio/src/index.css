@@ -331,6 +331,9 @@ button { font: inherit; color: inherit; cursor: pointer; user-select: none; -web
   .pf[data-open] .pf-sub { display: none; }
   .pf[data-open] .pf-player { opacity: 0; pointer-events: none; }   /* hidden, not removed, so the song keeps playing */
   .pf-label-name { font-size: 48px; }
+  /* the hero panel and the music player share the bottom of a narrow screen: stack the panel above the player, never under it */
+  .pf[data-hero] .pf-hero-wrap { bottom: calc(268px + env(safe-area-inset-bottom, 0px)); }
+  .pf[data-hero] .pf-hero { max-height: calc(100dvh - 268px - 140px - env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 699px) {
   .pf-count { display: none; }
@@ -348,3 +351,6 @@ button { font: inherit; color: inherit; cursor: pointer; user-select: none; -web
   .pf-rail-item i, .pf-rail-item span, .pf-label-name, .pf-label-go .pf-arrow, .pf-dot-mark::before, .pf-back, .pf-visit, .pf-close { transition-property: background-color, border-color, color, opacity; }
   .pf[data-mode="focus"] .pf-dots { transition-delay: 0ms; }
 }
+.pf-sheet-list { margin: 0 0 20px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.pf-sheet-list li { position: relative; padding-left: 18px; font-size: 14.5px; line-height: 1.4; color: rgb(241 236 226 / 0.84); }
+.pf-sheet-list li::before { content: ""; position: absolute; left: 2px; top: 0.55em; width: 7px; height: 7px; border-radius: 50%; background: var(--acc); }

@@ -29,8 +29,15 @@ export const CONTACT = {
   email: "masona.2207@gmail.com",
   github: "https://github.com/BigMace2207",
   linkedin: "https://www.linkedin.com/in/mason-allen-75979b281/",
-  subject: "Work with you",
-  body: "Hi Mason,\n\nI found your portfolio and I'd like to talk about a project.\n\nWhat I need:\n\nThanks,\n",
+  subject: "Commission enquiry",
+  body: "Hi Mason,\n\nI found your portfolio and I'd like to talk about a project.\n\nWhat I need built:\nPlatform or stack (Roblox, web, Godot, Unity...):\nDeadline:\nBudget (roughly):\nLinks or examples:\n\nThanks,\n",
+  /** what I take on, shown on the "Work with me" sheet (no prices: quotes are per job) */
+  services: [
+    "Roblox systems: UI, shops, data saving, spin wheels and monetisation",
+    "Web apps and sites: React, TypeScript, Node, Python",
+    "Game tools, prototypes and gameplay systems in Godot and Unity",
+    "Blender assets, optimised for real-time use",
+  ],
 };
 
 /** Where the hero's buttons go. */
@@ -73,13 +80,13 @@ const RAW: RawCountry[] = [
     id: "me", name: "Me", blurb: "About Mason", color: [1.0, 0.55, 0.42], lat: 0.06, me: true,
     projects: [
       { id: "hello", title: "Hello, I'm Mason", year: "2026", kicker: "Computing (Games Programming)",
-        desc: "I'm a recently graduating computing student with a passion for games programming, 3D modelling and anything that bridges design and development. My biggest project is Cosmos, a live tabletop companion I built from server to interface. I've worked behind a bar since 2023, which has taught me teamwork, how to lead when I have to, and how to stay steady when things get hard.",
-        tags: ["Games programming", "3D modelling", "Teamwork"] },
+        desc: "I'm a Computer Games Programming graduate (BSc, First-Class Honours, Edge Hill) who takes remote coding commissions. My biggest project is Cosmos, a live tabletop companion I built solo from the server to the interface, with its own security, backups and automated tests. I've shipped a live Roblox game, and I've worked to client briefs with feedback cycles for Gener8. I work async, ask the questions that save rework, and tell you early if something will slip.",
+        tags: ["Remote", "Full-stack", "Roblox", "Client work"] },
       { id: "toolkit", title: "My toolkit", year: "2021–now", kicker: "Gener8 · Edge Hill University",
         desc: "Blender has been my passion since I started using it in 2021, in my first year of college. Unity was my first engine, but after its terms-of-service change I added Godot too, to keep my options open. I also work in Unreal, Aseprite for pixel art, and Luau for Roblox.",
         tags: ["Blender", "Unity", "Godot", "Unreal", "Aseprite", "Luau"] },
-      { id: "heading", title: "Where I'm heading", year: "Next", kicker: "Goals and what I do for fun",
-        desc: "I want to make a game that brings smiles, and a few tears, to people all over the world, and I know I'm not there yet. For now I'm sharpening every tool I use by making assets for projects that need them. Outside work I read and play a lot of games, always wondering how they work behind the scenes.",
+      { id: "heading", title: "Where I'm heading", year: "Next", kicker: "Availability, goals and what I do for fun",
+        desc: "I'm taking on remote commissions and junior roles now: small fixed-price jobs, ongoing work, or a trial task. Long term I want to make a game that brings smiles, and a few tears, to people all over the world, and I know I'm not there yet, so I sharpen every tool by building things other people need. Outside work I read and play a lot of games, always wondering how they work behind the scenes.",
         tags: ["Goal", "Reading", "Games"] },
     ],
   },
