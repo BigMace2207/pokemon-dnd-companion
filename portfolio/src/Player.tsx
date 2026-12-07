@@ -15,7 +15,7 @@ const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); re
 /** "Maybe you'll know me better if you listen to what I like": one song, on every screen, played from our own record-and-buttons.
  *  Spotify's embedded player does the playing but is kept out of sight (see deck.ts); the signed-in site owner gets a pencil to paste a new link.
  *  `accent` is the region's colour as a real colour value, for the hand-drawn underline and the shimmer, which can't read CSS variables. */
-export default function Player({ accent }: { accent: string }) {
+export default function Player({ accent, muted, onUnmute }: { accent: string; muted: boolean; onUnmute: () => void }) {
   const [song, setSong] = useState<Song | null>(null);   // null while loading
   const [owner, setOwner] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -29,7 +29,17 @@ export default function Player({ accent }: { accent: string }) {
   const times = useRef<HTMLSpanElement>(null);
   const dragging = useRef(false);
   const draw = useRef(() => {});
-  const { deck, position, toggle, seek } = useDeck(song?.spotify || null, frame, () => draw.current());
+  const { deck, position, toggle, pause, resume, seek } = useDeck(song?.spotify || null, frame, () => draw.current());
+  // The site's mute switch also silences the song. Spotify's embed has no volume command, so muting pauses it and
+  // un-muting carries on if it was playing. Pressing play while muted turns the sound back on first.
+  const pausedByMute = useRef(false);
+  const playingNow = useRef(false);
+  playingNow.current = deck.playing;
+  useEffect(() => {
+    if (muted) { if (playingNow.current) { pausedByMute.current = true; pause(); } }
+    else if (pausedByMute.current) { pausedByMute.current = false; resume(); }
+  }, [muted, pause, resume]);
+  const onPlay = () => { if (muted) onUnmute(); toggle(); };
   const preview = deck.duration > 0 && deck.duration <= 32_000;   // visitors who aren't signed in to Spotify get a short preview (20 to 30 seconds)
 
   // The bar and the clock move every frame, so they are written straight to the page rather than through React.
@@ -99,7 +109,7 @@ export default function Player({ accent }: { accent: string }) {
                 <span className="pf-times-note">{deck.failed ? "couldn't load, try the link below" : !deck.ready ? "tuning in…" : deck.buffering ? "loading…" : preview ? `${Math.round(deck.duration / 1000)}s preview` : ""}</span>
               </p>
             </div>
-            <button type="button" className="pf-play" aria-label={label} aria-pressed={deck.playing} disabled={!deck.ready} onClick={toggle}>
+            <button type="button" className="pf-play" aria-label={label} aria-pressed={deck.playing} disabled={!deck.ready} onClick={onPlay}>
               {deck.playing
                 ? <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1" /><rect x="9.5" y="2.5" width="3" height="11" rx="1" /></svg>
                 : <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4.6 2.9v10.2a.6.6 0 0 0 .92.5l8.1-5.1a.6.6 0 0 0 0-1L5.52 2.4a.6.6 0 0 0-.92.5z" /></svg>}

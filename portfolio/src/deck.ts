@@ -84,5 +84,8 @@ export function useDeck(song: string | null, frame: RefObject<HTMLIFrameElement 
     send({ command: "seek", timestamp: Math.round(ms / 1000) });
   }, [send]);
 
-  return { deck, position, toggle, seek };
+  const pause = useCallback(() => send({ command: "pause" }), [send]);
+  const resume = useCallback(() => send({ command: "resume" }), [send]);
+
+  return { deck, position, toggle, pause, resume, seek };
 }

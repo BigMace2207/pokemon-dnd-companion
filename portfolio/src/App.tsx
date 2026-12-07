@@ -233,7 +233,7 @@ export default function App() {
       <Hero country={country} visible={heroOn} onLand={land}
         screenshots={country.projects.map((p) => p.img).filter((s): s is string => !!s)} />
 
-      <Player accent={css(country.color)} />
+      <Player accent={css(country.color)} muted={muted} onUnmute={() => { sfx.setMuted(false); setMuted(false); }} />
 
       <div className="pf-panel-wrap">
         <AnimatePresence mode="wait">
