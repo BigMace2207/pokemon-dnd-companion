@@ -25,7 +25,7 @@ async function getJSON(path) {
 }
 
 export async function loadData() {
-  const [pokemon, moves, typeChart, movesets, items, megaForms, evolutions, specialMoves] = await Promise.all([
+  const [pokemon, allMoves, typeChart, allMovesets, items, megaForms, evolutions, specialMoves] = await Promise.all([
     getJSON("data/pokemon.json"),
     getJSON("data/moves.json"),
     getJSON("data/type_chart.json"),
@@ -35,6 +35,15 @@ export async function loadData() {
     getJSON("data/evolutions.json").catch(() => []),
     getJSON("data/special_moves.json").catch(() => ({ moves: {} })),
   ]);
+
+  // A move that is only a name (a stub from the newer games: no type, category, power or description) is left out of the
+  // site altogether: it can't be used, and a name with nothing behind it only confuses. The movesets point at moves by
+  // their place in the list, so they are renumbered for the moves that stay.
+  const isNameOnly = (m) => m.stub && !String(m.effect || "").trim();
+  const newIndex = new Map();
+  const moves = [];
+  allMoves.forEach((m, i) => { if (!isNameOnly(m)) { newIndex.set(i, moves.length); moves.push(m); } });
+  const movesets = allMovesets.filter((row) => newIndex.has(row[1])).map((row) => [row[0], newIndex.get(row[1]), ...row.slice(2)]);
 
   // Fixed-damage / variable-power / Z-moves have no dice in the spreadsheet;
   // give them dice or a direct-damage rule (see js/pokemon/specialMoves.js).

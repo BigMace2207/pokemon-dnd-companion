@@ -26,7 +26,7 @@ export function statsAtLevel(species, level) {
 }
 
 // stat stages in battle (mon.stages, js/pokemon/moveEffects.js): ×1.5 per stage up, ×0.67 per stage down
-function applyStages(stats, stages) {
+export function applyStages(stats, stages) {
   if (!stages) return;
   for (const k of ["atk", "def", "spa", "spd", "spe"]) if (stages[k]) stats[k] = Math.max(1, Math.floor(stats[k] * stageMult(stages[k])));
 }
@@ -61,6 +61,7 @@ export function computeBattleDamage({
   defenderSpecies, defenderLevel, defenderAbility, defenderItem, defenderStatus, defenderCurrentHp = null,
   attackerStages = null, defenderStages = null,
   roll, diceRoll,
+  extraMods = [], tweak = null,   // extra damage multipliers [{label, mult}], and a last look at both stat blocks (the engine's rules)
 }) {
   const attackerAtLevel = statsAtLevel(attackerSpecies, attackerLevel);
   const defenderAtLevel = statsAtLevel(defenderSpecies, defenderLevel);
@@ -68,6 +69,7 @@ export function computeBattleDamage({
   applyStages(attackerAtLevel, attackerStages);
   applyStages(defenderAtLevel, defenderStages);
   attackerAtLevel.hp = maxHpAttacker; defenderAtLevel.hp = maxHpDefender;
+  tweak?.(attackerAtLevel, defenderAtLevel);
 
   const appliedMods = [];
   const postFormulaMods = [];
@@ -110,6 +112,7 @@ export function computeBattleDamage({
 
     wonderGuardTriggered = !forcedImmune && wonderGuardBlocks(defenderAbility, preEff);
 
+    mods.push(...extraMods);
     postFormulaMods.push(...mods);
     appliedMods.push(...mods);
   }

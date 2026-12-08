@@ -21,7 +21,9 @@
 // teams (NPCs, wild Pokémon, every online player) at once, not one lead
 // Pokémon in a scene.
 
-import { applyMoveEffects } from "../pokemon/moveEffects.js";
+import { resolveAction, cloneBattle, describeResult, isTrapped } from "../pokemon/battleEngine.js";
+import { sortBySpeed, lockedMoveFor, moveBlockedReason, fieldSummary } from "../pokemon/battleField.js";
+import { isConfused, clearVolatile } from "../pokemon/statusEffects.js";
 import { combatantLabel, ownerName, levelText, monName } from "../pokemon/battleLabels.js";
 import { el } from "../ui/components.js";
 import { calcAllStats, BALL_TYPES } from "../pokemon/calc.js";
@@ -32,7 +34,6 @@ import { getFullTurn, getBattleLog, playMove, playerAction, listTrainers, getNpc
 import { trainerSpriteUrl } from "../ui/trainerSpritePicker.js";
 import { registerInterval } from "../core/intervals.js";
 import { targetKindForMove, enemiesOf, resolveSpreadTargets, sideOf, combatantsBySide, sideIsDefeated } from "../pokemon/moveTargeting.js";
-import { rollMove, damageAgainst } from "../pokemon/moveResolution.js";
 import { moveEffectivenessSummary } from "../pokemon/battleMath.js";
 import { showDiceRollFx } from "../ui/diceRollFx.js";
 import { attachCombatantInfo } from "../pokemon/combatantInfo.js";
@@ -51,6 +52,8 @@ function statsFor(state, mon) {
 }
 
 function maxHpFor(state, mon) { return statsFor(state, mon)?.hp ?? null; }
+// what to show under a Pokémon's name: its status, and Confusion on top of it (a separate condition)
+const statusLine = (mon) => [mon?.status && mon.status !== "None" ? mon.status : null, isConfused(mon) ? "Confused" : null].filter(Boolean).join(" · ");
 function currentHpFor(state, mon) {
   const max = maxHpFor(state, mon);
   if (!mon || mon.currentHp === null || mon.currentHp === undefined) return max;
@@ -60,13 +63,8 @@ function currentHpFor(state, mon) {
 // Same ordering rule as the Initiative Tracker / DM's Full Turn console, so
 // "up now" here matches what the DM sees on their screen.
 const onField = (combatants) => combatants.filter((c) => !c.benched);
-function orderedList(state, combatants) {
-  return onField(combatants).sort((a, b) => {
-    if (a.priority !== b.priority) return a.priority ? -1 : 1;
-    const sa = statsFor(state, a.mon)?.spe ?? 0, sb = statsFor(state, b.mon)?.spe ?? 0;
-    if (sb !== sa) return sb - sa;
-    return (b.tiebreak ?? -1) - (a.tiebreak ?? -1);
-  });
+function orderedList(state, combatants, field) {
+  return sortBySpeed(state, field, onField(combatants));   // speed with stages, paralysis, Tailwind; Trick Room reverses it
 }
 
 function hpBarClass(pct) {
@@ -86,9 +84,9 @@ function hpPct(state, mon) {
 // unchanged encounter no longer causes a visible flash every poll.
 function snapshotOf(fullTurn, logEntries) {
   const combatants = fullTurn.combatants.map((c) => [
-    c.id, c.side, c.benched ? 1 : 0, c.mon.currentHp, c.mon.status, c.mon.name, c.mon.nickname, c.mon.level, c.mon.item, c.mon.ability, JSON.stringify(c.mon.stages || {}),
+    c.id, c.side, c.benched ? 1 : 0, c.mon.currentHp, c.mon.status, c.mon.name, c.mon.nickname, c.mon.level, c.mon.item, c.mon.ability, JSON.stringify(c.mon.stages || {}), c.mon.confused || 0, JSON.stringify(c.mon.b || 0),
   ].join(":"));
-  return JSON.stringify([fullTurn.phase, fullTurn.background, fullTurn.currentIndex, fullTurn.round, fullTurn.turnId, fullTurn.acted?.combatantId, fullTurn.acted?.text, fullTurn.spreadHitsAllies, combatants, logEntries.length, logEntries[logEntries.length - 1]?.id, fullTurn.fleeRequest?.at, fullTurn.fleeAnswer?.at]);
+  return JSON.stringify([fullTurn.phase, fullTurn.background, fullTurn.currentIndex, fullTurn.round, fullTurn.turnId, fullTurn.acted?.combatantId, fullTurn.acted?.text, fullTurn.spreadHitsAllies, JSON.stringify(fullTurn.field || 0), combatants, logEntries.length, logEntries[logEntries.length - 1]?.id, fullTurn.fleeRequest?.at, fullTurn.fleeAnswer?.at]);
 }
 
 // options: only used when this screen is embedded somewhere other than its
@@ -239,7 +237,7 @@ export function renderBattleView(container, state, options = {}) {
     // the DM's console says whose turn it is; the index below is the fallback for an older saved battle
     const named = fullTurn.turnId && fullTurn.combatants.find((c) => c.id === fullTurn.turnId);
     if (named) return named;
-    const order = orderedList(state, fullTurn.combatants);
+    const order = orderedList(state, fullTurn.combatants, fullTurn.field);
     if (!order.length) return null;
     const idx = Math.min(fullTurn.currentIndex, order.length - 1);
     // Display-only skip past a fainted "up now" — the real turn-advance
@@ -309,10 +307,11 @@ export function renderBattleView(container, state, options = {}) {
   const targetLabel = combatantLabel;
 
   async function switchTo(from, to) {
+    if (isTrapped(from.mon)) { flash(`${monName(from.mon)} can't escape!`); return; }
     const text = `${ownerName(from)} withdrew ${monName(from.mon)} and sent out ${monName(to.mon)}!`;
     if (dm) {
       if (!dmActs()) return;
-      const next = fullTurn.combatants.map((c) => (c.id === from.id ? { ...c, benched: true } : c.id === to.id ? { ...c, benched: false, cameInFor: from.id } : c));
+      const next = fullTurn.combatants.map((c) => (c.id === from.id ? { ...c, benched: true, mon: clearVolatile({ ...c.mon }) } : c.id === to.id ? { ...c, benched: false, cameInFor: from.id } : c));
       submitting = true;
       const key = dmTurnKey();
       try { await dm.submit({ combatants: next, logTexts: [text] }); fullTurn = { ...fullTurn, combatants: next }; }
@@ -348,12 +347,13 @@ export function renderBattleView(container, state, options = {}) {
   // local state updates immediately so the screen feels responsive without
   // waiting on the round trip; the next poll reconciles with the server's
   // copy (which should already match, since this is exactly what was sent).
-  async function submitTurn({ combatants, logTexts }) {
+  async function submitTurn({ combatants, logTexts, field, switchOk }) {
     if (dm) {
       submitting = true;
       try {
-        await dm.submit({ combatants: combatants || fullTurn.combatants, logTexts });
+        await dm.submit({ combatants: combatants || fullTurn.combatants, logTexts, field });
         if (combatants) fullTurn = { ...fullTurn, combatants };
+        if (field) fullTurn = { ...fullTurn, field };
         dmDone.add(dmTurnKey());
         renderScene(); renderTurnOrder();
         lastSnapshot = snapshotOf(fullTurn, logEntries);
@@ -371,10 +371,10 @@ export function renderBattleView(container, state, options = {}) {
       const fresh = await getFullTurn();
       const base = (fresh && fresh.phase === "live" && Array.isArray(fresh.combatants)) ? fresh : fullTurn;
       const finalCombatants = combatants || base.combatants;
-      const res = await playMove({ networkId: myNetworkId, combatants: finalCombatants, logTexts });
+      const res = await playMove({ networkId: myNetworkId, combatants: finalCombatants, logTexts, ...(field ? { field } : {}), ...(switchOk ? { switchOk: true } : {}) });
       if (!res || res.error) { flash(res?.error || "Couldn't reach the server — try again."); return; }
       const mine = myCombatant();
-      fullTurn = { ...base, combatants: finalCombatants, acted: { combatantId: mine?.id, kind: "move", text: logTexts?.[0] || "" } };
+      fullTurn = { ...base, combatants: finalCombatants, ...(field ? { field } : {}), acted: { combatantId: mine?.id, kind: "move", text: logTexts?.[0] || "" } };
       renderScene();
       renderTurnOrder();
       // The server now matches what's already on screen — reflect that so
@@ -386,76 +386,39 @@ export function renderBattleView(container, state, options = {}) {
   }
 
   async function playMoveNow(attacker, move, targets) {
-    const atkSpecies = speciesFor(state, attacker.mon);
-    const atkName = attacker.mon.nickname || attacker.mon.name;
-    // one d20: whether it hits, and how hard (the roll ÷ 10 multiplies the damage: 10% on a 1, 200% on a 20)
-    const { d20, hit, roll } = rollMove(move, { attackerStages: attacker.mon.stages, defenderStages: targets[0]?.mon?.stages });
-
-    if (!hit) {
-      showDiceRollFx({ label: move.name, d20, hit, resultText: "MISSED" });
-      const missText = `${targetLabel(attacker)} used ${move.name} — MISSED (d20 rolled ${d20}).`;
-      await animateMove(move, attacker, targets, true, missText);
-      await submitTurn({ logTexts: [missText] });
-      flash([`${atkName} used ${move.name}!`, `${atkName}'s attack missed!`]);
-      return;
-    }
-
-    const updated = fullTurn.combatants.map((c) => ({ ...c, mon: { ...c.mon, stages: { ...(c.mon.stages || {}) } } }));
-    const me = updated.find((c) => c.id === attacker.id);
-    const summaries = [];
-    const hits = [];
-    for (const t of targets) {
-      const targetInUpdated = updated.find((c) => c.id === t.id);
-      const dSpecies = speciesFor(state, t.mon);
-      if (!targetInUpdated || !dSpecies || t.id === attacker.id) continue;
-      if (move.category === "Status" || !atkSpecies) { hits.push({ mon: targetInUpdated.mon, species: dSpecies, maxHp: maxHpFor(state, t.mon), damage: 0 }); continue; }
-      const dmg = damageAgainst({ state, move, attackerSpecies: atkSpecies, attackerMon: attacker.mon, defenderSpecies: dSpecies, defenderMon: t.mon, roll });
-      const before = currentHpFor(state, t.mon);
-      const after = Math.max(0, before - dmg);
-      targetInUpdated.mon.currentHp = after;
-      hits.push({ mon: targetInUpdated.mon, species: dSpecies, maxHp: maxHpFor(state, t.mon), damage: dmg });
-      const eff = state.typeEffectiveness(move.type, dSpecies.type1) * (dSpecies.type2 ? state.typeEffectiveness(move.type, dSpecies.type2) : 1);
-      summaries.push({ label: targetLabel(t), name: t.mon.nickname || t.mon.name, dmg, before, after, eff, fainted: after === 0 });
-    }
-    if (move.category !== "Status" && !summaries.length) { flash("No valid targets."); return; }
-
-    // the move's own effects: drain, recoil, healing, stat stages, status (js/pokemon/moveEffects.js)
-    const fx = me ? applyMoveEffects({ move, attacker: { mon: me.mon, species: atkSpecies, maxHp: maxHpFor(state, attacker.mon) }, hits }) : { messages: [], log: [] };
-
-    // Authentic in-game phrasing for the on-screen text box -- one line for the move, then one per target for anything
-    // worth calling out (effectiveness, fainting, effects). The blow-by-blow numbers go to the Battle Log instead.
-    const multi = summaries.length > 1;
-    const messages = [`${atkName} used ${move.name}!`];
-    summaries.forEach((s) => {
-      const who = multi ? ` on ${s.name}` : "";
-      if (s.eff === 0) messages.push(`It had no effect${multi ? ` on ${s.name}` : ""}!`);
-      else if (s.eff > 1) messages.push(`It was super effective${who}!`);
-      else if (s.eff < 1) messages.push(`It was not very effective${who}...`);
-      if (s.fainted) messages.push(`${s.name} fainted!`);
-    });
-    messages.push(...fx.messages);
-    if (move.category === "Status" && !fx.messages.length) messages.push(fx.log.length ? "" : "But nothing obvious happened...");
-    flash(messages.filter(Boolean));
-
-    const rollNote = `d20 ${d20}, ×${(d20 / 10).toFixed(1)}`;
-    showDiceRollFx({ label: move.name, d20, hit, resultText: summaries.length ? summaries.map((s) => `${s.dmg} dmg`).join(", ") : "hit" });
-    const head = !summaries.length
-      ? `${targetLabel(attacker)} used ${move.name}`
-      : summaries.length > 1
-        ? `${targetLabel(attacker)} used ${move.name} on ${summaries.length} targets — ${summaries.map((s) => `${s.label}: ${s.dmg} dmg (${s.before}→${s.after})`).join("; ")}`
-        : `${targetLabel(attacker)} used ${move.name} on ${summaries[0].label} for ${summaries[0].dmg} damage! (${summaries[0].before} → ${summaries[0].after} HP)`;
-    const logText = `${head} (${rollNote})${fx.log.length ? ". " + fx.log.join(". ") : ""}`;
-    await animateMove(move, attacker, targets, false, logText);   // the HP drops when it lands
-    await submitTurn({ combatants: updated, logTexts: [logText] });
+    const atkName = monName(attacker.mon);
+    // everything a move can do is worked out in js/pokemon/battleEngine.js (the DM's Control Centre uses the same code);
+    // it changes a working copy of the battle, which is what gets sent
+    const work = cloneBattle(fullTurn.combatants, fullTurn.field);
+    const me = work.combatants.find((c) => c.id === attacker.id);
+    const tg = targets.map((t) => work.combatants.find((c) => c.id === t.id)).filter(Boolean);
+    if (!me || !speciesFor(state, me.mon)) { flash("That Pokémon's species isn't recognized."); return; }
+    const res = resolveAction({ state, combatants: work.combatants, field: work.field, actor: me, move, targets: tg });
+    const textLine = describeResult(res, targetLabel(attacker), targetLabel);
+    const logText = `${textLine}${res.d20 ? ` (d20 ${res.d20}, ×${(res.d20 / 10).toFixed(1)})` : ""}`;
+    const hitSomething = res.hits.some((h) => h.damage > 0);
+    flash([...res.messages, ...(res.moved && !res.messages.length ? [`${atkName} used ${res.move.name}!`] : [])].filter(Boolean));
+    if (res.d20) showDiceRollFx({ label: res.move.name, d20: res.d20, hit: !res.missed, resultText: res.missed ? "MISSED" : hitSomething ? res.hits.map((h) => `${h.damage} dmg`).join(", ") : "hit" });
+    if (res.moved) await animateMove(res.move, attacker, targets, res.missed, logText);   // the HP drops when it lands
+    await submitTurn({ combatants: work.combatants, logTexts: [logText], field: res.field, switchOk: res.swapped });
   }
 
+  // Taunt, Disable, Torment, Throat Chop, Heal Block and Imprison stop a move before it is picked
+  function blockedWhy(c, move) {
+    const f = { ...(fullTurn.field || {}), __foes: onField(fullTurn.combatants).filter((x) => (x.side || "A") !== (c.side || "A")) };
+    return moveBlockedReason(state, f, c, move);
+  }
   const moveByNameFor = (name) => state.moves[state.moveByName.get(name)] || null;
 
   function useMove(moveName) {
     const mine = myCombatant();
     if (!mine) return;
+    const locked = lockedMoveFor(mine.mon);   // Thrash, Outrage, a charging move, Encore, Bide: held to one move
+    if (locked && locked !== moveName) { flash(`${monName(mine.mon)} is locked into ${locked}!`); moveName = locked; }
     const move = state.moves[state.moveByName.get(moveName)];
     if (!move) { flash(`"${moveName}" isn't a recognized move — check its spelling in My Team.`); return; }
+    const why = blockedWhy(mine, move);
+    if (why) { flash(`${monName(mine.mon)} can't use ${move.name}: ${why}.`); return; }
     const kind = targetKindForMove(moveName);
     if (kind === "single") {
       withEnemyTarget((opp) => { if (opp) playMoveNow(mine, move, [opp]); });
@@ -473,7 +436,7 @@ export function renderBattleView(container, state, options = {}) {
   function renderTurnOrder() {
     turnOrderEl.innerHTML = "";
     if (!fullTurn.combatants.length) return;
-    const order = orderedList(state, fullTurn.combatants);
+    const order = orderedList(state, fullTurn.combatants, fullTurn.field);
     const active = activeCombatant();
     const mine = myCombatant();
     turnOrderEl.appendChild(el("div", { class: "turn-order-box" }, order.map((c) => {
@@ -512,7 +475,7 @@ export function renderBattleView(container, state, options = {}) {
       ]),
       el("div", { class: "battle-hpbar-bg" }, [el("div", { class: `battle-hpbar-fill ${hpBarClass(hpPct(state, mon))}`, style: `width:${hpPct(state, mon)}%` })]),
       isMine ? el("div", { class: "battle-hp-numbers" }, maxHpFor(state, mon) !== null ? `${cur} / ${maxHpFor(state, mon)}` : "") : null,
-      mon.status && mon.status !== "None" ? el("div", { class: "battle-status" }, mon.status) : null,
+      statusLine(mon) ? el("div", { class: "battle-status" }, statusLine(mon)) : null,
     ].filter(Boolean));
     attachCombatantInfo(hud, c, species);
     const platform = el("div", { class: "battle-platform" }, [spriteImg(species?.dex, { back: facing === "back", alt: mon.name, className: "battle-sprite" })]);
@@ -541,7 +504,7 @@ export function renderBattleView(container, state, options = {}) {
       ]),
       el("div", { class: "battle-hpbar-bg" }, [el("div", { class: `battle-hpbar-fill ${hpBarClass(pct)}`, style: `width:${pct}%` })]),
       el("div", { class: "battle-hp-numbers" }, max !== null ? `${cur} / ${max}` : ""),
-      mon.status && mon.status !== "None" ? el("div", { class: "battle-status" }, mon.status) : null,
+      statusLine(mon) ? el("div", { class: "battle-status" }, statusLine(mon)) : null,
     ] : [el("div", { class: "battle-name" }, "No Pokémon selected — add one in My Team")]);
     if (mon) attachCombatantInfo(hud, { id: "local", mon, sourceLabel: myDisplayName }, species);
     return el("div", { class: "battle-combatant-slot ally mine" }, [
@@ -634,7 +597,7 @@ export function renderBattleView(container, state, options = {}) {
     // Both rows are laid out in the same Speed/priority/tiebreak initiative
     // order the DM's Full Turn console uses — "up now" always lines up
     // with the same slot on both screens.
-    const order = orderedList(state, fullTurn.combatants);
+    const order = orderedList(state, fullTurn.combatants, fullTurn.field);
     const mySide = mine ? sideOf(mine) : null;
     const enemyRow = mine ? order.filter((c) => sideOf(c) !== mySide) : order;
     const allyRow = mine ? order.filter((c) => sideOf(c) === mySide) : [];
@@ -664,6 +627,7 @@ export function renderBattleView(container, state, options = {}) {
     pokemonBtn.addEventListener("click", () => { menuMode = "pokemon"; renderDialog(); });
     runBtn.addEventListener("click", () => {
       const mon = myMon();
+      if (isTrapped(mon)) { flash(`${monName(mon)} can't escape!`); return; }
       sendRequest(`${dm ? ownerName(myCombatant()) : myDisplayName}'s ${mon?.nickname || mon?.name || "Pokémon"} tries to run from the encounter!`, "run");
     });
     const otherBtn = el("button", { class: "battle-menu-btn other" }, "OTHER");
@@ -729,6 +693,10 @@ export function renderBattleView(container, state, options = {}) {
           const effLabel = move ? moveEffectivenessSummary(state, move, previewTargets.map((t) => speciesFor(state, t.mon))) : "";
           const label = [spread ? `${m} (hits all)` : m, effLabel ? `— ${effLabel}` : ""].filter(Boolean).join(" ");
           const b = el("button", { class: "battle-menu-btn move" }, label);
+          const locked = combatant ? lockedMoveFor(combatant.mon) : null;
+          const why = combatant && move ? blockedWhy(combatant, move) : "";
+          if (locked && locked !== m) { b.disabled = true; b.title = `Locked into ${locked}`; }
+          else if (why) { b.disabled = true; b.title = why; }
           b.addEventListener("click", () => useMove(m));
           return b;
         })));

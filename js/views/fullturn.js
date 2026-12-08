@@ -12,10 +12,12 @@
 // only the DM needs, so it's saved server-side as STATE.fullTurn via the
 // fullTurnSave dmAction and loaded once per visit rather than polled.
 
-import { rollMove } from "../pokemon/moveResolution.js";
-import { applyMoveEffects } from "../pokemon/moveEffects.js";
+import { isConfused, clearVolatile } from "../pokemon/statusEffects.js";
+import { resolveAction, tickRound, enterNewcomers, describeResult, isTrapped } from "../pokemon/battleEngine.js";
+import { newField, normField, sortBySpeed, lockedMoveFor, moveBlockedReason, fieldSummary } from "../pokemon/battleField.js";
+import { ruleFor } from "../pokemon/moveRules.js";
 import { combatantLabel, ownerName, monName } from "../pokemon/battleLabels.js";
-import { el, field } from "../ui/components.js";
+import { el, field as formField } from "../ui/components.js";
 import {
   calcAllStats, checkHit, d20Roll, successThreshold,
   catchChance, toCatchStatusBucket, BALL_TYPES,
@@ -93,6 +95,7 @@ export function renderFullTurn(container, state, token) {
   let combatants = [];
   let currentIndex = 0;
   let round = 1;
+  let field = newField();   // the battle's weather, terrain, screens, hazards and this round's history (js/pokemon/battleField.js)
   let targetId = null;
   let background = "";
   let spreadHitsAllies = false;
@@ -111,14 +114,14 @@ export function renderFullTurn(container, state, token) {
   // which only this console can work out.
   async function persist() {
     const turnId = combatants.length ? activeCombatant()?.id || null : null;
-    lastRemote = remoteSig({ combatants, currentIndex, round, phase, turnId, acted });
-    await dmAction(token, "fullTurnSave", { combatants, currentIndex, round, background, spreadHitsAllies, phase, turnId });
+    lastRemote = remoteSig({ combatants, currentIndex, round, phase, turnId, acted, field });
+    await dmAction(token, "fullTurnSave", { combatants, currentIndex, round, background, spreadHitsAllies, phase, turnId, field });
   }
 
   // Players' moves change HP and record their choice on the server, so this console keeps itself up to date (without
   // this, clicking Next Turn would save over a player's damage with an old copy). It never redraws while you're typing.
   let lastRemote = "";
-  const remoteSig = (f) => JSON.stringify([f.combatants?.map((c) => [c.id, c.benched ? 1 : 0, c.mon?.currentHp, c.mon?.status, c.mon?.id]), f.currentIndex, f.round, f.phase, f.turnId, f.acted?.combatantId, f.acted?.text, f.fleeRequest?.at]);
+  const remoteSig = (f) => JSON.stringify([f.combatants?.map((c) => [c.id, c.benched ? 1 : 0, c.mon?.currentHp, c.mon?.status, c.mon?.confused, c.mon?.id, JSON.stringify(c.mon?.b || 0)]), JSON.stringify(f.field || 0), f.currentIndex, f.round, f.phase, f.turnId, f.acted?.combatantId, f.acted?.text, f.fleeRequest?.at]);
   registerInterval(setInterval(async () => {
     if (document.hidden || !document.body.contains(container)) return;
     const remote = await getFullTurn();
@@ -128,12 +131,37 @@ export function renderFullTurn(container, state, token) {
     if (container.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
     lastRemote = sig;
     combatants = remote.combatants; currentIndex = remote.currentIndex || 0; round = remote.round || 1;
+    field = normField(remote.field);
     phase = ["draft", "vs", "live"].includes(remote.phase) ? remote.phase : phase;
     acted = remote.acted || null;
     fleeRequest = remote.fleeRequest || null;
     followTurn(remote.turnId);
+    // a Pokémon a player just switched in takes the hazards on its side
+    const snap = snapshot();
+    const nw = enterNewcomers({ state, combatants, field });
+    if (nw.changed) { await syncChanges(snap, "entry hazards"); if (nw.log.length) await postLog(nw.log.join(". ")); persist(); }
     render();
   }, 3000));
+
+  // What changed on the field since a snapshot, sent to the server (HP and status are the server's to keep for every Pokémon);
+  // the roster itself (benched, conditions, the field) goes with persist().
+  function snapshot() { return new Map(combatants.map((c) => [c.id, { hp: currentHpFor(c.mon), status: c.mon.status || "None" }])); }
+  async function syncChanges(snap, why) {
+    for (const c of combatants) {
+      const was = snap.get(c.id);
+      if (!was) continue;
+      const hpNow = currentHpFor(c.mon);
+      if (hpNow !== was.hp) await applyHpChange(c, hpNow, `${labelFor(c)}: ${was.hp} → ${hpNow} HP (${why})`);
+      if ((c.mon.status || "None") !== was.status) await applyStatusChange(c, c.mon.status || "None");
+    }
+  }
+  // The end of a round: burn and poison, binding, Leech Seed, weather and terrain, timers counting down.
+  async function endRound() {
+    const snap = snapshot();
+    const r = tickRound({ state, combatants, field });
+    await syncChanges(snap, "end of the round");
+    if (r.log.length) await postLog(r.log.join(". "));
+  }
 
   // After a switch the order changes (the new Pokémon has its own speed): keep "up now" on whoever holds the turn, or
   // on the Pokémon that came in for them.
@@ -164,12 +192,7 @@ export function renderFullTurn(container, state, token) {
 
   // The turn order: only Pokémon on the field (a benched one waits until it's switched in or ticked Out in the roster).
   function orderedList() {
-    return combatants.filter((c) => !c.benched).sort((a, b) => {
-      if (a.priority !== b.priority) return a.priority ? -1 : 1;
-      const sa = statsFor(a.mon)?.spe ?? 0, sb = statsFor(b.mon)?.spe ?? 0;
-      if (sb !== sa) return sb - sa;
-      return (b.tiebreak ?? -1) - (a.tiebreak ?? -1);
-    });
+    return sortBySpeed(state, field, combatants.filter((c) => !c.benched));   // speed with stages, paralysis, Tailwind; Trick Room reverses it
   }
 
   // ---------------- Roster builder ----------------
@@ -259,7 +282,7 @@ export function renderFullTurn(container, state, token) {
     const aDown = sideIsDefeated("A", combatants, fainted), bDown = sideIsDefeated("B", combatants, fainted);
     const info = !order.length ? el("span", { class: "bc-info" }, "No combatants yet: open Add")
       : aDown || bDown ? el("span", { class: `bc-info ${aDown ? "bad" : "good"}` }, aDown ? "DEFEAT: Side A is wiped out" : "VICTORY: Side B is wiped out")
-      : el("span", { class: "bc-info" }, [el("b", {}, `Round ${round}`), " · Up now: ", el("b", {}, up ? labelFor(up) : "?")]);
+      : el("span", { class: "bc-info" }, [el("b", {}, `Round ${round}`), " · Up now: ", el("b", {}, up ? labelFor(up) : "?"), fieldSummary(field).length ? ` · ${fieldSummary(field).join(" · ")}` : ""]);
     // A player on turn makes one choice (a move, an item, running, switching or something else); then it's yours.
     const mineToPlay = up && up.sourceId === loadSave().networkId;   // the DM's own trainer: played from the battle screen here
     const theirs = acted && up && (acted.combatantId === up.id || acted.combatantId === up.cameInFor) ? acted : null;
@@ -279,15 +302,16 @@ export function renderFullTurn(container, state, token) {
     const waitingFor = up && (up.sourceKind === "player" || up.sourceKind === "team") && phase === "live" && !mineToPlay && !theirs ? up : null;
     const nextBtn = order.length ? el("button", { type: "button", class: `btn bc-next${waitingFor ? " waiting" : ""}`, "aria-disabled": waitingFor ? "true" : null,
       title: waitingFor ? `Waiting for ${labelFor(waitingFor)} to choose (click to skip their turn)` : "Start the next turn" }, "Next Turn ▶") : null;
-    nextBtn?.addEventListener("click", () => {
+    nextBtn?.addEventListener("click", async () => {
       if (waitingFor && !confirm(`${labelFor(waitingFor)} hasn't chosen yet. Skip their turn?`)) return;
       combatants.forEach((c) => { delete c.cameInFor; });   // a switch only matters for the turn it happened in
-      let steps = 0;
+      let steps = 0, ended = false;
       do {
         currentIndex++;
-        if (currentIndex >= order.length) { currentIndex = 0; round++; }
+        if (currentIndex >= order.length) { currentIndex = 0; round++; ended = true; }
         steps++;
       } while (currentHpFor(order[currentIndex].mon) === 0 && steps < order.length);
+      if (ended) await endRound();
       persist(); render();
     });
     // a player whose Pokémon fainted asked to flee: let them go (their Pokémon leave the battle) or refuse
@@ -320,7 +344,7 @@ export function renderFullTurn(container, state, token) {
       await dmAction(token, "battleLogClear", {});
     });
     const resetBtn = el("button", { class: "btn secondary" }, "New Round (reset order)");
-    resetBtn.addEventListener("click", () => { currentIndex = 0; round = 1; combatants.forEach((c) => { c.tiebreak = null; }); persist(); render(); });
+    resetBtn.addEventListener("click", () => { currentIndex = 0; round = 1; field = newField(); combatants.forEach((c) => { c.tiebreak = null; delete c.mon.b; }); persist(); render(); });
     const endBtn = el("button", { class: "btn secondary" }, "End Encounter (clear all)");
     endBtn.addEventListener("click", () => finishBattle());
     setupExtras.append(el("h4", {}, "Encounter"), el("div", { class: "bc-stack" }, [resetBtn, endBtn, clearLogBtn]));
@@ -352,7 +376,7 @@ export function renderFullTurn(container, state, token) {
         }
       }
       close();
-      combatants = []; currentIndex = 0; round = 1; targetId = null; phase = "draft"; fleeRequest = null;
+      combatants = []; currentIndex = 0; round = 1; field = newField(); targetId = null; phase = "draft"; fleeRequest = null;
       await persist(); render();
     };
     const levelBtn = el("button", { class: "btn" }, "Level up and finish");
@@ -392,7 +416,7 @@ export function renderFullTurn(container, state, token) {
         outCheck.style.width = "auto";
         outCheck.addEventListener("change", () => {
           const up = activeCombatant()?.id;
-          c.benched = !outCheck.checked; delete c.cameInFor;
+          c.benched = !outCheck.checked; delete c.cameInFor; if (c.benched) clearVolatile(c.mon);
           followTurn(up);
           persist(); render();
         });
@@ -434,7 +458,7 @@ export function renderFullTurn(container, state, token) {
           el("td", {}, sideSelect),
           el("td", {}, String(stats?.spe ?? "?")),
           el("td", {}, `${hp ?? "?"} / ${max ?? "?"}${hp === 0 ? " (fainted)" : ""}`),
-          el("td", {}, c.mon.status || "None"),
+          el("td", {}, (c.mon.status || "None") + (isConfused(c.mon) ? " + Confused" : "")),
           el("td", {}, priorityCheck),
           el("td", {}, tieBtn),
           el("td", {}, removeBtn),
@@ -463,26 +487,36 @@ export function renderFullTurn(container, state, token) {
     alliesCheck.addEventListener("input", () => { spreadHitsAllies = alliesCheck.checked; persist(); });
 
     presentationCard.appendChild(el("div", { class: "grid-2" }, [
-      field("Battle Background (shown on every player's Battle screen)", bgSelect),
-      field("Spread moves (Earthquake, Surf, Discharge, ...) also hit allies — depends on table positioning", alliesCheck),
+      formField("Battle Background (shown on every player's Battle screen)", bgSelect),
+      formField("Spread moves (Earthquake, Surf, Discharge, ...) also hit allies — depends on table positioning", alliesCheck),
     ]));
   }
 
   // ---------------- The battle, seen as whoever's turn it is ----------------
   // The same screen players get (renderBattleView), in its DM mode: on an NPC's or wild Pokémon's turn the DM picks the
   // move from it, and the result lands here (dmSubmit); on a player's turn it shows what they're choosing.
-  async function dmSubmit({ combatants: next, logTexts }) {
+  async function dmSubmit({ combatants: next, logTexts, field: nextField }) {
     const turnBefore = activeCombatant()?.id || null;
     for (const n of next || []) {
       const c = combatants.find((x) => x.id === n.id);
+      if (!c) continue;
       // a switch from the battle screen: who's on the field and who's on the bench
-      if (c && !!n.benched !== !!c.benched) { c.benched = !!n.benched; if (n.cameInFor) c.cameInFor = n.cameInFor; else delete c.cameInFor; }
-      if (!c || n.mon?.currentHp === c.mon.currentHp || n.mon?.currentHp === undefined) continue;
-      c.mon.currentHp = n.mon.currentHp;
-      // reaches a player's own save, or the NPC / wild library entry, without a second log line
-      await dmAction(token, "setHp", { targetId: c.sourceId, targetKind: toServerTargetKind(c.sourceKind), monId: c.mon.id, absolute: c.mon.currentHp, delta: null, inBattle: false });
+      if (!!n.benched !== !!c.benched) { c.benched = !!n.benched; if (n.cameInFor) c.cameInFor = n.cameInFor; else delete c.cameInFor; }
+      // battle conditions (stat stages, confusion, binding, ...) ride along with the roster
+      const keep = { stages: n.mon?.stages, confused: n.mon?.confused, b: n.mon?.b, rampage: n.mon?.rampage, sleepLeft: n.mon?.sleepLeft };
+      for (const [k, v] of Object.entries(keep)) { if (v === undefined) delete c.mon[k]; else c.mon[k] = v; }
+      if (n.mon?.currentHp !== undefined && n.mon.currentHp !== c.mon.currentHp) {
+        c.mon.currentHp = n.mon.currentHp;
+        // reaches a player's own save, or the NPC / wild library entry, without a second log line
+        await dmAction(token, "setHp", { targetId: c.sourceId, targetKind: toServerTargetKind(c.sourceKind), monId: c.mon.id, absolute: c.mon.currentHp, delta: null, inBattle: false });
+      }
+      if (n.mon?.status !== undefined && (n.mon.status || "None") !== (c.mon.status || "None")) await applyStatusChange(c, n.mon.status || "None", { inBattle: false });
     }
+    if (nextField) field = normField(nextField);
+    // a Pokémon just switched in takes the hazards on its side
+    const nw = enterNewcomers({ state, combatants, field });
     for (const t of logTexts || []) await postLog(t);
+    if (nw.log.length) await postLog(nw.log.join(". "));
     followTurn(turnBefore);
     await persist();
     render();
@@ -589,6 +623,13 @@ export function renderFullTurn(container, state, token) {
       const effLabel = move ? moveEffectivenessSummary(state, move, previewTargets.map((t) => speciesFor(t.mon))) : "";
       const label = [spread ? `${moveName} (spread)` : moveName, effLabel ? `— ${effLabel}` : ""].filter(Boolean).join(" ");
       const btn = el("button", { class: "btn" }, label);
+      const locked = lockedMoveFor(active.mon);
+      field.__foes = combatants.filter((x) => !x.benched && (x.side || "A") !== (active.side || "A"));
+      const why = move ? moveBlockedReason(state, field, active, move) : "";
+      delete field.__foes;
+      if (locked && locked !== moveName) { btn.disabled = true; btn.title = `It is locked into ${locked}`; }
+      else if (why) { btn.disabled = true; btn.title = why; }
+      else if (locked === moveName) btn.title = "Locked in";
       btn.addEventListener("click", () => useMove(active, moveName, getTarget()));
       return btn;
     });
@@ -622,7 +663,7 @@ export function renderFullTurn(container, state, token) {
     turnCard.appendChild(el("div", { class: "card bc-act" }, [
       el("p", { class: "view-sub" }, "Act for whoever's up with anything here; the battle view in the middle is the usual way."),
       el("h4", {}, `Turn: ${labelFor(active)}`),
-      field("Target", targetSelect),
+      formField("Target", targetSelect),
       el("div", { class: "grid-2" }, [
         el("div", {}, [
           el("h4", {}, "Moves"),
@@ -647,68 +688,35 @@ export function renderFullTurn(container, state, token) {
     async function useMove(attacker, moveName, target) {
       const move = state.moves[state.moveByName.get(moveName)];
       if (!move) { resultOut.textContent = "Unrecognized move."; return; }
-      const atkSpecies = speciesFor(attacker.mon);
-      if (!atkSpecies) { resultOut.textContent = "Attacker's species not recognized."; return; }
+      if (!speciesFor(attacker.mon)) { resultOut.textContent = "Attacker's species not recognized."; return; }
 
       const kind = targetKindForMove(moveName);
-      const rawTargets = kind === "single" ? (target ? [target] : []) : resolveSpreadTargets(moveName, attacker, combatants, spreadHitsAllies);
+      const rawTargets = ruleFor(move).selfOnly ? [attacker]
+        : kind === "single" ? (target ? [target] : []) : resolveSpreadTargets(moveName, attacker, combatants, spreadHitsAllies);
       if (!rawTargets.length) { resultOut.textContent = kind === "single" ? "Pick a target first." : "No valid targets nearby."; return; }
       const targets = rawTargets.filter((t) => speciesFor(t.mon));
       if (!targets.length) { resultOut.textContent = "Target's species not recognized."; return; }
 
-      // one d20: it decides the hit, and the damage multiplier (the roll ÷ 10: 10% on a 1, 200% on a 20)
-      const { d20, hit } = rollMove(move, { attackerStages: attacker.mon.stages, defenderStages: targets[0]?.mon.stages });
-      if (!hit) {
-        const text = `${labelFor(attacker)} used ${moveName} — MISSED (d20 rolled ${d20}).`;
-        resultOut.textContent = text;
-        await postLog(text);
-        return;
+      // everything a move can do is worked out in js/pokemon/battleEngine.js (the player's Battle screen uses the same code)
+      const snap = snapshot();
+      const res = resolveAction({ state, combatants, field, actor: attacker, move, targets });
+      field = res.field;
+      const text = `${describeResult(res, labelFor(attacker), labelFor)}${res.d20 ? ` (d20 ${res.d20})` : ""}${res.endsBattle ? ". The wild Pokémon is gone: end the encounter when you're ready." : ""}`;
+      // damage goes through the server's own move action (it keeps the Battle Log line); anything else is sent as the difference
+      for (const h of res.hits) {
+        if (!(h.damage > 0) || h.protectedBy) continue;
+        const t = h.target, was = snap.get(t.id);
+        await dmAction(token, "forceMove", {
+          targetId: t.sourceId, targetKind: toServerTargetKind(t.sourceKind), monId: t.mon.id, damage: h.damage,
+          attackerName: labelFor(attacker), defenderName: labelFor(t), moveName: res.move.name,
+        });
+        if (was) was.hp = Math.max(0, was.hp - h.damage);
       }
-      const involved = [attacker, ...targets.filter((t) => t !== attacker)];
-      const before = new Map(involved.map((c) => [c.id, { hp: currentHpFor(c.mon), status: c.mon.status || "None" }]));
-      const hits = [];
-      const summaries = [];
-      if (move.category !== "Status") {
-        for (const t of targets) {
-          const { result } = computeBattleDamage({
-            state, move,
-            attackerSpecies: atkSpecies, attackerLevel: attacker.mon.level, attackerAbility: attacker.mon.ability,
-            attackerItem: attacker.mon.item, attackerStatus: attacker.mon.status, attackerCurrentHp: currentHpFor(attacker.mon),
-            defenderSpecies: speciesFor(t.mon), defenderLevel: t.mon.level, defenderAbility: t.mon.ability,
-            defenderItem: t.mon.item, defenderStatus: t.mon.status,
-            defenderCurrentHp: currentHpFor(t.mon),
-            attackerStages: attacker.mon.stages, defenderStages: t.mon.stages,
-            roll: d20,
-          });
-          const dmg = result.damage;
-          const hpBefore = currentHpFor(t.mon);
-          const after = Math.max(0, hpBefore - dmg);
-          t.mon.currentHp = after;
-          before.get(t.id).hp = after;   // (the server applies this damage below; effects come on top of it)
-          hits.push({ mon: t.mon, species: speciesFor(t.mon), maxHp: maxHpFor(t.mon), damage: dmg });
-          summaries.push(`${labelFor(t)}: ${dmg} dmg (${hpBefore}→${after})${result.special?.note ? " — " + result.special.note : ""}`);
-          await dmAction(token, "forceMove", {
-            targetId: t.sourceId, targetKind: toServerTargetKind(t.sourceKind), monId: t.mon.id, damage: dmg,
-            attackerName: labelFor(attacker), defenderName: labelFor(t), moveName,
-          });
-        }
-      } else {
-        for (const t of targets) hits.push({ mon: t.mon, species: speciesFor(t.mon), maxHp: maxHpFor(t.mon), damage: 0 });
-      }
-      // the move's own effects (drain, recoil, healing, stat stages, status: js/pokemon/moveEffects.js)
-      const fx = applyMoveEffects({ move, attacker: { mon: attacker.mon, species: atkSpecies, maxHp: maxHpFor(attacker.mon) }, hits: hits.filter((h) => h.mon !== attacker.mon) });
-      for (const c of involved) {
-        const was = before.get(c.id);
-        const hpNow = currentHpFor(c.mon);
-        if (hpNow !== was.hp) await applyHpChange(c, hpNow, `${labelFor(c)}: ${was.hp} → ${hpNow} HP (${moveName})`);
-        if ((c.mon.status || "None") !== was.status) await applyStatusChange(c, c.mon.status || "None");
-      }
-      const head = move.category === "Status"
-        ? `${labelFor(attacker)} used ${moveName}`
-        : (targets.length > 1 ? `${labelFor(attacker)} used ${moveName} on ${targets.length} targets — ${summaries.join("; ")}` : `${labelFor(attacker)} used ${moveName} on ${summaries[0]}`);
-      const text = `${head} (d20 ${d20}, ×${(d20 / 10).toFixed(1)})${fx.log.length ? ". " + fx.log.join(". ") : ""}`;
+      await syncChanges(snap, res.move.name);
       resultOut.textContent = text;
-      if (move.category === "Status" || fx.log.length) await postLog(move.category === "Status" ? text : fx.log.join(". "));
+      const dealt = res.hits.some((h) => h.damage > 0);
+      if (!dealt) await postLog(text);
+      else if (res.log.length) await postLog(res.log.join(". "));
       await persist();
       render();
     }
@@ -759,6 +767,7 @@ export function renderFullTurn(container, state, token) {
     }
 
     async function attemptRun(c) {
+      if (isTrapped(c.mon)) { resultOut.textContent = `${labelFor(c)} can't escape!`; return; }
       // No per-trainer Athletics DC is reliably available from this screen,
       // so this is a simple flat d20 check (11+ succeeds) rather than trying
       // to derive a real escape DC — good enough for a GM tool, not meant to
@@ -792,6 +801,7 @@ export function renderFullTurn(container, state, token) {
       combatants = saved.combatants;
       currentIndex = saved.currentIndex || 0;
       round = saved.round || 1;
+      field = normField(saved.field);
       acted = saved.acted || null;
       fleeRequest = saved.fleeRequest || null;
       lastRemote = remoteSig(saved);

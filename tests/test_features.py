@@ -855,6 +855,52 @@ class BattleTurns(Base):
         out = call(self.base, "POST", "/api/fullturn/playermove", {"campaignId": self.cid, "networkId": "id-member", "combatants": sneaky, "logTexts": ["x"]}, token=self.member)[1]
         self.assertEqual(out.get("error"), "roster mismatch")
 
+    def test_a_move_that_switches_pokemon_may_swap_the_bench_but_never_add_to_the_field(self):
+        bench = {"id": "c-mia2", "sourceKind": "player", "sourceId": "id-member", "sourceLabel": "Mia", "side": "A", "benched": True, "mon": {"id": "p2", "name": "Squirtle", "currentHp": 25}}
+        self.save_turn(turn_id="c-mia", index=0, combatants=[*self.combatants, bench])
+        def play(roster, **extra):
+            return call(self.base, "POST", "/api/fullturn/playermove", {"campaignId": self.cid, "networkId": "id-member", "combatants": roster, "logTexts": ["x"], **extra}, token=self.member)[1]
+        swapped = [{**c, "benched": not c.get("benched")} if c["id"] in ("c-mia", "c-mia2") else c for c in self.ft()["combatants"]]
+        self.assertEqual(play(swapped).get("error"), "roster mismatch", "a bench change needs the client to say it is a switch")
+        self.assertEqual(play(swapped, switchOk=True), {"ok": True}, "a swap on the mover's own side is fine")
+        by = {c["id"]: c for c in self.ft()["combatants"]}
+        self.assertEqual((by["c-mia"]["benched"], by["c-mia2"]["benched"]), (True, False))
+        self.save_turn(turn_id="c-mia2", index=0, rnd=2, combatants=self.ft()["combatants"])
+        # forcing the wild Pokémon out leaves its side with fewer on the field, which is fine
+        gone = [{**c, "benched": True} if c["id"] == "c-wild" else c for c in self.ft()["combatants"]]
+        self.assertEqual(play(gone, switchOk=True), {"ok": True})
+        self.save_turn(turn_id="c-mia2", index=0, rnd=3, combatants=self.ft()["combatants"])
+        # but a move can't put MORE Pokémon on the field than there were
+        more = [{**c, "benched": False} for c in self.ft()["combatants"]]
+        self.assertEqual(play(more, switchOk=True).get("error"), "roster mismatch")
+
+    def test_the_battle_field_is_saved_with_the_roster_and_a_move_can_change_it(self):
+        def dm_save(**extra):
+            return call(self.base, "POST", "/api/dm/action", {"campaignId": self.cid, "token": self.dm, "action": "fullTurnSave", "combatants": self.ft()["combatants"],
+                        "currentIndex": 0, "round": 1, "turnId": "c-mia", "phase": "live", **extra}, token=self.owner)
+        rain = {"weather": {"type": "rain", "turns": 5}, "sides": {"A": {"reflect": 3}, "B": {}}}
+        self.assertEqual(dm_save(field=rain)[1], {"ok": True})
+        self.assertEqual(self.ft()["field"], rain)
+        dm_save()   # a save that doesn't mention the field leaves it alone
+        self.assertEqual(self.ft()["field"], rain)
+        # a player's move can set the weather (and the hit still applies)
+        sun = {**rain, "weather": {"type": "sun", "turns": 5}}
+        hit = [{**c, "mon": {**c["mon"], "currentHp": 15}} if c["id"] == "c-wild" else c for c in self.ft()["combatants"]]
+        out = call(self.base, "POST", "/api/fullturn/playermove", {"campaignId": self.cid, "networkId": "id-member", "combatants": hit, "field": sun, "logTexts": ["Pikachu used Sunny Day!"]}, token=self.member)[1]
+        self.assertEqual(out, {"ok": True})
+        self.assertEqual(self.ft()["field"]["weather"]["type"], "sun")
+        # nonsense is refused or dropped: too big, too deep, or not an object
+        self.save_turn(turn_id="c-mia", index=0, rnd=2, combatants=self.ft()["combatants"])
+        huge = {"junk": ["x" * 100] * 300}
+        out = call(self.base, "POST", "/api/fullturn/playermove", {"campaignId": self.cid, "networkId": "id-member", "combatants": self.ft()["combatants"], "field": huge, "logTexts": ["x"]}, token=self.member)[1]
+        self.assertEqual(out.get("error"), "bad field")
+        self.assertEqual(self.ft()["field"]["weather"]["type"], "sun")
+        deep = {"a": {"b": {"c": {"d": {"e": {"f": {"g": {"h": 1}}}}}}}}
+        out = call(self.base, "POST", "/api/fullturn/playermove", {"campaignId": self.cid, "networkId": "id-member", "combatants": self.ft()["combatants"], "field": deep, "logTexts": ["x"]}, token=self.member)[1]
+        self.assertEqual(out.get("error"), "bad field")
+        dm_save(field="rain")
+        self.assertIsNone(self.ft()["field"], "a field that isn't an object clears it")
+
     def test_a_fainted_pokemon_is_replaced_from_the_bench_without_using_a_turn(self):
         down = {**self.combatants[1], "mon": {**self.combatants[1]["mon"], "currentHp": 0}}
         bench = {"id": "c-mia2", "sourceKind": "player", "sourceId": "id-member", "sourceLabel": "Mia", "side": "A", "benched": True, "mon": {"id": "p2", "name": "Squirtle", "currentHp": 25}}

@@ -34,11 +34,56 @@ export const STATUS_INFO = {
     turnCheck: { chance: 0.2, roll: () => 1 + Math.floor(Math.random() * 5), failsOn: 1, label: "Thaw check (d5, 1 = thaws)" },
   },
   "Confusion": {
-    summary: "Before acting, has a chance to hit itself instead: typeless damage using its own Attack and Defense, no STAB/type effectiveness.",
-    autoApplied: false,
-    turnCheck: { chance: 1 / 3, roll: () => 1 + Math.floor(Math.random() * 6), failsOn: (r) => r <= 2, label: "Self-hit check (d6, 1-2 = hits itself instead)" },
+    summary: "Lasts 2 to 5 of the Pokémon's turns. Each turn it has a 1 in 3 chance to hurt itself instead of acting: a typeless 40-power physical hit using its own Attack and Defense (no STAB or type effectiveness). It snaps out when the turns run out, or when it is withdrawn. Unlike the other conditions it can be on top of one (a burned Pokémon can also be confused).",
+    autoApplied: true,
   },
 };
+
+// ---- Confusion, as in the games --------------------------------------------------------------------------------------
+// A volatile condition, kept apart from the one major status a Pokémon can have: mon.confused is the number of its turns
+// that are still confused (2 to 5 when it starts). The Battle screen and the DM's Full Turn console call confusionCheck()
+// each time a confused Pokémon is about to act; moveResolution.js turns a self-hit into damage. It lives on the
+// battle's combatants only, so it ends with the battle. (A saved status of "Confusion", from the status drop-down or an
+// older battle, still counts: its turns are rolled the first time it matters.)
+export const CONFUSION = { minTurns: 2, maxTurns: 5, selfHitChance: 1 / 3, power: 40 };
+
+export const isConfused = (mon) => !!mon && (Number(mon.confused) > 0 || mon.status === "Confusion");
+const rollConfusionTurns = (rng) => CONFUSION.minTurns + Math.floor(rng() * (CONFUSION.maxTurns - CONFUSION.minTurns + 1));
+
+/** Confuses a Pokémon for 2 to 5 of its turns. False if it already is. */
+export function startConfusion(mon, rng = Math.random) {
+  if (!mon || isConfused(mon)) return false;
+  mon.confused = rollConfusionTurns(rng);
+  return true;
+}
+
+export function clearConfusion(mon) {
+  if (!mon) return;
+  delete mon.confused;
+  if (mon.status === "Confusion") mon.status = "None";
+}
+
+/** A Pokémon leaving the field loses what only lasts while it is out (confusion, a thrash in progress). */
+export function clearVolatile(mon) {
+  if (!mon) return mon;
+  clearConfusion(mon);
+  delete mon.rampage;
+  return mon;
+}
+
+/**
+ * Called when a confused Pokémon is about to act. Counts the turn down: when the count runs out it snaps out of it and
+ * acts normally; otherwise it has a 1 in 3 chance to hit itself instead. Mutates mon.confused.
+ * Returns { snapped, selfHit, turnsLeft }.
+ */
+export function confusionCheck(mon, rng = Math.random) {
+  let left = Number(mon.confused) > 0 ? Number(mon.confused) : rollConfusionTurns(rng);
+  if (mon.status === "Confusion") mon.status = "None";   // the label moves to the counter
+  left -= 1;
+  if (left <= 0) { delete mon.confused; return { snapped: true, selfHit: false, turnsLeft: 0 }; }
+  mon.confused = left;
+  return { snapped: false, selfHit: rng() < CONFUSION.selfHitChance, turnsLeft: left };
+}
 
 // The one status effect that changes the damage NUMBER deterministically.
 export function statusDamageModifier(status, moveCategory) {

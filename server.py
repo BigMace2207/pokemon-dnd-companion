@@ -240,6 +240,25 @@ SPOTIFY_URI = re.compile(r"^spotify:(track|album|playlist|artist|episode|show):(
 PORTFOLIO_LOCK = threading.Lock()
 
 
+MAX_FIELD = 24_000
+
+
+def clean_field(raw):
+    """The battle's shared field (weather, terrain, screens, hazards, turn history: js/pokemon/battleEngine.js) as the clients keep it
+    in fullTurn.field: plain nested JSON, small and shallow, or None (which clears it)."""
+    def fine(v, depth=0):
+        if depth > 6:
+            return False
+        if isinstance(v, dict):
+            return len(v) <= 60 and all(isinstance(k, str) and len(k) <= 40 and fine(x, depth + 1) for k, x in v.items())
+        if isinstance(v, list):
+            return len(v) <= 80 and all(fine(x, depth + 1) for x in v)
+        return v is None or isinstance(v, (bool, int, float)) or (isinstance(v, str) and len(v) <= 120)
+    if not isinstance(raw, dict) or not fine(raw) or len(json.dumps(raw)) > MAX_FIELD:
+        return None
+    return raw
+
+
 def clean_spotify(text):
     """"kind/id" for a pasted Spotify link or URI, "" for an empty box (clears it), None for anything else."""
     text = (text or "").strip() if isinstance(text, str) else None
@@ -3421,6 +3440,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 "background": data.get("background", existing.get("background", "")),
                 "spreadHitsAllies": data.get("spreadHitsAllies", existing.get("spreadHitsAllies", False)),
                 "phase": data.get("phase", existing.get("phase", "draft")),
+                "field": clean_field(data["field"]) if "field" in data else existing.get("field"),   # weather, screens, hazards ...
                 # a question waiting for the DM, and the last answer, outlive the console's saves (cleared with the roster)
                 "fleeRequest": existing.get("fleeRequest") if data.get("combatants") else None,
                 "fleeAnswer": existing.get("fleeAnswer") if data.get("combatants") else None,
@@ -3460,6 +3480,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return {"error": "roster mismatch"}
 
         before_by_id = {c["id"]: c for c in existing}
+        # A move that switches Pokémon (U-turn, Baton Pass, Dragon Tail, Roar ...) changes who is on the field. That is allowed only when the
+        # client says so (switchOk), and only as a swap or a wild Pokémon leaving: no side may end up with MORE Pokémon on the field.
+        switch_ok = data.get("switchOk") is True
+        def on_field(roster):
+            out = {}
+            for x in roster:
+                if isinstance(x, dict) and not x.get("benched"):
+                    k = (x.get("sourceKind"), x.get("sourceId"))
+                    out[k] = out.get(k, 0) + 1
+            return out
+        if switch_ok:
+            now, was = on_field(submitted), on_field(existing)
+            if any(n > was.get(k, 0) for k, n in now.items()):
+                return {"error": "roster mismatch"}
         for c in submitted:
             prev = before_by_id.get(c.get("id"))
             if not prev:
@@ -3469,7 +3503,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             for k in ("sourceKind", "sourceId", "side"):
                 if c.get(k) != prev.get(k):
                     return {"error": "roster mismatch"}
-            if bool(c.get("benched")) != bool(prev.get("benched")):
+            if bool(c.get("benched")) != bool(prev.get("benched")) and not switch_ok:
                 return {"error": "roster mismatch"}
             if mon.get("id") != prev_mon.get("id"):
                 return {"error": "roster mismatch"}
@@ -3487,9 +3521,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 apply_status(state, kind, tid, mon_id, mon.get("status"))
 
         lines = [_text(x, MAX_TEXT) for x in (data.get("logTexts") or []) if isinstance(x, str)][:6]
+        field = ft.get("field")
+        if "field" in data:   # a move can change the weather, a screen or a hazard
+            field = clean_field(data["field"])
+            if field is None:
+                return {"error": "bad field"}
         state["fullTurn"] = {
             **ft,
             "combatants": submitted,
+            "field": field,
             "phase": "live",
             "acted": {"combatantId": mover.get("id"), "kind": "move", "text": lines[0] if lines else "Used a move", "at": time.time()},
         }

@@ -15,12 +15,26 @@ const STAGE_WORDS = { one: 1, two: 2, three: 3, "1": 1, "2": 2, "3": 3 };
 export const STAT_LABELS = { atk: "Attack", def: "Defense", spa: "Sp. Atk", spd: "Sp. Def", spe: "Speed", acc: "accuracy", eva: "evasion" };
 const ALL_STATS = ["atk", "def", "spa", "spd", "spe"];
 
-const STATUS_WORDS = [
-  [/badly poison/i, "Poison"], [/poison/i, "Poison"], [/burn/i, "Burn"], [/paraly[sz]/i, "Paralysis"], [/freeze/i, "Freeze"],
-  [/(put|puts|fall)[^.]*sleep/i, "Sleep"], [/confus/i, "Confusion"], [/flinch/i, "Flinch"],
+import { isConfused, startConfusion } from "./statusEffects.js";
+import { stageMult } from "./stages.js";
+import { isHandled } from "./handledMoves.js";
+import "./moveRules.js";   // (fills the set of moves the battle engine handles)
+
+// the conditions a move's text can name, and what each is called in the app
+const CONDITION_WORDS = [
+  ["Poison", /poison/i], ["Burn", /\bburn/i], ["Paralysis", /paraly[sz]/i], ["Freeze", /\bfreez|frozen/i],
+  ["Sleep", /to sleep|(?:falls?|fell) asleep|lulls?/i], ["Confusion", /confus/i],
 ];
+// A sentence that only MENTIONS a condition: a bonus that depends on it ("doubles if the target is poisoned"), a cure,
+// protection from it, something that happens to whoever touches the user, a switch-in hazard. None of those inflict
+// anything when the move is used, so none of them may set a status.
+const NOT_INFLICTING = /\bif\b|\bwhile\b|\bdoubl|\bhalv|cleanse|\bcures?\b|\bheals?\b[^.]*\b(?:status|burn|poison|paraly|sleep|freez)|protect|prevent|cannot|can't|can only|only works|contact|that tries|attackers|thaw|immune|removes|\bends\b|switch(?:es|ing)? in|upon switching|as long as/i;
 // types that can't get a status (as in the games)
 const IMMUNE = { Burn: ["Fire"], Paralysis: ["Electric"], Poison: ["Poison", "Steel"], Freeze: ["Ice"] };
+// abilities that stop a condition (Own Tempo is the confusion one)
+const ABILITY_IMMUNE = { Burn: ["Water Veil", "Water Bubble"], Paralysis: ["Limber"], Poison: ["Immunity"], Sleep: ["Insomnia", "Vital Spirit", "Sweet Veil"], Freeze: ["Magma Armor"], Confusion: ["Own Tempo"] };
+// effect texts in data/moves.json that are wrong (the data comes from the spreadsheet): the fixed text is read instead
+const TEXT_FIXES = { "No Retreat": "Raises all of the user's stats by one stage. The user can no longer switch out." };
 
 function statsIn(phrase) {
   const p = phrase.toLowerCase();
@@ -38,7 +52,7 @@ function statsIn(phrase) {
 export function effectsOf(move) {
   if (!move) return null;
   if (move.__effects) return move.__effects;
-  const text = String(move.effect || "");
+  const text = String(TEXT_FIXES[move.name] || move.effect || "");
   const out = { self: {}, target: {}, automated: false, note: "" };
   let m;
   if ((m = text.match(/drains (half|(\d+)%)/i))) out.drain = m[2] ? Number(m[2]) / 100 : 0.5;
@@ -67,35 +81,43 @@ export function effectsOf(move) {
     }
     // stat AND status in one sentence ("Lowers the target's Speed... and poisons it") falls through to the status check below
   }
-  // a status: "Has a 10% chance to burn the target", "Paralyzes the target", "Puts the target to sleep", "Confuses the target"
+  // conditions: read a sentence at a time, and only from sentences that really inflict one ("Has a 10% chance to burn the target",
+  // "Paralyzes the target", "Confuses the target"). A clause can carry its own chance ("... a 10% chance to freeze the target and a
+  // 10% chance to make the target flinch"), and a list of conditions is one of them at random (Tri Attack).
   if (!out.rest) {
-    for (const [re, status] of STATUS_WORDS) {
-      if (!re.test(text)) continue;
-      if (status !== "Flinch" && /cures|heals .*status|prevents|immune|protects|can't be|cannot be|removes|only works|ends|switch/i.test(text) && !/(\d+)% chance/.test(text)) break;
-      const ch = text.match(new RegExp(`(\\d+)% chance to (?:[a-z ]*?)${re.source.replace(/\\/g, "\\")}`, "i")) || text.match(/(\d+)% chance/);
-      if (status === "Flinch") { out.flinchChance = ch ? Number(ch[1]) / 100 : 1; break; }
-      if (/user (?:becomes|is) confused|confuses the user|user falls asleep/i.test(text)) out.statusSelf = true;
-      out.status = status;
-      out.statusChance = move.category === "Status" ? 1 : (ch ? Number(ch[1]) / 100 : 1);
-      break;
+    for (const sentence of text.split(/(?<=[.!])\s+/)) {
+      if (NOT_INFLICTING.test(sentence)) continue;
+      const rampage = sentence.match(/hits? every turn for (\d)-(\d) turns?,? then confuses the user/i);
+      if (rampage) { out.rampage = [Number(rampage[1]), Number(rampage[2])]; continue; }
+      for (const clause of sentence.split(/\s+and\s+(?=a \d+% chance)/i)) {
+        const own = clause.match(/(\d+)% chance/) || sentence.match(/(\d+)% chance/);
+        const chance = /higher chance/i.test(clause) ? 0.3 : own ? Number(own[1]) / 100 : 1;
+        if (/flinch/i.test(clause)) { out.flinchChance = chance; continue; }
+        const found = CONDITION_WORDS.filter(([, re]) => re.test(clause)).map(([k]) => k);
+        if (!found.length || out.status) continue;
+        if (/user (?:becomes|is) confused|confuses the user|user falls asleep/i.test(clause)) out.statusSelf = true;
+        out.status = found[0];
+        if (found.length > 1) out.statusOptions = found;
+        out.statusChance = move.category === "Status" ? 1 : chance;
+      }
     }
   }
-  out.automated = !!(out.drain || out.recoil || out.recoilMax || out.heal || out.rest || out.status || out.flinchChance
+  // "...lowers its Attack, Special Attack and Speed by one stage if it is poisoned" (Venom Drench)
+  if (/\bif (?:it|the target) is poisoned/i.test(text) && Object.keys(out.target).length) out.targetIf = "Poison";
+  // "User faints." (Explosion, Memento, Healing Wish). "If the user faints this turn..." (Destiny Bond) is something else.
+  if (/(?:^|[.!]\s+)(?:the )?user faints\b/i.test(text)) out.selfFaint = true;
+  out.automated = !!(out.drain || out.recoil || out.recoilMax || out.heal || out.rest || out.status || out.flinchChance || out.rampage || out.selfFaint
     || Object.keys(out.self).length || Object.keys(out.target).length);
   const plain = /^inflicts regular damage with no additional effect\.?$/i.test(text.trim()) || !text.trim();
   if (!out.automated && !plain) out.note = text.trim();
   // partly automated: keep the rest of the description for the DM when it says more than we did
-  if (out.automated && /turns?|switch|weather|terrain|swap|copies|transforms|next turn|ally|allies|stockpile|item|ability|priority|critical/i.test(text)) out.note = text.trim();
+  if (out.automated && /turns?|switch|weather|terrain|swap|copies|transforms|next turn|ally|allies|stockpile|item|ability|priority|critical|replacement/i.test(text) && !(out.rampage && !/stockpile|weather/i.test(text))) out.note = text.trim();
+  if (isHandled(move)) out.note = "";   // the battle engine (battleEngine.js) does what the text says
   Object.defineProperty(move, "__effects", { value: out, enumerable: false });
   return out;
 }
 
-/** A stat-stage multiplier: +1 is ×1.5, +2 ×2 ... -1 ×0.67, -2 ×0.5 (accuracy and evasion use thirds). */
-export function stageMult(stage, kind = "stat") {
-  const s = Math.max(-6, Math.min(6, Number(stage) || 0));
-  const base = kind === "acc" ? 3 : 2;
-  return s >= 0 ? (base + s) / base : base / (base - s);
-}
+export { stageMult };
 
 const nameOf = (mon) => mon?.nickname || mon?.name || "The Pokémon";
 const typesOf = (species) => [species?.type1, species?.type2].filter(Boolean);
@@ -153,24 +175,63 @@ export function applyMoveEffects({ move, attacker, hits = [], rng = Math.random 
     }
   };
   if (Object.keys(fx.self).length && am.currentHp !== 0) shift(am, fx.self);
-  if (Object.keys(fx.target).length) for (const h of hits) if (hpOf(h) > 0) shift(h.mon, fx.target);
+  if (Object.keys(fx.target).length) for (const h of hits) if (hpOf(h) > 0 && (!fx.targetIf || h.mon.status === fx.targetIf)) shift(h.mon, h.noDrops ? Object.fromEntries(Object.entries(fx.target).filter(([, n]) => n > 0)) : fx.target);
 
-  // status conditions (one at a time; Confusion only when there's no other condition, the app keeps one)
+  // status conditions. A Pokémon has one major status (Burn, Poison, Paralysis, Sleep, Freeze); Confusion is separate and
+  // can be on top of it (mon.confused: how many of its turns are still confused, js/pokemon/statusEffects.js).
   if (fx.status) {
     const victims = fx.statusSelf ? [attacker] : hits.filter((h) => hpOf(h) > 0);
     for (const v of victims) {
       if (rng() >= fx.statusChance) continue;
+      // a move that lists several (Tri Attack: burn, freeze or paralyze) gives one of them, at random
+      const status = fx.statusOptions ? fx.statusOptions[Math.min(fx.statusOptions.length - 1, Math.floor(rng() * fx.statusOptions.length))] : fx.status;
+      const said = { Burn: "was burned", Poison: "was poisoned", Paralysis: "is paralyzed! It may be unable to move", Sleep: "fell asleep", Freeze: "was frozen solid", Confusion: "became confused" }[status];
+      const loud = move.category === "Status";
+      if (v.noStatus && !fx.statusSelf) { if (loud) messages.push(`It doesn't affect ${nameOf(v.mon)}...`); continue; }
+      if ((IMMUNE[status] || []).some((t) => typesOf(v.species).includes(t)) || (ABILITY_IMMUNE[status] || []).includes(v.mon.ability)) {
+        if (loud) messages.push(`It doesn't affect ${nameOf(v.mon)}...`);
+        continue;
+      }
+      if (status === "Confusion") {
+        if (isConfused(v.mon)) { if (loud) messages.push(`${nameOf(v.mon)} is already confused!`); continue; }
+        startConfusion(v.mon, rng);
+        messages.push(`${nameOf(v.mon)} ${said}!`);
+        log.push(`${nameOf(v.mon)}: Confusion (${v.mon.confused} turns)`);
+        continue;
+      }
       const cur = v.mon.status && v.mon.status !== "None" ? v.mon.status : null;
-      if (cur) { if (move.category === "Status") messages.push(`${nameOf(v.mon)} is already affected!`); continue; }
-      if ((IMMUNE[fx.status] || []).some((t) => typesOf(v.species).includes(t))) { if (move.category === "Status") messages.push(`It doesn't affect ${nameOf(v.mon)}...`); continue; }
-      v.mon.status = fx.status;
-      const said = { Burn: "was burned", Poison: "was poisoned", Paralysis: "is paralyzed! It may be unable to move", Sleep: "fell asleep", Freeze: "was frozen solid", Confusion: "became confused" }[fx.status];
+      if (cur) { if (loud) messages.push(`${nameOf(v.mon)} is already affected!`); continue; }
+      v.mon.status = status;
       messages.push(`${nameOf(v.mon)} ${said}!`);
-      log.push(`${nameOf(v.mon)}: ${fx.status}`);
+      log.push(`${nameOf(v.mon)}: ${status}`);
     }
   }
-  if (fx.flinchChance) for (const h of hits) if (hpOf(h) > 0 && rng() < fx.flinchChance) { messages.push(`${nameOf(h.mon)} flinched!`); log.push(`${nameOf(h.mon)} flinched`); }
+  if (fx.flinchChance) for (const h of hits) if (hpOf(h) > 0 && h.canFlinch !== false && rng() < fx.flinchChance) { messages.push(`${nameOf(h.mon)} flinched!`); log.push(`${nameOf(h.mon)} flinched`); (h.mon.b ||= {}).flinch = true; }
+
+  // Thrash, Outrage, Petal Dance: locked into the move for 2 or 3 turns (mon.rampage), then confused by the fatigue
+  if (fx.rampage && am.currentHp !== 0) {
+    const [lo, hi] = fx.rampage;
+    if (am.rampage?.move === move.name) am.rampage = { ...am.rampage, left: am.rampage.left - 1 };
+    else am.rampage = { move: move.name, left: lo + Math.floor(rng() * (hi - lo + 1)) - 1 };
+    if (am.rampage.left > 0) {
+      messages.push(`${nameOf(am)} is rampaging!`);
+      log.push(`${nameOf(am)} is locked into ${move.name} for ${am.rampage.left} more turn${am.rampage.left === 1 ? "" : "s"}`);
+    } else {
+      delete am.rampage;
+      if (startConfusion(am, rng)) { messages.push(`${nameOf(am)} became confused due to fatigue!`); log.push(`${nameOf(am)}: Confusion (${am.confused} turns), from fatigue`); }
+    }
+  }
+
+  // "User faints." (Explosion, Memento ...), after everything else the move did
+  if (fx.selfFaint && am.currentHp !== 0) {
+    am.currentHp = 0;
+    messages.push(`${nameOf(am)} fainted!`);
+    log.push(`${nameOf(am)} fainted (${move.name})`);
+  }
 
   if (fx.note) log.push(`DM: ${fx.note}`);
   return { messages, log };
 }
+
+/** The move a rampaging Pokémon (Thrash, Outrage, Petal Dance) is locked into, or null. */
+export const lockedMove = (mon) => (mon?.rampage && mon.rampage.left > 0 ? mon.rampage.move : null);

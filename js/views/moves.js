@@ -7,7 +7,7 @@ import { attachInfoTooltip, tooltipTitle, tooltipRow } from "../ui/infoTooltip.j
 export function renderMoves(container, state) {
   container.innerHTML = "";
   container.appendChild(el("h1", { class: "view-title" }, "Move Dex"));
-  container.appendChild(el("p", { class: "view-sub" }, `${state.moves.length} moves (${state.moves.filter(m=>m.stub).length} shown as name-only — no Move List battle data, from newer games).`));
+  container.appendChild(el("p", { class: "view-sub" }, `${state.moves.length} moves.`));
 
   const searchInput = el("input", { type: "text", placeholder: "Search by move name…" });
   searchInput.value = getViewState("moves:search", "");
