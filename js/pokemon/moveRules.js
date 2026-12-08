@@ -10,6 +10,7 @@ import {
 } from "./battleField.js";
 const STAT_LABELS = { atk: "Attack", def: "Defense", spa: "Sp. Atk", spd: "Sp. Def", spe: "Speed", acc: "accuracy", eva: "evasion" };
 import { HANDLED, genericRule } from "./handledMoves.js";
+import { friendshipOf } from "./friendship.js";
 
 export const RULES = {};
 function def(names, rule) {
@@ -43,8 +44,17 @@ const stat = (c, x) => statsOf(c.state, x.mon);
 // =====================================================================================================================
 // TIER 1: nothing to build, or nothing to do
 def("Splash|Celebrate|Hold Hands", { selfOnly: true, noop: true });
-def("Happy Hour", { selfOnly: true, onUse: (c) => { c.field.prizeDouble = true; c.say("Everyone is feeling happy! The prize money will be doubled."); c.note("Happy Hour: the prize money is doubled (tell the players)"); } });
-def("Pay Day", { onHit: (c) => { const n = 5 * levelOf(c.actor.mon); c.field.payDay = (c.field.payDay || 0) + n; c.say("Coins were scattered everywhere!"); c.note(`Pay Day: ${n} coins added to the prize (${c.field.payDay} so far)`); } });
+// Pay Day and Happy Hour: the coins go to the trainer who owns the Pokémon (field.payout, by the trainer's id) and are paid into
+// their money when the DM finishes the battle (js/views/fullturn.js); Happy Hour doubles what the user's side earns.
+def("Happy Hour", { selfOnly: true, onUse: (c) => { c.field.sides[sideOf(c.actor)].happy = true; c.say("Everyone is feeling happy! The prize money will be doubled."); } });
+def("Pay Day", { onHit: (c) => {
+  const n = 5 * levelOf(c.actor.mon);
+  c.field.payDay = (c.field.payDay || 0) + n;
+  c.say("Coins were scattered everywhere!");
+  const a = c.actor;
+  if (a.sourceKind === "player" || a.sourceKind === "team") { c.field.payout = c.field.payout || {}; c.field.payout[a.sourceId] = (c.field.payout[a.sourceId] || 0) + n; }
+  else c.note(`Pay Day: ${n} coins on the ground (nobody's trainer to pay)`);
+} });
 def("Petal Blizzard|Boomburst|Gust|Surf|Earthquake|Sky Uppercut", {});
 def("Hold Back|False Swipe", { floor1: true });
 // moves whose damage rule already lives in data/special_moves.json (fixed, level, half HP, one-hit KO, Endeavor): nothing more to add
@@ -141,8 +151,8 @@ def("Knock Off", { damageMult: (c) => (c.target.mon.item ? 1.5 : 1), onHit: (c, 
 const TYPE_LIST = ["Fighting", "Flying", "Poison", "Ground", "Rock", "Bug", "Ghost", "Steel", "Fire", "Water", "Grass", "Electric", "Psychic", "Ice", "Dragon", "Dark"];
 const hashOf = (s) => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
 def("Hidden Power", { type: (c) => TYPE_LIST[hashOf(c.actor.mon.id || c.actor.mon.name) % TYPE_LIST.length] });   // a steady type per Pokémon: the app has no IVs
-def("Return", { power: (c) => (c.actor.sourceKind === "player" || c.actor.sourceKind === "team" ? 102 : 60) });
-def("Frustration", { power: (c) => (c.actor.sourceKind === "player" || c.actor.sourceKind === "team" ? 1 : 60) });
+def("Return", { power: (c) => Math.max(1, Math.min(102, Math.floor(friendshipOf(c.actor.mon) / 2.5))) });   // friendship / 2.5 (js/pokemon/friendship.js)
+def("Frustration", { power: (c) => Math.max(1, Math.min(102, Math.floor((255 - friendshipOf(c.actor.mon)) / 2.5))) });
 def("Magnitude", { power: (c) => { if (!S(c).mag) { const r = c.rng(); const [m, p] = r < 0.05 ? [4, 10] : r < 0.15 ? [5, 30] : r < 0.35 ? [6, 50] : r < 0.65 ? [7, 70] : r < 0.85 ? [8, 90] : r < 0.95 ? [9, 110] : [10, 150]; S(c).mag = p; c.say(`Magnitude ${m}!`); } return S(c).mag; } });
 // ---- damage worked out differently
 def("Psyshock|Psystrike|Secret Sword", { calc: { defStat: "def" } });
@@ -339,13 +349,23 @@ def("Assurance", { power: (c) => (c.target.mon.b?.hitBy?.length ? 120 : 60) });
 def("Payback", { power: (c) => (moved(c, c.target) ? 100 : 50) });
 def("Stomping Tantrum", { power: (c) => (c.prevFailed ? 150 : 75) });
 def("Retaliate", { power: (c) => (c.ctx.combatants.some((x) => sideOf(x) === sideOf(c.actor) && x !== c.actor && !x.benched && isFainted(c.state, x)) ? 140 : 70) });
-const streakRule = (key, max) => ({
-  power: (c) => c.move.power * Math.pow(2, Math.min(max, c.actor.mon.b?.[key]?.n || 0)),
+// Rollout, Ice Ball and Fury Cutter: the power doubles with each hit in a row. Rollout and Ice Ball also lock the user in (see
+// lockedMoveFor) for five turns, and Defense Curl first doubles them again. A miss, a move that fails or is blocked, a
+// protected or immune target, or the user being stopped (asleep, flinched, ...) ends the streak; the engine clears it when
+// the user is stopped or uses something else (battleEngine.js).
+const streakRule = (key, max, lock) => ({
+  power: (c) => c.move.power * Math.pow(2, Math.min(max, c.actor.mon.b?.[key]?.n || 0)) * (lock && c.actor.mon.b?.curled ? 2 : 1),
   onMiss: (c) => { delete bstate(c.actor.mon)[key]; },
-  after: (c) => { const b = bstate(c.actor.mon); const cur = b[key]; b[key] = { move: c.move.name, n: (cur?.move === c.move.name ? cur.n : 0) + 1 }; if (key === "roll" && b[key].n > 5) delete b[key]; },
+  after: (c) => {
+    const b = bstate(c.actor.mon), cur = b[key];
+    if (!(c.dealt || []).some((d) => !d.protectedBy && d.damage > 0)) { delete b[key]; return; }
+    const n = (cur?.move === c.move.name ? cur.n : 0) + 1;
+    if (lock && n >= 5) delete b[key]; else b[key] = { move: c.move.name, n };
+  },
 });
-def("Rollout|Ice Ball", streakRule("roll", 4));
-def("Fury Cutter", streakRule("cutter", 4));
+def("Rollout|Ice Ball", streakRule("roll", 4, true));
+def("Fury Cutter", streakRule("cutter", 4, false));
+def("Defense Curl", { after: (c) => { bstate(c.actor.mon).curled = true; } });
 def("Echoed Voice", { power: (c) => { const e = c.field.sides[sideOf(c.actor)].echo; return Math.min(200, 40 * Math.min(5, e && e.round >= (c.field.n || 0) - 1 ? e.n + 1 : 1)); }, after: (c) => { const s = c.field.sides[sideOf(c.actor)]; const e = s.echo; s.echo = { n: e && e.round >= (c.field.n || 0) - 1 ? e.n + 1 : 1, round: c.field.n || 0 }; } });
 def("Round", { power: (c) => ((c.field.round.rounds || 0) > 0 ? 120 : 60), after: (c) => { c.field.round.rounds = (c.field.round.rounds || 0) + 1; } });
 def("First Impression|Fake Out", { pre: (c) => ((c.actor.mon.b?.turnsOut || 0) === 0 ? null : "But it failed!") });

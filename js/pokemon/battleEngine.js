@@ -175,7 +175,7 @@ export function resolveAction({ state, combatants, field: field0, actor, move: m
 
   if (!nested) {
     const gate = preMove(ctx, a, move, targets);
-    if (gate.blocked) { res.blocked = gate.blocked; markMoved(); return res; }
+    if (gate.blocked) { res.blocked = gate.blocked; delete ab.roll; delete ab.cutter; markMoved(); return res; }   // a streak (Rollout, Fury Cutter) ends when the user is stopped
   }
   res.moved = true;
   ctx.msgs.push(`${n} used ${move.name}!`);
@@ -185,6 +185,7 @@ export function resolveAction({ state, combatants, field: field0, actor, move: m
     markMoved(); ab.last = { name: move.name, round: field.n || 0 }; field.round.last = { by: a.id, name: move.name };
     (field.round.used ||= []).push(move.name); field.prevAny = field.lastAny; field.lastAny = move.name;
     if (move.name !== "Rage") delete ab.rage;
+    if (ab.cutter && ab.cutter.move !== move.name) delete ab.cutter;   // Fury Cutter only counts uses in a row
     delete ab.torment0;
   }
   if (!ab.used) ab.used = [];

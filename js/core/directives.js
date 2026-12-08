@@ -9,6 +9,7 @@ import { loadSave, writeSave, addBagItem } from "./storage.js";
 import { getDirectives, ackDirectives, getFullTurn } from "./network.js";
 import { addLogEntry } from "./log.js";
 import { handleLevelUp } from "../pokemon/levelUp.js";
+import { friendshipAfterBattle } from "../pokemon/friendship.js";
 import { monIsLiveCombatant } from "../pokemon/battleGate.js";
 
 function findMon(save, monId) {
@@ -101,6 +102,11 @@ async function applyDirectives(state) {
       save.eggs = Array.isArray(save.eggs) ? save.eggs : [];
       if (!save.eggs.some((e) => e.id === d.payload.eggId)) save.eggs.push({ id: d.payload.eggId, received: Date.now() });
       addLogEntry("The DM gave you an Egg. Something is moving inside...");
+    } else if (d.kind === "battleEnd") {
+      // the battle is over: Pay Day's coins go into your money, and the Pokémon that fought (and those left in the box) change friendship
+      const cash = Math.max(0, Number(d.payload.cash) || 0);
+      if (cash) { save.trainer.cash = (Number(save.trainer.cash) || 0) + cash; addLogEntry(`You collected £${cash} from Pay Day.`); }
+      for (const line of friendshipAfterBattle(save, d.payload.used || [])) addLogEntry(line);
     } else if (d.kind === "giveItem") {
       addBagItem(save, d.payload.name, d.payload.qty || 1);
       addLogEntry(`The DM gave you ${d.payload.qty || 1}× ${d.payload.name}.`);

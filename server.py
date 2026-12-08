@@ -250,7 +250,7 @@ def clean_field(raw):
         if depth > 6:
             return False
         if isinstance(v, dict):
-            return len(v) <= 60 and all(isinstance(k, str) and len(k) <= 40 and fine(x, depth + 1) for k, x in v.items())
+            return len(v) <= 60 and all(isinstance(k, str) and len(k) <= 64 and fine(x, depth + 1) for k, x in v.items())
         if isinstance(v, list):
             return len(v) <= 80 and all(fine(x, depth + 1) for x in v)
         return v is None or isinstance(v, (bool, int, float)) or (isinstance(v, str) and len(v) <= 120)
@@ -3336,6 +3336,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             level = max(1, min(100, level))
             queue_directive(state, target_id, "setLevel", {"monId": mon_id, "level": level})
             log_battle(state, "Dungeon Master", data.get("logText") or f"{(data.get('trainerName') or 'A trainer')}'s {(data.get('monName') or 'Pokémon')} was granted levels by the DM — now Level {level}.")
+            return {"ok": True}
+
+        if action == "battleEnd":
+            # the battle is over: tell this trainer which of their Pokémon fought (friendship) and what Pay Day earned (money);
+            # their own app applies it (js/core/directives.js), because the save lives on their device
+            if not isinstance(target_id, str) or not target_id:
+                return {"error": "bad request"}
+            used = [m for m in (data.get("used") or []) if isinstance(m, str) and len(m) <= 80][:12]
+            cash = data.get("cash")
+            cash = max(0, min(1_000_000, cash)) if isinstance(cash, int) and not isinstance(cash, bool) else 0
+            queue_directive(state, target_id, "battleEnd", {"used": used, "cash": cash})
+            if cash:
+                log_battle(state, "Dungeon Master", f"{_text(data.get('trainerName'), MAX_NAME) or 'A trainer'} collected £{cash} from Pay Day.")
             return {"ok": True}
 
         if action == "giveEgg":

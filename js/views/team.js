@@ -11,6 +11,8 @@ import { goToPokemon, goToStatCalc } from "../core/navState.js";
 import { getFullTurn } from "../core/network.js";
 import { monIsLiveCombatant } from "../pokemon/battleGate.js";
 import { sheetPlate, sheetSection } from "../ui/sheet.js";
+import { gendersFor, rollGender, ensureGender, GENDER_NAMES, GENDER_SYMBOL } from "../pokemon/gender.js";
+import { friendshipOf, friendshipLabel, clampFriendship, FRIENDSHIP_MAX } from "../pokemon/friendship.js";
 
 // Persistent party (max 6) + PC box, saved to this browser's localStorage.
 // Nothing here is shared reference data like the rest of the app — it's
@@ -131,6 +133,7 @@ export function renderTeam(container, state) {
 
   function monCard(mon, list, index, isParty) {
     const species = state.pokemonByName.get(mon.name);
+    if (ensureGender(mon)) writeSave(save);   // a Pokémon from before genders gets one rolled
     const level = Math.min(100, Math.max(1, Number(mon.level) || 1));
     const maxHp = species ? calcAllStats(species, level, 15, 0, 1).hp : null;
     if (mon.currentHp === null && maxHp !== null) mon.currentHp = maxHp;
@@ -139,6 +142,7 @@ export function renderTeam(container, state) {
       options: pokemonNames, initial: mon.name, placeholder: "Pick a species…",
       onSelect: (n) => {
         mon.name = n; mon.dex = state.pokemonByName.get(n)?.dex ?? null; mon.ability = ""; mon.currentHp = null;
+        mon.gender = rollGender(n);   // a new species rolls a new gender (change it in the Gender box)
         addLogEntry(`${mon.nickname || n} joined your ${isParty ? "party" : "PC box"} as a ${n}.`);
         persist();
       },
@@ -197,6 +201,14 @@ export function renderTeam(container, state) {
     const abilitySelect = el("select", {}, [el("option", { value: "" }, "None"), ...abilityChoicesFor(mon.name).map((a) => el("option", { value: a }, a))]);
     abilitySelect.value = mon.ability || "";
     abilitySelect.addEventListener("input", () => { mon.ability = abilitySelect.value; writeSave(save); });
+    const genderOptions = gendersFor(mon.name);
+    const genderSelect = el("select", { "aria-label": "Gender" }, genderOptions.map((g) => el("option", { value: g }, `${GENDER_SYMBOL[g] ? GENDER_SYMBOL[g] + " " : ""}${GENDER_NAMES[g]}`)));
+    genderSelect.value = genderOptions.includes(mon.gender || "") ? (mon.gender || "") : genderOptions[0];
+    if ((mon.gender || "") !== genderSelect.value) mon.gender = genderSelect.value;
+    genderSelect.disabled = genderOptions.length === 1;
+    genderSelect.addEventListener("input", () => { mon.gender = genderSelect.value; writeSave(save); persist(); });
+    const friendInput = el("input", { type: "number", min: "0", max: String(FRIENDSHIP_MAX), value: String(friendshipOf(mon)), "aria-label": "Friendship" });
+    friendInput.addEventListener("change", () => { mon.friendship = clampFriendship(friendInput.value || 0); writeSave(save); persist(); });
     const statusSelect = el("select", {}, STATUS_OPTIONS.map((s) => el("option", { value: s }, s)));
     statusSelect.value = mon.status || "None";
     statusSelect.addEventListener("input", () => { mon.status = statusSelect.value; writeSave(save); });
@@ -271,6 +283,7 @@ export function renderTeam(container, state) {
       species ? spriteImg(species.dex, { back: false, alt: "", className: "mon-row-sprite" }) : el("span", { class: "mon-row-sprite empty", "aria-hidden": "true" }),
       el("div", { class: "mon-row-name" }, [
         el("span", { class: "name" }, name),
+        el("span", { class: `mon-row-gender g-${(mon.gender || "n").toLowerCase()}`, title: `${GENDER_NAMES[mon.gender || ""]} · friendship ${friendshipOf(mon)}/${FRIENDSHIP_MAX} (${friendshipLabel(friendshipOf(mon))})` }, mon.name ? (GENDER_SYMBOL[mon.gender || ""] || "–") : ""),
         species ? el("span", { class: "mon-row-types" }, [typePill(species.type1), species.type2 ? typePill(species.type2) : null].filter(Boolean)) : null,
       ].filter(Boolean)),
       el("span", { class: "mon-row-level" }, [el("small", {}, "Lv"), String(level)]),
@@ -321,6 +334,11 @@ export function renderTeam(container, state) {
           field("Ability", abilitySelect),
           field("Status", statusSelect),
         ]),
+        el("div", { class: "grid-2" }, [
+          field("Gender", genderSelect),
+          el("label", { class: "field" }, [el("span", {}, `Friendship / ${FRIENDSHIP_MAX} (${friendshipLabel(friendshipOf(mon))})`), friendInput]),
+        ]),
+        el("p", { class: "formula-note" }, `Friendship rises when it fights in a battle (+1) and when it levels up (+3 a level). It falls by 10 when it is traded to you, and by 2 each battle once it has sat in the box for 5 battles in a row.`),
         field("Held Item", itemCombo),
         el("div", { class: "grid-2" }, [field("Move 1", moveCombos[0]), field("Move 2", moveCombos[1])]),
         el("div", { class: "grid-2" }, [field("Move 3", moveCombos[2]), field("Move 4", moveCombos[3])]),

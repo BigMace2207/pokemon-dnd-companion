@@ -1,6 +1,7 @@
 import { monWithLevel } from "../pokemon/battleLabels.js";
 import { el, field, typePill } from "../ui/components.js";
 import { loadSave, writeSave, newMon, addBagItem } from "../core/storage.js";
+import { friendshipForTrade } from "../pokemon/friendship.js";
 import { pingTrainer, listTrainers, getTrainerTeam, sendToTrainer, getInbox, ackInbox, sendNoteToDm } from "../core/network.js";
 import { registerInterval } from "../core/intervals.js";
 import { getHiddenTrainerIds, hideTrainerId, unhideTrainerId } from "../core/hiddenTrainers.js";
@@ -97,6 +98,7 @@ export function renderTrainersOnline(container, state) {
       acceptBtn.addEventListener("click", async () => {
         if (m.type === "pokemon" && m.payload) {
           const mon = { ...newMon(), ...m.payload, id: newMon().id };
+          friendshipForTrade(mon);   // traded: it misses its old trainer
           if (save.party.length < 6) save.party.push(mon); else save.pc.push(mon);
         } else if (m.type === "cash") {
           save.trainer.cash = (Number(save.trainer.cash) || 0) + (Number(m.payload?.amount) || 0);

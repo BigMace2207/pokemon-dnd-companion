@@ -8,6 +8,8 @@
 import { el } from "../ui/components.js";
 import { DEFAULT_GAME, battleMoves } from "../core/data.js";
 import { calcAllStats } from "./calc.js";
+import { friendshipForLevels } from "./friendship.js";
+import { playLevelUpFx } from "../fx/levelUpFx.js";
 
 // Moves learned strictly above fromLevel, up to and including toLevel,
 // de-duplicated (a move can appear at the same level across regional
@@ -123,6 +125,8 @@ export async function handleLevelUp(state, mon, fromLevel, toLevel) {
   const species = state.pokemonByName.get(mon.name);
   if (!species) return;
   if (toLevel > fromLevel) {
+    friendshipForLevels(mon, fromLevel, toLevel);   // levelling up makes friends
+    playLevelUpFx({ dex: species.dex, name: mon.nickname || mon.name, from: fromLevel, toLevel });
     const clamp = (l) => Math.min(100, Math.max(1, Number(l) || 1));
     const gained = calcAllStats(species, clamp(toLevel), 15, 0, 1).hp - calcAllStats(species, clamp(fromLevel), 15, 0, 1).hp;
     const max = calcAllStats(species, clamp(toLevel), 15, 0, 1).hp;

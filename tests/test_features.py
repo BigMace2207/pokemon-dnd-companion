@@ -901,6 +901,20 @@ class BattleTurns(Base):
         dm_save(field="rain")
         self.assertIsNone(self.ft()["field"], "a field that isn't an object clears it")
 
+    def test_the_end_of_a_battle_pays_pay_day_and_tells_each_trainer_who_fought(self):
+        long_id = "trainer-" + "a1b2c3d4-" * 4 + "e5f6"   # real trainer ids are longer than 40 characters
+        field = {"payout": {long_id: 500}, "sides": {"A": {"happy": True}, "B": {}}}
+        out = call(self.base, "POST", "/api/dm/action", {"campaignId": self.cid, "token": self.dm, "action": "fullTurnSave", "combatants": self.ft()["combatants"],
+                    "currentIndex": 0, "round": 1, "turnId": "c-mia", "phase": "live", "field": field}, token=self.owner)[1]
+        self.assertEqual(out, {"ok": True})
+        self.assertEqual(self.ft()["field"]["payout"], {long_id: 500})
+        end = lambda **kw: call(self.base, "POST", "/api/dm/action", {"campaignId": self.cid, "token": self.dm, "action": "battleEnd", "targetId": "id-member", **kw}, token=self.owner)[1]
+        self.assertEqual(end(used=["p1", 7, "x" * 200], cash=1000, trainerName="Mia"), {"ok": True})
+        self.assertEqual(end(cash="lots"), {"ok": True})
+        self.assertEqual(call(self.base, "POST", "/api/dm/action", {"campaignId": self.cid, "token": self.dm, "action": "battleEnd", "cash": 5}, token=self.owner)[1].get("error"), "bad request")
+        sent = [d for d in call(self.base, "GET", f"/api/directives/id-member?campaignId={self.cid}", token=self.member)[1].get("directives", []) if d["kind"] == "battleEnd"]
+        self.assertEqual([d["payload"] for d in sent], [{"used": ["p1"], "cash": 1000}, {"used": [], "cash": 0}], "only sane ids and a whole number of coins get through")
+
     def test_a_fainted_pokemon_is_replaced_from_the_bench_without_using_a_turn(self):
         down = {**self.combatants[1], "mon": {**self.combatants[1]["mon"], "currentHp": 0}}
         bench = {"id": "c-mia2", "sourceKind": "player", "sourceId": "id-member", "sourceLabel": "Mia", "side": "A", "benched": True, "mon": {"id": "p2", "name": "Squirtle", "currentHp": 25}}

@@ -77,7 +77,7 @@ test("tier 1: do-nothing moves say so; Pay Day and Happy Hour record the prize",
   const bt = battle();
   assert.ok(said(use(bt, "Splash", { at: [bt.a] }), /nothing happened/i));
   use(bt, "Pay Day"); assert.equal(bt.field.payDay, 250, "five times the user's level");
-  use(bt, "Happy Hour", { at: [bt.a] }); assert.equal(bt.field.prizeDouble, true);
+  use(bt, "Happy Hour", { at: [bt.a] }); assert.equal(bt.field.sides.A.happy, true);
 });
 
 test("tier 1: moves that already had a damage rule still deal it, with no leftover note", () => {
@@ -558,4 +558,42 @@ test("a switched-out Pokémon loses what only lasts while it is out", () => {
 
 test("a Pokémon that fainted can't be hit again and a faint ends its own end-of-round effects", () => {
   const bt = battle(); bt.b.mon.currentHp = 0; bt.b.mon.status = "Burn"; const ctx = endRound(bt); assert.equal(hp(bt.b), 0); assert.ok(!ctx.msgs.some((m) => /burn/.test(m)));
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+test("Rollout: five uses in a row, then the lock ends; Defense Curl doubles it; being stopped ends it", () => {
+  const big = { bm: { level: 100 }, b: "Snorlax" };
+  const five = battle(big);
+  const dmg = [];
+  for (let i = 0; i < 5; i++) { assert.equal(F.lockedMoveFor(five.a.mon), i ? "Rollout" : null, `locked before use ${i + 1}`); dmg.push(use(five, "Rollout").hits[0].damage); }
+  assert.equal(F.lockedMoveFor(five.a.mon), null, "free again after the fifth");
+  assert.ok(dmg[4] > dmg[0] * 8, "16 times the first by the fifth");
+  const curl = battle(big); use(curl, "Defense Curl", { at: [curl.a] });
+  const plain = battle(big);
+  assert.ok(use(curl, "Rollout").hits[0].damage > use(plain, "Rollout").hits[0].damage * 1.7, "Defense Curl doubles it");
+  const sleepy = battle(big); use(sleepy, "Rollout"); assert.equal(F.lockedMoveFor(sleepy.a.mon), "Rollout");
+  sleepy.a.mon.status = "Sleep"; sleepy.a.mon.sleepLeft = 3; use(sleepy, "Rollout");
+  assert.equal(F.lockedMoveFor(sleepy.a.mon), null, "falling asleep ends the roll");
+  const shield = battle(big); use(shield, "Protect", { by: shield.b, at: [shield.b] }); use(shield, "Rollout"); assert.equal(F.lockedMoveFor(shield.a.mon), null, "a protected target ends the roll");
+});
+
+test("Fury Cutter: only counts uses in a row", () => {
+  const fc = battle({ b: "Snorlax", bm: { level: 100 } });
+  const first = use(fc, "Fury Cutter").hits[0].damage; use(fc, "Fury Cutter"); use(fc, "Tackle"); 
+  const again = use(fc, "Fury Cutter").hits[0].damage;
+  assert.ok(again < first * 1.3 && again > first * 0.7, "another move in between starts it over");
+});
+
+test("Pay Day goes to the trainer who owns the Pokémon, and Happy Hour marks the side", () => {
+  const bt = battle(); bt.a.sourceKind = "player"; bt.a.sourceId = "trainer-1";
+  use(bt, "Pay Day"); use(bt, "Pay Day");
+  assert.equal(bt.field.payout["trainer-1"], 500, "5 × level 50, twice");
+  const npc = battle(); use(npc, "Pay Day"); assert.equal(npc.field.payout, undefined, "an NPC's coins go to nobody");
+  use(bt, "Happy Hour", { at: [bt.a] }); assert.equal(bt.field.sides.A.happy, true);
+});
+
+test("Return and Frustration follow friendship", () => {
+  const hi = battle({ am: { friendship: 255 } }), lo = battle({ am: { friendship: 0 } });
+  assert.ok(use(hi, "Return").hits[0].damage > use(lo, "Return").hits[0].damage * 5);
+  assert.ok(use(lo, "Frustration").hits[0].damage > use(hi, "Frustration").hits[0].damage * 5);
 });

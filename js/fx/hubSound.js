@@ -187,6 +187,10 @@ export function hubSound(kind, x = null) {
   const w = typeof window !== "undefined" ? window.innerWidth || 1 : 1;
   const pan = x == null ? 0 : ((x / w) * 2 - 1) * 0.8;
   switch (kind) {
+    case "levelup":   // a quick rising chime: the first four notes of a major arpeggio, then the octave held
+      [0, 4, 7, 12].forEach((st, i) => voice({ freq: note(523.25, st), type: "triangle", at: i * 0.085, attack: 0.006, decay: i === 3 ? 0.9 : 0.3, gain: 0.07, pan, verb: 0.7 }));
+      voice({ freq: note(1046.5, 7), at: 0.34, attack: 0.01, decay: 0.8, gain: 0.04, pan, verb: 0.8, detune: 5 });
+      break;
     case "tick":
       voice({ freq: 1760, decay: 0.16, gain: 0.07, pan, verb: 0.5 });
       voice({ freq: 2637, decay: 0.1, gain: 0.03, pan, verb: 0.6 });

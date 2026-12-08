@@ -363,6 +363,16 @@ export function renderFullTurn(container, state, token) {
       return { c, check, row: el("label", { class: "bc-level-row" }, [check, el("span", {}, `${labelFor(c)} · Lv ${c.mon.level || 1} → ${Math.min(100, (Number(c.mon.level) || 1) + 1)}`)]) };
     });
     const levels = el("input", { type: "number", min: "1", max: "10", value: "1", class: "bc-level-count", "aria-label": "Levels to give" });
+    // who fought, and the coins their Pay Day scattered (doubled by Happy Hour on their side): sent to each trainer's own app,
+    // which pays the money and updates their Pokémon's friendship (js/core/directives.js)
+    const owners = new Map();
+    for (const c of players) {
+      const o = owners.get(c.sourceId) || { c, used: new Set(), cash: 0 };
+      o.used.add(c.mon.id);
+      o.cash = (field.payout?.[c.sourceId] || 0) * (field.sides?.[c.side === "B" ? "B" : "A"]?.happy ? 2 : 1);
+      owners.set(c.sourceId, o);
+    }
+    const payNote = [...owners.values()].filter((o) => o.cash > 0).map((o) => `${ownerName(o.c)} £${o.cash}`).join(", ");
     const overlay = el("div", { class: "modal-overlay" });
     const close = () => overlay.remove();
     const end = async (giveLevels) => {
@@ -374,6 +384,9 @@ export function renderFullTurn(container, state, token) {
           await dmAction(token, "giveLevel", { targetId: c.sourceId, monId: c.mon.id, level: to, trainerName: ownerName(c), monName: c.mon.nickname || c.mon.name,
             logText: `${labelFor(c)} grew to Level ${to} after the battle!` });
         }
+      }
+      for (const [sourceId, o] of owners) {
+        await dmAction(token, "battleEnd", { targetId: sourceId, used: [...o.used], cash: o.cash, trainerName: ownerName(o.c) });
       }
       close();
       combatants = []; currentIndex = 0; round = 1; field = newField(); targetId = null; phase = "draft"; fleeRequest = null;
@@ -390,6 +403,7 @@ export function renderFullTurn(container, state, token) {
       rows.length
         ? el("p", { class: "view-sub" }, "Level up the Pokémon that fought? Tick who, and how many levels each.")
         : el("p", { class: "view-sub" }, "No player Pokémon took part. The roster clears."),
+      payNote ? el("p", { class: "view-sub" }, `Pay Day money goes into their bags: ${payNote}.`) : null,
       ...(rows.length ? [el("div", { class: "bc-level-list" }, rows.map((r) => r.row)), el("label", { class: "bc-level-n" }, ["Levels each ", levels])] : []),
       el("div", { class: "bc-stack" }, [rows.length ? levelBtn : null, skipBtn, cancelBtn].filter(Boolean)),
     ]));

@@ -27,6 +27,7 @@
 import { el, makeCombo } from "../ui/components.js";
 import { confirmDialog, promptDialog } from "../systems/dnd5e/ui.js";
 import { loadSave, writeSave, addBagItem, useBagItem, bagEntries, newMon } from "../core/storage.js";
+import { friendshipForTrade } from "../pokemon/friendship.js";
 import {
   hubSync, hubOp, getNpcs, getNpc, getWildList, getWildMon, listTrainers, getTrainerTeam, getFullTurn, dmAction,
   getActiveCampaign, getRoster, sendToTrainer, getInbox, ackInbox,
@@ -667,6 +668,7 @@ export function renderHub(container, state) {
       const from = m.fromName || "A trainer";
       if (m.type === "pokemon" && m.payload) {
         const mon = { ...newMon(), ...m.payload, id: newMon().id };
+        friendshipForTrade(mon);   // traded: it misses its old trainer
         if (s.party.length < 6) s.party.push(mon); else s.pc.push(mon);
         said.push(`${from} sent you ${mon.nickname || mon.name}${s.party.includes(mon) ? "" : " (in your PC)"}`);
       } else if (m.type === "cash") {
