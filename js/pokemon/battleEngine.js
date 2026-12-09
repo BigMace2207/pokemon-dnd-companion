@@ -517,6 +517,7 @@ export function describeResult(res, actorLabel, label) {
 export function tickRound({ state, combatants, field, rng = Math.random }) {
   const ctx = { state, combatants, field: normField(field), rng, msgs: [], log: [] };
   endOfRound(ctx);
+  for (const c of combatants) delete c.plan;   // the moves picked for the round (priority brackets) are used up
   return { messages: ctx.msgs, log: ctx.log };
 }
 

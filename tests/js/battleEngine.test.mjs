@@ -12,7 +12,8 @@ globalThis.fetch = async (path) => {
   return { ok: true, status: 200, json: async () => JSON.parse(text) };
 };
 const { loadData } = await import("../../js/core/data.js");
-const { resolveAction, preMove } = await import("../../js/pokemon/battleEngine.js");
+const { resolveAction, preMove, tickRound } = await import("../../js/pokemon/battleEngine.js");
+const { movePriority } = await import("../../js/pokemon/priority.js");
 const F = await import("../../js/pokemon/battleField.js");
 const { effectsOf } = await import("../../js/pokemon/moveEffects.js");
 const { HANDLED } = await import("../../js/pokemon/handledMoves.js");
@@ -596,4 +597,21 @@ test("Return and Frustration follow friendship", () => {
   const hi = battle({ am: { friendship: 255 } }), lo = battle({ am: { friendship: 0 } });
   assert.ok(use(hi, "Return").hits[0].damage > use(lo, "Return").hits[0].damage * 5);
   assert.ok(use(lo, "Frustration").hits[0].damage > use(hi, "Frustration").hits[0].damage * 5);
+});
+
+test("priority brackets: a planned priority move acts before a faster Pokémon, a negative one after, and the round clears the plans", () => {
+  const slow = cb("slow", "A", mon("Snorlax")), fast = cb("fast", "B", mon("Jolteon"));
+  const order = () => F.sortBySpeed(state, F.newField(), [slow, fast]).map((c) => c.id);
+  assert.deepEqual(order(), ["fast", "slow"], "speed alone");
+  slow.plan = "Quick Attack"; assert.deepEqual(order(), ["slow", "fast"], "+1 beats the faster Pokémon");
+  fast.plan = "Extreme Speed"; assert.deepEqual(order(), ["fast", "slow"], "+2 beats +1");
+  fast.plan = "Counter"; slow.plan = "Tackle"; assert.deepEqual(order(), ["slow", "fast"], "-5 acts last");
+  const trick = F.newField(); trick.rooms.trick = 3; slow.plan = "Tackle"; fast.plan = "Tackle";
+  assert.deepEqual(F.sortBySpeed(state, trick, [slow, fast]).map((c) => c.id), ["slow", "fast"], "Trick Room reverses speed inside a bracket");
+  slow.plan = "Quick Attack"; assert.equal(order()[0], "slow");
+  const bt = { list: [slow, fast], field: F.newField() };
+  tickRound({ state, combatants: bt.list, field: bt.field, rng: consts(0.5) });
+  assert.equal(slow.plan, undefined);
+  const glide = F.newField(); glide.terrain = { type: "grassy", turns: 5 };
+  assert.equal(movePriority("Grassy Glide", glide), 1); assert.equal(movePriority("Grassy Glide", F.newField()), 0);
 });

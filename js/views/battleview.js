@@ -84,7 +84,7 @@ function hpPct(state, mon) {
 // unchanged encounter no longer causes a visible flash every poll.
 function snapshotOf(fullTurn, logEntries) {
   const combatants = fullTurn.combatants.map((c) => [
-    c.id, c.side, c.benched ? 1 : 0, c.mon.currentHp, c.mon.status, c.mon.name, c.mon.nickname, c.mon.level, c.mon.item, c.mon.ability, JSON.stringify(c.mon.stages || {}), c.mon.confused || 0, JSON.stringify(c.mon.b || 0),
+    c.id, c.side, c.benched ? 1 : 0, c.mon.currentHp, c.mon.status, c.mon.name, c.mon.nickname, c.mon.level, c.mon.item, c.mon.ability, JSON.stringify(c.mon.stages || {}), c.mon.confused || 0, JSON.stringify(c.mon.b || 0), c.plan || "",
   ].join(":"));
   return JSON.stringify([fullTurn.phase, fullTurn.background, fullTurn.currentIndex, fullTurn.round, fullTurn.turnId, fullTurn.acted?.combatantId, fullTurn.acted?.text, fullTurn.spreadHitsAllies, JSON.stringify(fullTurn.field || 0), combatants, logEntries.length, logEntries[logEntries.length - 1]?.id, fullTurn.fleeRequest?.at, fullTurn.fleeAnswer?.at]);
 }

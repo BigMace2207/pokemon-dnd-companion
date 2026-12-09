@@ -23,6 +23,7 @@
 
 import { calcAllStats } from "./calc.js";
 import { stageMult } from "./stages.js";
+import { bracketOf } from "./priority.js";
 
 export const sideOf = (c) => c.side || "A";
 export const nameOf = (mon) => mon?.nickname || mon?.name || "The Pokémon";
@@ -323,6 +324,8 @@ export function sleepBlocked(ctx, c) {
 export function sortBySpeed(state, field, list, getTiebreak = (c) => c.tiebreak ?? -1) {
   const f = normField(field), trick = (f.rooms.trick || 0) > 0;
   list.sort((a, b) => {
+    const pa = bracketOf(a, f), pb = bracketOf(b, f);
+    if (pa !== pb) return pb - pa;   // the move's priority bracket first (+1 beats 0 beats -1), then speed
     if (a.priority !== b.priority) return a.priority ? -1 : 1;
     const sa = speedOf(state, f, a), sb = speedOf(state, f, b);
     if (sb !== sa) return trick ? sa - sb : sb - sa;

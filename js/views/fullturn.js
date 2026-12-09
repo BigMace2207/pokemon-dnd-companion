@@ -16,6 +16,7 @@ import { isConfused, clearVolatile } from "../pokemon/statusEffects.js";
 import { resolveAction, tickRound, enterNewcomers, describeResult, isTrapped } from "../pokemon/battleEngine.js";
 import { newField, normField, sortBySpeed, lockedMoveFor, moveBlockedReason, fieldSummary } from "../pokemon/battleField.js";
 import { ruleFor } from "../pokemon/moveRules.js";
+import { movePriority, priorityLabel } from "../pokemon/priority.js";
 import { combatantLabel, ownerName, monName } from "../pokemon/battleLabels.js";
 import { el, field as formField } from "../ui/components.js";
 import {
@@ -121,7 +122,7 @@ export function renderFullTurn(container, state, token) {
   // Players' moves change HP and record their choice on the server, so this console keeps itself up to date (without
   // this, clicking Next Turn would save over a player's damage with an old copy). It never redraws while you're typing.
   let lastRemote = "";
-  const remoteSig = (f) => JSON.stringify([f.combatants?.map((c) => [c.id, c.benched ? 1 : 0, c.mon?.currentHp, c.mon?.status, c.mon?.confused, c.mon?.id, JSON.stringify(c.mon?.b || 0)]), JSON.stringify(f.field || 0), f.currentIndex, f.round, f.phase, f.turnId, f.acted?.combatantId, f.acted?.text, f.fleeRequest?.at]);
+  const remoteSig = (f) => JSON.stringify([f.combatants?.map((c) => [c.id, c.benched ? 1 : 0, c.mon?.currentHp, c.mon?.status, c.mon?.confused, c.mon?.id, JSON.stringify(c.mon?.b || 0), c.plan || ""]), JSON.stringify(f.field || 0), f.currentIndex, f.round, f.phase, f.turnId, f.acted?.combatantId, f.acted?.text, f.fleeRequest?.at]);
   registerInterval(setInterval(async () => {
     if (document.hidden || !document.body.contains(container)) return;
     const remote = await getFullTurn();
@@ -422,7 +423,7 @@ export function renderFullTurn(container, state, token) {
       return;
     }
     const table = el("table", { class: "data-table" }, [
-      el("thead", {}, el("tr", {}, ["#", "Out", "Combatant", "Side", "Speed", "HP", "Status", "Priority", "Tiebreak", ""].map((h) => el("th", {}, h)))),
+      el("thead", {}, el("tr", {}, ["#", "Out", "Combatant", "Side", "Speed", "HP", "Status", "Move this round", "Priority", "Tiebreak", ""].map((h) => el("th", {}, h)))),
       el("tbody", {}, order.map((c, i) => {
         // Out: on the field (taking turns) or waiting on the bench
         const outCheck = el("input", { type: "checkbox", "aria-label": `${labelFor(c)} is out on the field`, title: "On the field (untick to put it on the bench)" });
@@ -446,6 +447,18 @@ export function renderFullTurn(container, state, token) {
         // gotcha as the "disabled" battle-party-btn in battleview.js).
         sideSelect.value = c.side === "B" ? "B" : "A";
         sideSelect.addEventListener("change", () => { c.side = sideSelect.value; persist(); render(); });
+        // the move this Pokémon picked: a priority move (Quick Attack +1, Protect +4, Trick Room -7 ...) puts it in a higher or lower bracket
+        const planSelect = el("select", { class: "bc-plan-select", "aria-label": `${labelFor(c)}'s move this round`, title: "Pick the move it chose, so priority moves go first (or last)" }, [
+          el("option", { value: "" }, "—"),
+          ...(c.mon.moves || []).filter(Boolean).map((mv) => el("option", { value: mv }, `${mv}${movePriority(mv, field) ? ` (${priorityLabel(movePriority(mv, field))})` : ""}`)),
+        ]);
+        planSelect.value = c.plan && (c.mon.moves || []).includes(c.plan) ? c.plan : "";
+        planSelect.addEventListener("change", () => {
+          const up = activeCombatant()?.id;
+          if (planSelect.value) c.plan = planSelect.value; else delete c.plan;
+          followTurn(up);   // the turn stays with whoever is up, even if the order shifts
+          persist(); render();
+        });
         const priorityCheck = el("input", { type: "checkbox" });
         priorityCheck.checked = c.priority;
         priorityCheck.style.width = "auto";
@@ -473,6 +486,7 @@ export function renderFullTurn(container, state, token) {
           el("td", {}, String(stats?.spe ?? "?")),
           el("td", {}, `${hp ?? "?"} / ${max ?? "?"}${hp === 0 ? " (fainted)" : ""}`),
           el("td", {}, (c.mon.status || "None") + (isConfused(c.mon) ? " + Confused" : "")),
+          el("td", {}, planSelect),
           el("td", {}, priorityCheck),
           el("td", {}, tieBtn),
           el("td", {}, removeBtn),
