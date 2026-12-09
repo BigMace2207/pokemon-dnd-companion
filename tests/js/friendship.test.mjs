@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { gendersFor, rollGender, ensureGender, validGender } from "../../js/pokemon/gender.js";
-import { friendshipOf, changeFriendship, friendshipForLevels, friendshipForTrade, friendshipAfterBattle, friendshipLabel } from "../../js/pokemon/friendship.js";
+import { friendshipOf, changeFriendship, friendshipForLevels, friendshipForTrade, friendshipAfterBattle } from "../../js/pokemon/friendship.js";
 
 test("gender: genderless, single-gender and ordinary species", () => {
   assert.deepEqual(gendersFor("Magnemite"), [""]);
@@ -34,7 +34,6 @@ test("friendship: starts at 70, rises with levels, falls when traded, stays in 0
   assert.equal(friendshipForTrade(m), -10); assert.equal(m.friendship, 78);
   changeFriendship(m, 999); assert.equal(m.friendship, 255);
   changeFriendship(m, -999); assert.equal(m.friendship, 0);
-  assert.ok(friendshipLabel(255) !== friendshipLabel(0));
 });
 
 test("friendship: fighting raises it; five battles in the box in a row lowers it, and fighting resets the count", () => {

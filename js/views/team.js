@@ -12,7 +12,7 @@ import { getFullTurn } from "../core/network.js";
 import { monIsLiveCombatant } from "../pokemon/battleGate.js";
 import { sheetPlate, sheetSection } from "../ui/sheet.js";
 import { gendersFor, rollGender, ensureGender, GENDER_NAMES, GENDER_SYMBOL } from "../pokemon/gender.js";
-import { friendshipOf, friendshipLabel, clampFriendship, FRIENDSHIP_MAX } from "../pokemon/friendship.js";
+import { friendshipOf, clampFriendship, FRIENDSHIP_MAX } from "../pokemon/friendship.js";
 
 // Persistent party (max 6) + PC box, saved to this browser's localStorage.
 // Nothing here is shared reference data like the rest of the app — it's
@@ -283,7 +283,7 @@ export function renderTeam(container, state) {
       species ? spriteImg(species.dex, { back: false, alt: "", className: "mon-row-sprite" }) : el("span", { class: "mon-row-sprite empty", "aria-hidden": "true" }),
       el("div", { class: "mon-row-name" }, [
         el("span", { class: "name" }, name),
-        el("span", { class: `mon-row-gender g-${(mon.gender || "n").toLowerCase()}`, title: `${GENDER_NAMES[mon.gender || ""]} · friendship ${friendshipOf(mon)}/${FRIENDSHIP_MAX} (${friendshipLabel(friendshipOf(mon))})` }, mon.name ? (GENDER_SYMBOL[mon.gender || ""] || "–") : ""),
+        el("span", { class: `mon-row-gender g-${(mon.gender || "n").toLowerCase()}`, title: `${GENDER_NAMES[mon.gender || ""]} · friendship ${friendshipOf(mon)}/${FRIENDSHIP_MAX}` }, mon.name ? (GENDER_SYMBOL[mon.gender || ""] || "–") : ""),
         species ? el("span", { class: "mon-row-types" }, [typePill(species.type1), species.type2 ? typePill(species.type2) : null].filter(Boolean)) : null,
       ].filter(Boolean)),
       el("span", { class: "mon-row-level" }, [el("small", {}, "Lv"), String(level)]),
@@ -336,9 +336,8 @@ export function renderTeam(container, state) {
         ]),
         el("div", { class: "grid-2" }, [
           field("Gender", genderSelect),
-          el("label", { class: "field" }, [el("span", {}, `Friendship / ${FRIENDSHIP_MAX} (${friendshipLabel(friendshipOf(mon))})`), friendInput]),
+          el("label", { class: "field" }, [el("span", {}, `Friendship / ${FRIENDSHIP_MAX}`), friendInput]),
         ]),
-        el("p", { class: "formula-note" }, `Friendship rises when it fights in a battle (+1) and when it levels up (+3 a level). It falls by 10 when it is traded to you, and by 2 each battle once it has sat in the box for 5 battles in a row.`),
         field("Held Item", itemCombo),
         el("div", { class: "grid-2" }, [field("Move 1", moveCombos[0]), field("Move 2", moveCombos[1])]),
         el("div", { class: "grid-2" }, [field("Move 3", moveCombos[2]), field("Move 4", moveCombos[3])]),

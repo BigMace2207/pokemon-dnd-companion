@@ -20,11 +20,6 @@ export function changeFriendship(mon, delta) {
   return mon.friendship - before;
 }
 
-export function friendshipLabel(f) {
-  const n = clampFriendship(f);
-  return n >= 255 ? "Inseparable" : n >= 220 ? "Devoted" : n >= 160 ? "Close" : n >= 100 ? "Friendly" : n >= 50 ? "Getting used to you" : "Wary";
-}
-
 /** Levelling up: +3 for each level gained (five levels' worth at most in one go). */
 export function friendshipForLevels(mon, from, to) {
   const gained = Math.max(0, Math.min(FRIENDSHIP_RULES.levelCap, (Number(to) || 0) - (Number(from) || 0)));

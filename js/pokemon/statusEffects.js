@@ -15,21 +15,21 @@ export const STATUS_INFO = {
     autoApplied: true,
   },
   "Poison": {
-    summary: "Takes 1/8 max HP damage at the end of each turn. Cured by an Antidote.",
+    summary: "Takes 1/8 max HP damage at the end of each round (bad poison grows by 1/16 each round). Cured by an Antidote.",
     autoApplied: false,
   },
   "Paralysis": {
-    summary: "Speed is halved (goes last more often, loses priority ties). Has a 25% chance to be fully paralyzed and lose the turn entirely. Cured by a Paralyze Heal.",
+    summary: "Speed is halved (goes last more often, loses priority ties). Has a 25% chance to be fully paralyzed and lose the turn entirely (the Battle screen rolls it). Cured by a Paralyze Heal.",
     autoApplied: false,
     turnCheck: { chance: 0.25, roll: () => 1 + Math.floor(Math.random() * 4), failsOn: 1, label: "Fully paralyzed check (d4, 1 = loses the turn)" },
   },
   "Sleep": {
-    summary: "Can't act. Typically wakes on its own after a few turns (GM's call, e.g. roll to wake each turn).",
+    summary: "Can't act for 1 to 3 turns, then wakes up (the Battle screen counts it).",
     autoApplied: false,
     turnCheck: { chance: 1 / 3, roll: () => 1 + Math.floor(Math.random() * 3), failsOn: 1, label: "Wake-up check (d3, 1 = wakes up)" },
   },
   "Freeze": {
-    summary: "Can't act until thawed. Typically a chance to thaw each turn (GM's call), or thaws instantly if hit by a Fire-type move.",
+    summary: "Can't act until thawed: a 1 in 5 chance each turn, or at once when it uses a Fire move.",
     autoApplied: false,
     turnCheck: { chance: 0.2, roll: () => 1 + Math.floor(Math.random() * 5), failsOn: 1, label: "Thaw check (d5, 1 = thaws)" },
   },
