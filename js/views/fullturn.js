@@ -17,6 +17,7 @@ import { resolveAction, tickRound, enterNewcomers, describeResult, isTrapped } f
 import { newField, normField, sortBySpeed, lockedMoveFor, moveBlockedReason, fieldSummary } from "../pokemon/battleField.js";
 import { ruleFor } from "../pokemon/moveRules.js";
 import { movePriority, priorityLabel } from "../pokemon/priority.js";
+import { pickRandomTarget } from "../pokemon/randomTarget.js";
 import { combatantLabel, ownerName, monName } from "../pokemon/battleLabels.js";
 import { el, field as formField } from "../ui/components.js";
 import {
@@ -637,6 +638,16 @@ export function renderFullTurn(container, state, token) {
     targetSelect.addEventListener("change", () => { targetId = targetSelect.value; renderTurnCard(); });
 
     function getTarget() { return combatants.find((c) => c.id === targetId) || null; }
+    // a random opponent still standing (the other side, on the field): picks it in the Target box and says who it chose
+    const randomBtn = el("button", { type: "button", class: "btn secondary bc-random-target", title: "Pick one of the opposing Pokémon at random" }, "🎲 Random target");
+    randomBtn.addEventListener("click", () => {
+      const pick = pickRandomTarget(combatants, active, (c) => currentHpFor(c.mon) === 0);
+      if (!pick) { resultOut.textContent = "No opponent is left standing to pick."; return; }
+      targetId = pick.id;
+      renderTurnCard();
+      const note = turnCard.querySelector(".formula-note");
+      if (note) note.textContent = `Random target: ${labelFor(pick)}`;
+    });
 
     // --- Moves ---
     const moveNames = (active.mon.moves || []).filter(Boolean);
@@ -691,7 +702,7 @@ export function renderFullTurn(container, state, token) {
     turnCard.appendChild(el("div", { class: "card bc-act" }, [
       el("p", { class: "view-sub" }, "Act for whoever's up with anything here; the battle view in the middle is the usual way."),
       el("h4", {}, `Turn: ${labelFor(active)}`),
-      formField("Target", targetSelect),
+      formField("Target", el("div", { class: "bc-target-row" }, [targetSelect, randomBtn])),
       el("div", { class: "grid-2" }, [
         el("div", {}, [
           el("h4", {}, "Moves"),

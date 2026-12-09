@@ -5,7 +5,7 @@
 // text still goes to the DM: Spite, Trump Card, Low Kick, Grass Knot, Heavy Slam, Heat Crash, Grudge, Snatch, Ally Switch, Me First.
 
 import {
-  bstate, nameOf, sideOf, speciesOf, statsOf, maxHpOf, hpOf, levelOf, typesOf, hurt, heal, setWeather, setTerrain, setSideTimer,
+  bstate, nameOf, sideOf, speciesOf, statsOf, maxHpOf, hpOf, levelOf, weightOf, typesOf, hurt, heal, setWeather, setTerrain, setSideTimer,
   isGrounded, weatherOf, terrainOf, speedOf, isFainted, sleepBlocked,
 } from "./battleField.js";
 const STAT_LABELS = { atk: "Attack", def: "Defense", spa: "Sp. Atk", spd: "Sp. Def", spe: "Speed", acc: "accuracy", eva: "evasion" };
@@ -369,6 +369,11 @@ def("Defense Curl", { after: (c) => { bstate(c.actor.mon).curled = true; } });
 def("Echoed Voice", { power: (c) => { const e = c.field.sides[sideOf(c.actor)].echo; return Math.min(200, 40 * Math.min(5, e && e.round >= (c.field.n || 0) - 1 ? e.n + 1 : 1)); }, after: (c) => { const s = c.field.sides[sideOf(c.actor)]; const e = s.echo; s.echo = { n: e && e.round >= (c.field.n || 0) - 1 ? e.n + 1 : 1, round: c.field.n || 0 }; } });
 def("Round", { power: (c) => ((c.field.round.rounds || 0) > 0 ? 120 : 60), after: (c) => { c.field.round.rounds = (c.field.round.rounds || 0) + 1; } });
 def("First Impression|Fake Out", { pre: (c) => ((c.actor.mon.b?.turnsOut || 0) === 0 ? null : "But it failed!") });
+// Low Kick and Grass Knot hit harder the heavier the target; Heavy Slam and Heat Crash the lighter the target is next to the user
+const byTargetWeight = (c) => { const kg = weightOf(c.state, c.target.mon); return kg < 10 ? 20 : kg < 25 ? 40 : kg < 50 ? 60 : kg < 100 ? 80 : kg < 200 ? 100 : 120; };
+const byWeightRatio = (c) => { const r = weightOf(c.state, c.target.mon) / weightOf(c.state, c.actor.mon); return r <= 0.2 ? 120 : r <= 0.25 ? 100 : r <= 1 / 3 ? 80 : r <= 0.5 ? 60 : 40; };
+def("Low Kick|Grass Knot", { power: byTargetWeight });
+def("Heavy Slam|Heat Crash", { power: byWeightRatio });
 def("Pursuit", { power: (c) => (c.target.cameInFor ? 80 : 40) });
 def("Sucker Punch", { pre: (c) => { const t = firstTarget(c); return t && moved(c, t) ? "But it failed!" : null; } });
 def("Focus Punch", { pre: (c) => (c.actor.mon.b?.hitBy?.length ? `${nameOf(c.actor.mon)} lost its focus and couldn't move!` : null) });

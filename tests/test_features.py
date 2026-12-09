@@ -805,6 +805,19 @@ class BattleTurns(Base):
         self.assertIsNone(self.ft()["acted"])
         self.assertIn("not your turn", self.act("run")["error"])
 
+    def test_a_player_can_plan_the_move_they_will_use_without_taking_a_turn(self):
+        armed = [{**c, "mon": {**c["mon"], "moves": ["Quick Attack", "Thunderbolt"]}} if c["id"] == "c-mia" else c for c in self.combatants]
+        self.save_turn(turn_id="c-wild", index=1, combatants=armed)   # not Mia's turn: planning is for the wait
+        mia = lambda: next(c for c in self.ft()["combatants"] if c["id"] == "c-mia")
+        self.assertEqual(self.act("declare", combatantId="c-mia", move="Quick Attack"), {"ok": True})
+        self.assertEqual(mia()["plan"], "Quick Attack")
+        self.assertIsNone(self.ft().get("acted"), "planning isn't a turn")
+        self.assertIn("doesn't know", self.act("declare", combatantId="c-mia", move="Hyper Beam")["error"])
+        self.assertEqual(mia()["plan"], "Quick Attack", "a refused plan leaves the old one")
+        self.assertIn("isn't yours", self.act("declare", combatantId="c-wild", move="Tackle")["error"])
+        self.assertEqual(self.act("declare", combatantId="c-mia", move=""), {"ok": True})
+        self.assertNotIn("plan", mia())
+
     def test_items_running_switching_and_other_choices(self):
         self.assertEqual(self.act("switch", monId="p2", text="Mia sends out Squirtle!"), {"ok": True})
         mine = next(c for c in self.ft()["combatants"] if c["id"] == "c-mia")

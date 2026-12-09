@@ -68,7 +68,7 @@ test("every move in the game runs through the engine without breaking, whatever 
 
 test("only a handful of moves are still left to the DM, and they are the ones the app has no data for", () => {
   const left = state.moves.filter((m) => effectsOf(m).note).map((m) => m.name).sort();
-  assert.deepEqual(left, ["Ally Switch", "Grass Knot", "Grudge", "Heat Crash", "Heavy Slam", "Low Kick", "Me First", "Snatch", "Spite", "Trump Card"]);
+  assert.deepEqual(left, ["Ally Switch", "Grudge", "Me First", "Snatch", "Spite", "Trump Card"]);
   assert.ok(HANDLED.size > 300);
 });
 
@@ -614,4 +614,16 @@ test("priority brackets: a planned priority move acts before a faster Pokémon, 
   assert.equal(slow.plan, undefined);
   const glide = F.newField(); glide.terrain = { type: "grassy", turns: 5 };
   assert.equal(movePriority("Grassy Glide", glide), 1); assert.equal(movePriority("Grassy Glide", F.newField()), 0);
+});
+
+test("weight moves: Low Kick and Grass Knot by the target's weight, Heavy Slam and Heat Crash by the ratio", () => {
+  assert.ok(state.weights.get("Snorlax") > 400 && state.weights.get("Pikachu") < 10, "weights are loaded in kilograms");
+  assert.equal(F.weightOf(state, { name: "Snorlax", ability: "Light Metal" }), state.weights.get("Snorlax") / 2);
+  const power = (name, a, b) => { const bt = battle({ a, b, am: { level: 100 }, bm: { level: 100 } }); return use(bt, name, { rng: consts(0.5), roll: 10 }); };
+  const dmg = (name, a, b) => power(name, a, b).hits[0].damage;
+  assert.ok(dmg("Low Kick", "Machamp", "Snorlax") > dmg("Low Kick", "Machamp", "Pikachu") * 3, "120 power against Snorlax, 20 against Pikachu");
+  assert.ok(dmg("Grass Knot", "Venusaur", "Snorlax") > dmg("Grass Knot", "Venusaur", "Pikachu") * 2, "Pikachu resists Grass");
+  assert.ok(dmg("Heavy Slam", "Snorlax", "Pikachu") > dmg("Heavy Slam", "Pikachu", "Snorlax") * 2, "the heavier user hits harder");
+  assert.ok(dmg("Heat Crash", "Snorlax", "Pikachu") > dmg("Heat Crash", "Pikachu", "Snorlax") * 2);
+  assert.equal(effectsOf(mv("Low Kick")).note, "", "no DM note left");
 });

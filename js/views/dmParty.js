@@ -9,6 +9,8 @@ import { getDmToken } from "../systems/dnd5e/dmAccess.js";
 import { calcAllStats } from "../pokemon/calc.js";
 import { spriteUrl } from "../pokemon/sprites.js";
 import { trainerSpriteUrl } from "../ui/trainerSpritePicker.js";
+import { GENDER_SYMBOL, GENDER_NAMES } from "../pokemon/gender.js";
+import { friendshipOf, friendshipLabel } from "../pokemon/friendship.js";
 
 const REFRESH_MS = 5000;
 
@@ -30,6 +32,7 @@ function monRow(state, mon) {
     el("div", { class: "dmp-mon-main" }, [
       el("div", { class: "dmp-mon-top" }, [
         el("strong", {}, mon.nickname ? `${mon.nickname} (${mon.name})` : mon.name),
+        GENDER_SYMBOL[mon.gender || ""] ? el("span", { class: `mon-row-gender g-${mon.gender.toLowerCase()}`, title: GENDER_NAMES[mon.gender] }, GENDER_SYMBOL[mon.gender]) : null,
         el("span", { class: "dmp-lv" }, `Lv ${mon.level ?? "?"}`),
         ...[typePill(species?.type1), typePill(species?.type2)].filter(Boolean),
         mon.status && mon.status !== "None" ? el("span", { class: "dmp-status" }, mon.status) : null,
@@ -41,6 +44,7 @@ function monRow(state, mon) {
       el("div", { class: "dmp-facts" }, [
         el("span", {}, [el("b", {}, "Ability "), mon.ability || "—"]),
         el("span", {}, [el("b", {}, "Item "), mon.item || "—"]),
+        el("span", { title: "Rises when it fights and levels up; falls when traded or left in the box" }, [el("b", {}, "Friendship "), `${friendshipOf(mon)} · ${friendshipLabel(friendshipOf(mon))}`]),
       ]),
       el("div", { class: "dmp-moves" }, moves.length ? moves.map((m) => el("span", { class: "dmp-move" }, m)) : [el("span", { class: "dmp-none" }, "No moves set")]),
     ]),

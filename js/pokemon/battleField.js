@@ -54,6 +54,11 @@ export function speciesOf(state, mon) {
   if (b?.types) sp = { ...sp, type1: b.types[0] || null, type2: b.types[1] || null };
   return sp;
 }
+/** A Pokémon's weight in kilograms (Heavy Metal doubles it, Light Metal halves it; 50 kg if the species is unknown). */
+export function weightOf(state, mon) {
+  const base = state.weights?.get(mon.b?.transform?.name || mon.name) ?? 50;
+  return base * (mon.ability === "Heavy Metal" ? 2 : mon.ability === "Light Metal" ? 0.5 : 1);
+}
 export function levelOf(mon) { return Math.min(100, Math.max(1, Number(mon.level) || 1)); }
 export function statsOf(state, mon) {
   const sp = speciesOf(state, mon);

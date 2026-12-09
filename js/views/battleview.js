@@ -22,6 +22,7 @@
 // Pokémon in a scene.
 
 import { resolveAction, cloneBattle, describeResult, isTrapped } from "../pokemon/battleEngine.js";
+import { movePriority, priorityLabel } from "../pokemon/priority.js";
 import { sortBySpeed, lockedMoveFor, moveBlockedReason, fieldSummary } from "../pokemon/battleField.js";
 import { isConfused, clearVolatile } from "../pokemon/statusEffects.js";
 import { combatantLabel, ownerName, levelText, monName } from "../pokemon/battleLabels.js";
@@ -408,6 +409,24 @@ export function renderBattleView(container, state, options = {}) {
     const f = { ...(fullTurn.field || {}), __foes: onField(fullTurn.combatants).filter((x) => (x.side || "A") !== (c.side || "A")) };
     return moveBlockedReason(state, f, c, move);
   }
+  // Declare this round's move ahead of your turn: a priority move (Quick Attack +1, Protect +4 ...) then goes up the order, a
+  // slow one (Counter -5) goes last. Not a turn, and you can still pick another move when it's yours.
+  function planControl(c) {
+    const sel = el("select", { class: "battle-plan-select", "aria-label": "Move you plan to use this round" }, [
+      el("option", { value: "" }, "Plan your move (optional)…"),
+      ...(c.mon.moves || []).filter(Boolean).map((m) => el("option", { value: m }, `${m}${movePriority(m, fullTurn.field) ? ` (priority ${priorityLabel(movePriority(m, fullTurn.field))})` : ""}`)),
+    ]);
+    sel.value = c.plan && (c.mon.moves || []).includes(c.plan) ? c.plan : "";
+    sel.addEventListener("change", async () => {
+      const res = await playerAction({ networkId: myNetworkId, kind: "declare", combatantId: c.id, move: sel.value || "" });
+      if (!res || res.error) { flash(res?.error || "Couldn't reach the server — try again."); sel.value = c.plan || ""; return; }
+      fullTurn = { ...fullTurn, combatants: fullTurn.combatants.map((x) => { if (x.id !== c.id) return x; const n = { ...x }; if (sel.value) n.plan = sel.value; else delete n.plan; return n; }) };
+      lastSnapshot = null;
+      renderScene(); renderTurnOrder();
+    });
+    return el("div", { class: "battle-plan" }, [sel]);
+  }
+
   const moveByNameFor = (name) => state.moves[state.moveByName.get(name)] || null;
 
   function useMove(moveName) {
@@ -832,6 +851,7 @@ export function renderBattleView(container, state, options = {}) {
         box.appendChild(menuGridButtons());
       } else {
         box.appendChild(el("div", { class: "battle-prompt" }, `Waiting for ${active ? combatantLabel(active) : "the next turn"}…`));
+        if (!dm && fullTurn.phase === "live" && !myChoice()) box.appendChild(planControl(combatant));
       }
     }
 

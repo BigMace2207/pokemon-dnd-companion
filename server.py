@@ -3608,6 +3608,25 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         log_battle(state, down.get("sourceLabel") or "A trainer", f"{down.get('sourceLabel') or 'A trainer'} sent out {(pick.get('mon') or {}).get('nickname') or (pick.get('mon') or {}).get('name') or 'a Pokémon'}!")
         return {"ok": True}
 
+    def _handle_declare(self, state, data):
+        """Caller holds CAMPAIGNS_LOCK. A player says which move their Pokémon on the field will use this round (or clears
+        it): the turn order puts priority moves first, and the DM sees it. Not a turn, and only a move that Pokémon knows."""
+        ft = state.get("fullTurn") or {}
+        if ft.get("phase") != "live":
+            return {"error": "not live"}
+        network_id = data.get("networkId")
+        mine = next((c for c in ft.get("combatants") or [] if c.get("id") == data.get("combatantId") and not c.get("benched")
+                     and c.get("sourceKind") in ("player", "team") and c.get("sourceId") == network_id), None)
+        if not mine:
+            return {"error": "that Pokémon isn't yours on the field"}
+        move = data.get("move")
+        if move not in (None, ""):
+            if not isinstance(move, str) or move not in ((mine.get("mon") or {}).get("moves") or []):
+                return {"error": "it doesn't know that move"}
+        state["fullTurn"] = {**ft, "combatants": [({**{k: v for k, v in c.items() if k != "plan"}, **({"plan": move} if move else {})} if c is mine else c)
+                                                  for c in ft.get("combatants") or []]}
+        return {"ok": True}
+
     def _handle_flee(self, state, data):
         """Caller holds CAMPAIGNS_LOCK. A player whose Pokémon fainted asks to flee the battle: it isn't a turn, and it
         only asks. The DM answers (dm action "fleeAnswer"); until then fullTurn.fleeRequest says who is waiting."""
@@ -3637,6 +3656,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._handle_replace(state, data)
         if data.get("kind") == "flee":
             return self._handle_flee(state, data)
+        if data.get("kind") == "declare":
+            return self._handle_declare(state, data)
         ft = state.get("fullTurn") or {}
         network_id = data.get("networkId")
         mover = self._player_on_turn(ft, network_id)

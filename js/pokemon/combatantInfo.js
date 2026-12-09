@@ -6,6 +6,8 @@
 import { el, typePill } from "../ui/components.js";
 import { attachInfoTooltip, tooltipTitle, tooltipRow } from "../ui/infoTooltip.js";
 import { monName, ownerName, levelText } from "./battleLabels.js";
+import { GENDER_SYMBOL } from "./gender.js";
+import { friendshipOf, friendshipLabel } from "./friendship.js";
 
 function buildContent(c, species) {
   const mon = c.mon;
@@ -13,7 +15,8 @@ function buildContent(c, species) {
     tooltipTitle(monName(mon)),
     species ? el("div", {}, [typePill(species.type1), species.type2 ? typePill(species.type2) : null].filter(Boolean)) : null,
     tooltipRow(`Trainer: ${ownerName(c)}`),
-    tooltipRow(`Level ${levelText(mon.level)}`),
+    tooltipRow(`Level ${levelText(mon.level)}${GENDER_SYMBOL[mon.gender || ""] ? ` ${GENDER_SYMBOL[mon.gender]}` : ""}`),
+    c.sourceKind === "player" || c.sourceKind === "team" ? tooltipRow(`Friendship: ${friendshipOf(mon)} (${friendshipLabel(friendshipOf(mon))})`) : null,
     mon.ability ? tooltipRow(`Ability: ${mon.ability}`) : null,
     mon.item ? tooltipRow(`Held item: ${mon.item}`) : null,
     tooltipRow(`Status: ${mon.status && mon.status !== "None" ? mon.status : "None"}`),

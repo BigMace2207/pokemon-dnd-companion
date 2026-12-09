@@ -25,7 +25,7 @@ async function getJSON(path) {
 }
 
 export async function loadData() {
-  const [pokemon, allMoves, typeChart, allMovesets, items, megaForms, evolutions, specialMoves] = await Promise.all([
+  const [pokemon, allMoves, typeChart, allMovesets, items, megaForms, evolutions, specialMoves, weightData] = await Promise.all([
     getJSON("data/pokemon.json"),
     getJSON("data/moves.json"),
     getJSON("data/type_chart.json"),
@@ -34,7 +34,9 @@ export async function loadData() {
     getJSON("data/mega_forms.json").catch(() => []),
     getJSON("data/evolutions.json").catch(() => []),
     getJSON("data/special_moves.json").catch(() => ({ moves: {} })),
+    getJSON("data/weights.json").catch(() => ({})),   // Pokémon weights, in tenths of a kilogram (for Low Kick, Heavy Slam ...)
   ]);
+  const weights = new Map(Object.entries(weightData).map(([name, hg]) => [name, hg / 10]));   // kilograms
 
   // A move that is only a name (a stub from the newer games: no type, category, power or description) is left out of the
   // site altogether: it can't be used, and a name with nothing behind it only confuses. The movesets point at moves by
@@ -101,7 +103,7 @@ export async function loadData() {
   }
 
   return {
-    pokemon, pokemonByDex, pokemonByName,
+    pokemon, pokemonByDex, pokemonByName, weights,
     moves, moveByName,
     typeChart, defTypeIndex, typeEffectiveness,
     movesetsByDex, movesetsByMoveIdx,

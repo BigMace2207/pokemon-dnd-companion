@@ -1454,3 +1454,8 @@ a, button, input, select, textarea, label, .nav-item, .pill-btn { touch-action: 
 .mon-row-gender.g-m { color: #60a5fa; }
 .mon-row-gender.g-f { color: #f472b6; }
 .mon-row-gender.g-n { opacity: .5; }
+
+.bc-target-row { display: flex; gap: calc(8px * var(--s)); align-items: center; flex-wrap: wrap; }
+.bc-target-row select { flex: 1 1 auto; min-width: 0; }
+.battle-plan { margin-top: calc(8px * var(--s)); }
+.battle-plan select { width: 100%; }
