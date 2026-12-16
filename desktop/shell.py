@@ -122,7 +122,7 @@ class Api:
     def retry(self):
         """The "Try again" button on the offline page."""
         if self._window is not None:
-            self._window.load_url(self._url)
+            self._window.load_url(self._url.rstrip("/") + "/dnd")
         return {"ok": True}
 
     def open_signin(self, code):

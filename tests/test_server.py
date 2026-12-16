@@ -220,6 +220,15 @@ class StaticFileProtection(ServerCase):
             status, _ = call(self.base, "GET", path)
             self.assertEqual(status, 200, path)
 
+    def test_front_door_app_and_quire_pages(self):
+        for path in ["/", "/dnd", "/quire", "/assets/home/home.js", "/assets/quire/quire.css", "/api/quire"]:
+            status, _ = call(self.base, "GET", path)
+            self.assertEqual(status, 200, path)
+        status, _ = call(self.base, "GET", "/quire/files/anything.exe")
+        self.assertEqual(status, 404)   # only the exact Quire file names are handed out
+        status, _ = call(self.base, "GET", "/quire/files/..%2Fserver.py")
+        self.assertEqual(status, 404)
+
     def test_static_path_allowed_rules(self):
         ok = ["/", "/index.html", "/css/style.css", "/css/lava.css", "/sprites/front/1.png", "/assets/logo.png",
               "/js/vendor/pdfjs/pdf.worker.min.js", "/data/dnd5e/2014/spells.json", "/data/pokemon-dnd/rulebook.json"]

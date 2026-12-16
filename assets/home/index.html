@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FluxDev</title>
+<meta name="description" content="Games and tools by Mason Allen. Browse projects: Quire, FluxDev D&amp;D and more.">
+<meta name="theme-color" content="#07070d">
+<link rel="icon" href="/assets/cosmos-logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/home/home.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"><i class="stars"></i><i class="nebula"></i></div>
+<main class="home" id="home" data-open="false">
+  <section class="hero" id="hero">
+    <p class="eyebrow">Mason Allen</p>
+    <h1>FluxDev</h1>
+    <p class="lede">Games and tools I build.</p>
+    <button class="btn main" id="browse" type="button" aria-expanded="false" aria-controls="projects">Browse projects</button>
+  </section>
+
+  <section class="projects" id="projects" aria-label="Projects" hidden>
+    <a class="card quire" href="/quire">
+      <img src="/assets/quire/hub.png" alt="Quire's book-style menu: a contents page and a champion page" width="1920" height="1080" loading="lazy">
+      <div class="body">
+        <span class="tag">Card game · Windows</span>
+        <h2>Quire</h2>
+        <p>A pixel-art card battler told as a spellbook. Build a twenty-card deck, face the CPU and level up your champion.</p>
+        <span class="btn go">Download page <b aria-hidden="true">→</b></span>
+      </div>
+    </a>
+    <a class="card dnd" href="/dnd">
+      <div class="art" aria-hidden="true"><img src="/assets/cosmos-logo.svg" alt="" width="96" height="96"></div>
+      <div class="body">
+        <span class="tag">Web app · Free account</span>
+        <h2>FluxDev D&amp;D</h2>
+        <p>The Pokémon and D&amp;D campaign companion: parties, maps, battles, planner and rulebook for your table.</p>
+        <span class="btn go">Open the app <b aria-hidden="true">→</b></span>
+      </div>
+    </a>
+    <a class="portfolio" href="/portfolio">See everything else in my portfolio <b aria-hidden="true">→</b></a>
+    <button class="back" id="back" type="button">← Back</button>
+  </section>
+</main>
+<script src="/assets/home/home.js"></script>
+</body>
+</html>

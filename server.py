@@ -231,6 +231,21 @@ def list_downloads():
     return {"files": out}
 
 
+# --- Quire's downloads (fluxdev.org/quire) --------------------------------------------------------------------------
+# Same idea as above: the builds live in DOWNLOAD_DIR (not in the repo) and are handed out only by these exact names.
+QUIRE_FILES = {"Quire-win64.zip": "windows", "quire.love": "love"}
+
+
+def list_quire():
+    out = []
+    for name, kind in QUIRE_FILES.items():
+        p = DOWNLOAD_DIR / name
+        if p.is_file():
+            st = p.stat()
+            out.append({"kind": kind, "name": name, "size": st.st_size, "updated": int(st.st_mtime)})
+    return {"files": out}
+
+
 # --- The portfolio's song (fluxdev.org/portfolio) ---------------------------------------------------------------
 # One Spotify link the site owner (an admin) can set from the portfolio page; everyone can read it. It is kept as "kind/id"
 # (never the pasted text) in its own small file next to the save file, so it can't touch the save and can only ever name a
@@ -1534,7 +1549,7 @@ CONTENT_SECURITY_POLICY = "; ".join([
     "default-src 'self'",
     "script-src 'self' https://accounts.google.com https://appleid.cdn-apple.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
-    "font-src https://fonts.gstatic.com",
+    "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob:",   # blob: shows map images fetched with the session (never a URL with a token in it)
     # Pokémon cries are streamed from the PokeAPI cries collection, or Showdown's MP3s for browsers without Ogg (js/fx/hubSound.js)
     "media-src 'self' https://raw.githubusercontent.com https://play.pokemonshowdown.com",
@@ -1646,6 +1661,39 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path in ("/download", "/download/"):
             self.path = "/assets/download/index.html"   # the page is an ordinary static file under assets/
             return False
+        if path in ("/", ""):
+            if os.environ.get("PKDND_LANDING", "1") != "0":
+                self.path = "/assets/home/index.html"   # the front door: Browse projects -> Quire, FluxDev D&D, portfolio
+            return False
+        if path == "/dnd":
+            self.path = "/index.html"   # the D&D app, behind the front door (relative css/js paths still resolve from /)
+            return False
+        if path == "/dnd/":
+            self.send_response(301)
+            self.send_header("Location", "/dnd")
+            self.end_headers()
+            return True
+        if path in ("/quire", "/quire/"):
+            self.path = "/assets/quire/index.html"
+            return False
+        if path.startswith("/quire/files/"):
+            name = path[len("/quire/files/"):]
+            file = DOWNLOAD_DIR / name
+            if name not in QUIRE_FILES or not file.is_file():
+                self.send_error(404)
+                return True
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(file.stat().st_size))
+            self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+            self.end_headers()
+            if not head:
+                try:
+                    with open(file, "rb") as f:
+                        shutil.copyfileobj(f, self.wfile, 256 * 1024)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+            return True
         if path in ("/portfolio", "/portfolio/"):
             self.path = "/assets/portfolio/index.html"   # built from portfolio/ (React + Three.js) into assets/portfolio/
             return False
@@ -2421,6 +2469,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         if parts[1:] == ["downloads"]:
             return self._send_json(list_downloads())   # public: it only describes the app's downloads
+        if parts[1:] == ["quire"]:
+            return self._send_json(list_quire())   # public: it only describes Quire's downloads
         if parts[1:] == ["portfolio"]:
             return self._send_json(portfolio_config())   # public: the portfolio page's song
         if len(parts) >= 2 and parts[1] == "auth":

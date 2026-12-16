@@ -1,0 +1,42 @@
+/* fluxdev.org front door: the same deep space as /download, with one button that opens the project list. */
+:root { color-scheme: dark; --text: #fafafa; --dim: rgba(255,255,255,.64); --line: rgba(255,255,255,.16); --ease: cubic-bezier(.23,1,.32,1); }
+* { box-sizing: border-box; }
+html { background: #07070d; }
+body { margin: 0; min-height: 100vh; color: var(--text); font: 16px/1.5 "Space Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(80% 60% at 70% 20%, rgba(98,70,190,.42), transparent 70%), radial-gradient(70% 55% at 15% 85%, rgba(40,90,190,.3), transparent 70%), #07070d; }
+.stars { position: absolute; inset: 0; background-size: 340px 340px; opacity: .85;
+  background-image: radial-gradient(1.2px 1.2px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 33% 62%, #cfd8ff, transparent), radial-gradient(1.4px 1.4px at 58% 28%, #fff, transparent), radial-gradient(1px 1px at 78% 74%, #ffe9b8, transparent), radial-gradient(1.2px 1.2px at 91% 40%, #fff, transparent), radial-gradient(1px 1px at 47% 90%, #cfd8ff, transparent), radial-gradient(1px 1px at 22% 40%, #fff, transparent); }
+.nebula { position: absolute; inset: -20%; background: radial-gradient(40% 30% at 60% 40%, rgba(150,110,255,.18), transparent 70%); }
+.home { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 20px; text-align: center; }
+.eyebrow { margin: 0; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
+h1 { margin: 10px 0 8px; font: 500 clamp(56px, 13vw, 132px)/1 "Fraunces", Georgia, serif; letter-spacing: -.03em; }
+.lede { margin: 0 0 36px; color: var(--dim); font-size: 19px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; border: 0; border-radius: 999px; transition: transform .14s var(--ease), filter .15s, background .15s; }
+.btn:active { transform: scale(.97); }
+.btn.main { min-height: 64px; padding: 0 52px; font-size: 20px; color: #0b0b0c; background: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.45); }
+.btn.main:hover { filter: brightness(.93); }
+:focus-visible { outline: 3px solid #ffd23f; outline-offset: 3px; }
+
+.hero, .projects { animation: in .6s var(--ease) both; }
+.projects[hidden], .hero[hidden] { display: none; }
+.projects { width: min(980px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 18px; text-align: left; }
+.card { display: flex; flex-direction: column; overflow: hidden; color: inherit; text-decoration: none; border-radius: 22px; background: rgba(255,255,255,.06); border: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: transform .2s var(--ease), border-color .2s, background .2s; }
+.card:hover { transform: translateY(-4px); background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.3); }
+.card:active { transform: scale(.985); }
+.card > img, .card .art { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; image-rendering: pixelated; display: block; }
+.card .art { display: grid; place-items: center; background: radial-gradient(70% 90% at 50% 40%, rgba(150,110,255,.35), rgba(20,16,50,.6)); }
+.card .art img { width: 96px; height: 96px; image-rendering: auto; }
+.card .body { padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.tag { color: var(--dim); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+.card h2 { margin: 0; font: 500 34px/1.1 "Fraunces", Georgia, serif; letter-spacing: -.01em; }
+.card p { margin: 0 0 12px; color: var(--dim); }
+.go { margin-top: auto; align-self: flex-start; min-height: 44px; padding: 0 22px; font-size: 15px; color: #0b0b0c; background: #fff; }
+.card:hover .go { filter: brightness(.93); }
+.card.quire { border-color: rgba(233,176,58,.4); }
+.portfolio { grid-column: 1 / -1; justify-self: center; color: var(--dim); text-decoration: none; padding: 14px 8px; border-bottom: 1px solid var(--line); transition: color .15s, border-color .15s; }
+.portfolio:hover { color: #fff; border-color: #fff; }
+.back { grid-column: 1 / -1; justify-self: center; background: none; border: 0; color: var(--dim); font: inherit; font-size: 15px; cursor: pointer; padding: 8px 12px; }
+.back:hover { color: #fff; }
+@keyframes in { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .hero, .projects { animation: none; } .card, .btn { transition: none; } }
+@media (max-width: 720px) { .projects { grid-template-columns: 1fr; } .home { justify-content: flex-start; padding-top: 40px; } .hero { margin: auto 0; } }

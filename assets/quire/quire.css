@@ -1,0 +1,32 @@
+/* Quire's own look: its pixel font, the book's dark brown and gold. */
+@font-face { font-family: "Pixelify Sans"; src: url("/assets/quire/PixelifySans.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
+:root { color-scheme: dark; --gold: #e9b03a; --ink: #f3e6c8; --dim: rgba(243,230,200,.68); --paper: #2b211b; --edge: #6b4a2a; --teal: #14201f; }
+* { box-sizing: border-box; }
+html { background: var(--teal); }
+body { margin: 0; color: var(--ink); font: 18px/1.55 "Pixelify Sans", system-ui, sans-serif; background: radial-gradient(90% 60% at 50% 0, #24403a, transparent 70%), var(--teal); min-height: 100vh; }
+.back { position: absolute; top: 14px; left: 18px; color: var(--dim); text-decoration: none; padding: 8px 6px; }
+.back:hover { color: #fff; }
+.top { text-align: center; padding: 84px 20px 40px; }
+h1 { margin: 0; font-size: clamp(72px, 16vw, 148px); line-height: 1; color: var(--gold); text-shadow: 0 6px 0 #6b4a2a, 0 10px 30px rgba(0,0,0,.5); font-weight: 700; }
+.sub { margin: 14px 0 34px; font-size: 22px; color: var(--ink); }
+.btn { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; color: #2b1d0a; background: var(--gold); border: 0; padding: 0 44px; min-height: 66px; font-size: 24px;
+  box-shadow: 0 6px 0 #9a6f1c, 0 12px 26px rgba(0,0,0,.45); clip-path: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px)); transition: transform .12s cubic-bezier(.23,1,.32,1), filter .15s; }
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: translateY(3px); }
+.btn[aria-disabled="true"] { background: #4a4036; color: var(--dim); box-shadow: none; pointer-events: none; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.meta { margin: 20px 0 6px; color: var(--dim); font-size: 16px; }
+.alt { margin: 0; color: var(--dim); font-size: 16px; }
+.alt a, footer a, .note a { color: var(--gold); }
+.shots { width: min(1100px, 100% - 32px); margin: 8px auto 40px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.shots figure { margin: 0; background: var(--paper); border: 3px solid var(--edge); padding: 6px; }
+.shots img { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+.shots figcaption { padding: 8px 4px 4px; color: var(--dim); font-size: 15px; text-align: center; }
+.about { width: min(680px, 100% - 32px); margin: 0 auto 36px; padding: 22px 26px; background: var(--paper); border: 3px solid var(--edge); }
+.about h2 { margin: 0 0 10px; color: var(--gold); font-size: 28px; }
+.about ul, .about ol { margin: 0; padding-left: 22px; }
+.about li { margin: 6px 0; }
+.note { margin: 14px 0 0; color: var(--dim); font-size: 16px; }
+code { background: rgba(0,0,0,.35); padding: 1px 6px; }
+footer { text-align: center; padding: 20px 20px 48px; color: var(--dim); font-size: 16px; }
+@media (max-width: 820px) { .shots { grid-template-columns: 1fr; } .btn { padding: 0 28px; font-size: 20px; } }
