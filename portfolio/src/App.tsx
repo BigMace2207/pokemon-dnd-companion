@@ -201,14 +201,14 @@ export default function App() {
       <button ref={label} type="button" className="pf-label" onClick={land} tabIndex={mode === "browse" ? 0 : -1}>
         <span className="pf-label-idx">region {index + 1} of {N}</span>
         <span className="pf-label-name">{country.name}</span>
-        <span className="pf-label-meta">{country.blurb}, {country.projects.length} projects</span>
+        <span className="pf-label-meta">{country.blurb}, {country.projects.length} {country.projects.length === 1 ? "project" : "projects"}</span>
         <span className="pf-label-go">land here <Arrow /></span>
       </button>
 
       <div className="pf-head" aria-hidden={mode !== "focus"}>
         <MagneticButton className="pf-back" onClick={orbit}><span className="pf-back-in"><Arrow back />back to orbit</span></MagneticButton>
         <h1 className="pf-title">{mode === "focus" && <TextReveal key={country.id} text={country.name} duration={0.5} />}</h1>
-        <p className="pf-sub">{country.blurb}, {country.projects.length} projects</p>
+        <p className="pf-sub">{country.blurb}, {country.projects.length} {country.projects.length === 1 ? "project" : "projects"}</p>
       </div>
 
       <div className="pf-dots">

@@ -99,6 +99,12 @@ const RAW: RawCountry[] = [
       { id: "brain", title: "Second Brain", year: "2026", kicker: "Personal knowledge base",
         desc: "A private library of articles, videos, PDFs and notes stored as an original plus an AI summary, with a search command, weekly upkeep scripts and an encrypted vault for secrets.",
         tags: ["Python", "Markdown", "Git", "Encryption"] },
+      { id: "fluxdev", title: "Fluxdev", year: "2026", kicker: "fluxdev.org, the home of everything here",
+        desc: "The site that holds my work: a front door that lists the projects, the Quire download page, Cosmos D&D and this portfolio, all served by one Python server I run on my own VM behind HTTPS. It has hourly backups and a one-command deploy that backs up, runs the tests on the server, installs and checks the result.",
+        tags: ["Python", "Self-hosted", "Deploys", "Backups"], link: "/" },
+      { id: "nova", title: "Fluxdev Nova", year: "2026", kicker: "A personal workspace homepage",
+        desc: "A local homepage for my projects. Each project gets its own environment with notes, links, files, commands and widgets, a graph of my notes sits beside them, a wheel across the top switches environments, and a prompt bar sends work to Claude from the project's own folder. Built with a small Python server and vanilla JavaScript: no installs, no build step.",
+        tags: ["Python", "Vanilla JS", "Canvas", "Tooling"] },
     ],
   },
   {
@@ -124,6 +130,14 @@ const RAW: RawCountry[] = [
       { id: "pong", title: "Pong", year: "2026", kicker: "Classic, rebuilt",
         desc: "A clean rebuild of Pong in Godot, used to practise scenes, signals and game feel.",
         tags: ["Godot 4", "GDScript"], link: "https://github.com/BigMace2207/pong" },
+    ],
+  },
+  {
+    id: "love", name: "LÖVE", blurb: "Pixel card battler", color: [0.86, 0.95, 0.45], lat: -0.05,
+    projects: [
+      { id: "quire", title: "Quire", year: "2026", kicker: "Free download for Windows", img: IMG("quire.jpg"),
+        desc: "A pixel-art card battler told as a spellbook, where the book is the menu. Three champions each have a roster of 150 cards, and you bind twenty into a deck to fight a CPU opponent at several difficulty levels, with animated pixel effects for every theme. It has levels, specs and paths, a cauldron that brews new cards, shareable deck codes, match history and achievements, and it plays with mouse, keyboard or gamepad. Online play is still in progress.",
+        tags: ["LÖVE", "Lua", "Pixel art", "Card game"], link: "/quire" },
     ],
   },
   {
