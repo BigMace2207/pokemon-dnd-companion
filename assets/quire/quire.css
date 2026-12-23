@@ -48,6 +48,7 @@ img { display: block; max-width: 100%; height: auto; }
 .plain { position: absolute; width: 420px; max-width: none; translate: 0 -50%; image-rendering: pixelated; }
 .js .plain { display: none; }
 .solid, .solid * { transform-style: preserve-3d; }
+.solid .page, .solid .inside { transform-style: flat; } /* what is glued onto a sheet hides together with it (Firefox draws it through the back otherwise) */
 .solid { position: absolute; width: 0; height: 0; }
 .solid div, .solid canvas { position: absolute; }
 .shadow { left: 0; top: calc(var(--h) * -.5); width: var(--w); height: var(--h); background: #000; filter: blur(26px); opacity: .75; transform: translate3d(0, 22px, -2px); }
