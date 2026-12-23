@@ -109,7 +109,7 @@ const GROUPS: Group[] = [
     id: "love", name: "LÖVE", blurb: "Pixel card battler",
     projects: [
       { id: "quire", title: "Quire", year: "2026", kicker: "Free download for Windows", img: IMG("quire.jpg"),
-        desc: "A pixel-art card battler told as a spellbook, where the book is the menu. Three champions each have a roster of 150 cards, and you bind twenty into a deck to fight a CPU opponent at several difficulty levels, with animated pixel effects for every theme. It has levels, specs and paths, a cauldron that brews new cards, shareable deck codes, match history and achievements, and it plays with mouse, keyboard or gamepad. Online play is still in progress.",
+        desc: "A pixel-art card battler told as a spellbook, where the book is the menu. Three champions each have a roster of 150 cards, and you bind twenty into a deck to fight other players online or a CPU opponent at several difficulty levels, with animated pixel effects for every theme. It has levels, specs and paths, a cauldron that brews new cards, shareable deck codes, match history and achievements, and it plays with mouse, keyboard or gamepad.",
         tags: ["LÖVE", "Lua", "Pixel art", "Card game"], link: "/quire" },
     ],
   },

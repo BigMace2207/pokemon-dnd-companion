@@ -1,5 +1,5 @@
 """Every picture the scene uses, drawn from noise (no downloads, nothing licensed). Run with a Python that has numpy + Pillow:
-  python models/textures.py [indoors]  -> public/scene/*.webp   (needs public/img/quire-logo.png)
+  python models/textures.py [indoors]  -> public/scene/*.webp   (needs public/img/quire-logo.png and ../assets/quire/card-*.png)
 Noise is made by filtering random numbers in frequency space, so each texture tiles with no seam."""
 import math, random, sys
 from pathlib import Path
@@ -177,17 +177,15 @@ def quilt():
     im.save(OUT / "quilt.webp", quality=86, method=5)
 
 def pages():
-    """The open spellbook: Quire's own emblem on the left page, a hand of cards inked on the right."""
+    """The open spellbook: Quire's own emblem on the left page, six real cards from the game on the right (two for each champion)."""
     f = lambda s, n="georgia": ImageFont.truetype(f"C:/Windows/Fonts/{n}.ttf", s); W, H = 1280, 880; im = Image.fromarray((ramp(noise(4, 4, 2.2) * .6 + noise(90, 90, 1.3) * .35 + .1, "#a98a5c", "#d8c096", "#ecdcb8")[:H, :W] if N >= W else np.tile(ramp(noise(4, 4, 2.2) * .6 + noise(90, 90, 1.3) * .35 + .1, "#a98a5c", "#d8c096", "#ecdcb8"), (1, 2, 1))[:H, :W]).astype("uint8")); d = ImageDraw.Draw(im); ink, red = "#40261a", "#8a2f26"; r = random.Random(6)
     for x0 in (0, W // 2): d.rectangle([x0 + 44, 44, x0 + W // 2 - 44, H - 44], outline="#8a6a44", width=3); d.rectangle([x0 + 54, 54, x0 + W // 2 - 54, H - 54], outline="#8a6a44", width=1)
-    logo = Image.open(OUT.parent / "img/quire-logo.png").convert("RGBA"); k = 470 / logo.width; logo = logo.resize((470, int(logo.height * k)), Image.NEAREST); im.paste(logo, (320 - 235, 104), logo)
     for i in range(13): y = 372 + i * 30; w = 430 if i % 5 != 4 else r.randint(180, 330); x = 105; [d.line([(a, y + r.uniform(-1, 1)), (a + b, y)], fill="#6d4e38", width=4) for a, b in ((x + q, r.randint(16, 42)) for q in range(0, w, 54))]
-    for i, c in enumerate(("#7c2a20", "#2f4a63", "#4d5f35")):
-        for q in range(2):
-            x, y = 712 + i * 158, 116 + q * 300; d.rounded_rectangle([x, y, x + 138, y + 208], 10, fill="#efe2c2", outline=ink, width=4); d.rectangle([x + 12, y + 14, x + 126, y + 112], fill=c); cx, cy = x + 69, y + 63; s = 30
-            [lambda: d.polygon([(cx, cy - s), (cx + 9, cy - 8), (cx + s, cy), (cx + 9, cy + 8), (cx, cy + s), (cx - 9, cy + 8), (cx - s, cy), (cx - 9, cy - 8)], fill="#ecc873"), lambda: d.ellipse([cx - 24, cy - 24, cx + 24, cy + 24], outline="#ecc873", width=8), lambda: d.polygon([(cx, cy - 34), (cx + 26, cy + 24), (cx - 26, cy + 24)], outline="#ecc873", width=8)][(i + q) % 3]()
-            for t in range(4): d.line([(x + 18, y + 132 + t * 17), (x + 18 + r.randint(60, 100), y + 132 + t * 17)], fill="#7a5b44", width=4)
-    a = np.asarray(im, float); g = np.abs(np.arange(W) - W / 2); a *= (1 - .55 * np.exp(-(g / 34) ** 2))[None, :, None]; Image.fromarray(a.astype("uint8")).save(OUT / "pages.webp", quality=86, method=5)
+    im = im.resize((W * 2, H * 2), Image.LANCZOS); W, H = W * 2, H * 2   # twice the size, so the cards can be read
+    logo = Image.open(OUT.parent / "img/quire-logo.png").convert("RGBA"); logo = logo.resize((940, round(logo.height * 940 / logo.width)), Image.NEAREST); im.paste(logo, (170, 208), logo)
+    for i, n in enumerate(("mage-singing", "owl-shatterwind", "rook-honey", "mage-herd", "owl-across", "rook-slip")):   # the game's own renders, from its page (assets/quire)
+        c = Image.open(OUT.parents[2] / f"assets/quire/card-{n}.png").convert("RGBA").resize((318, 445), Image.LANCZOS); im.paste(c, (1486 + (i % 3) * 316, 380 + (i // 3) * 490), c)   # clear of the ribbon
+    a = np.asarray(im, float); g = np.abs(np.arange(W) - W / 2); a *= (1 - .55 * np.exp(-(g / 68) ** 2))[None, :, None]; Image.fromarray(a.astype("uint8")).save(OUT / "pages.webp", quality=86, method=5)
 
 def canvas():
     """The painting over the bed: Wandering's own world, a little darker under old varnish."""
