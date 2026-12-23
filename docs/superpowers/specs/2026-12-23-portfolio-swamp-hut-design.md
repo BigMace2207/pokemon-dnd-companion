@@ -25,14 +25,14 @@ recruiter to a project, the CV or an email within a few clicks.
 
 ## TV menu
 Drawn from scratch in the manner of a Wii home screen: 4 x 3 channels a page, arrows, a clock, two round buttons (CV, mail). No Nintendo
-logo, icons, font, music or sound. Channels come from `data.ts`. Opening one shows picture, text, tags and Start.
+logo, icons, font, music, sound or cursor art. Channels come from `data.ts`. Opening one shows picture, text, tags and Start.
 
 ## Polish checks
 Procedural noise, normal maps, roughness maps, ambient occlusion, soft directional shadows, subsurface scattering, planar reflection,
 volumetric fog, emissive bloom. Each gets a switch in dev (`?fx=`) so it can be compared on and off.
 
 ## How (Claude's calls)
-- Models are scripts in `portfolio/models/`, built with Blender into GLB files. AO and lamplight are baked in Cycles to a second UV set.
+- Models are scripts in `portfolio/models/`, built with Blender into GLB files, zipped (`.glb.gz`) and unzipped by the page. AO and lamplight are baked in Cycles to a second UV set.
 - Textures ship as separate files, never inside the GLB: loading embedded ones needs `connect-src blob:`, which the site's CSP forbids.
   No WASM decoders for the same reason.
 - React for the panels, plain Three.js for the scene. `@react-three/fiber` and the planet's libraries go.
@@ -41,4 +41,21 @@ volumetric fog, emissive bloom. Each gets a switch in dev (`?fx=`) so it can be 
 - No WebGL: the plain list of links is the page.
 
 ## Not doing
-First-person walking, sounds beyond the song, any `server.py` change.
+First-person walking, any `server.py` change.
+
+## Second round (asked for by Mason on 2026-12-23)
+- Outside: rocking chair, ashtrays, fishing rod, buckets, ropes, barrel, lobster pot, boots, boat, life ring, bell, landing net.
+- The door opens on the way in; the windows are clear glass.
+- Inside: bed and quilt, rug, stove, tankards on a shelf, food, books, candles, herbs, firewood. Sharper wood, cloth and paper textures.
+- The modern things aged to suit: Bakelite and brass television, wooden boombox and phone, the console in a wooden cradle.
+- Objects for more projects, each in keeping with the room: Quire (spellbook on a lectern), Wandering (framed map), Second Brain (chest of
+  books), Fluxdev Nova (orrery), Medical Assets (medicine cabinet, green cross: the red one is legally protected), Donuts (a plate of them),
+  Canal Town (town in a bottle).
+- Things to play with: ring the bell, rock the chair, cast the line, open the stove.
+- Every project has its own logo (`src/logos.ts`), shown on its channel, its card and the plain list.
+- On the television: a hand pointer and menu sounds. Both are original, in the manner of the console. All sounds are made in code (`src/sound.ts`).
+- On a phone the television menu fills the screen at the phone's own resolution (`src/Television.tsx`) instead of being a small set in the scene.
+- CV and highlights: games design, software design and AI development; FluxDev D&D and Quire lead. Every address is the one in `src/data.ts`.
+- Interface (unslop): paper tags on string for the main things and brass tacks for the small ones, Instrument Sans with Newsreader headings,
+  one lamp-coloured accent. A lantern fills while loading; the list, the cards and the CV open and close with a short movement.
+- Claude's call: a sound on/off button, because the page now makes sounds.

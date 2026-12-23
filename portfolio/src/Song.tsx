@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { fetchSong, isOwner, openUrl, parseSpotify, saveSong, type Song } from "./spotify";
 import { embedSrc, useDeck } from "./deck";
+import { Show } from "./Panels";
 
 const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 export type SongControls = { toggle(): void };
@@ -33,7 +34,7 @@ export default function BoomboxPanel({ open, controls, onPlaying }: { open: bool
   return (
     <>
       {has && <iframe ref={frame} className="engine" title="Spotify player (controlled by the boombox)" src={embedSrc(song!.spotify)} width="300" height="80" allow="autoplay; encrypted-media" tabIndex={-1} aria-hidden="true" />}
-      {open && (
+      <Show when={open}>
         <section className="card song" aria-label="A song I like">
           {song && !has ? <p>No song in the boombox yet.</p> : (
             <>
@@ -56,7 +57,7 @@ export default function BoomboxPanel({ open, controls, onPlaying }: { open: bool
           )}
           {note && <p role="status">{note}</p>}
         </section>
-      )}
+      </Show>
     </>
   );
 }

@@ -1,7 +1,7 @@
 """Every picture the scene uses, drawn from noise (no downloads, nothing licensed). Run with a Python that has numpy + Pillow:
-  python models/textures.py            -> public/scene/*.webp
+  python models/textures.py [indoors]  -> public/scene/*.webp   (needs public/img/quire-logo.png)
 Noise is made by filtering random numbers in frequency space, so each texture tiles with no seam."""
-import math, random
+import math, random, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -21,11 +21,11 @@ def ramp(t, *cols):
 def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def warp(a, du, dv):
     y, x = np.mgrid[0:N, 0:N]; return a[(y + dv).astype(int) % N, (x + du).astype(int) % N]
-def save(name, rgb, h, rough, strength):
+def save(name, rgb, h, rough, strength, nq=92):
     gx, gy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * strength, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * strength
     n = np.dstack([-gx, gy, np.ones_like(h)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
     for suffix, a in (("", rgb), ("_n", n * 127.5 + 127.5), ("_r", np.dstack([rough * 255] * 3))):
-        Image.fromarray(np.clip(a, 0, 255).astype("uint8")).save(OUT / f"{name}{suffix}.webp", quality=88 if suffix != "_n" else 92, method=5)
+        Image.fromarray(np.clip(a, 0, 255).astype("uint8")).save(OUT / f"{name}{suffix}.webp", quality=88 if suffix != "_n" else nq, method=5)
 
 def wood():
     y, x = np.mgrid[0:N, 0:N] / N
@@ -100,8 +100,106 @@ def papers():
     for i in range(17): y = 122 + i * 33; d.ellipse([136, y - 8, 152, y + 8], outline="#6b4a34", width=3, fill="#6b4a34" if r.random() < .35 else None); d.line([(166, y + 6), (166 + r.randint(110, 300), y + 6)], fill="#a08a70", width=4)
     im.save(OUT / "sheet.webp", quality=84)
 
+# ------------------------------------------------------------ indoors: finer pictures, because the camera gets close
+def size(n):
+    global N, fx, fy
+    N = n; fx, fy = np.meshgrid(np.fft.fftfreq(N) * N, np.fft.fftfreq(N) * N)
+def small(*names):
+    """Half-size copies (name_s) for phones."""
+    for n in names:
+        im = Image.open(OUT / f"{n}.webp"); im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(OUT / f"{n}_s.webp", quality=86, method=5)
+
+def plank():
+    """Waxed old pine: straight growth lines that swell round knots, open pores, rubbed patches, a few scratches."""
+    size(2048); y, x = np.mgrid[0:N, 0:N] / N; pull = (noise(1.6, 5, 3.6) - .5) * .02; knot = np.zeros((N, N)); eye = np.zeros((N, N))
+    for _ in range(7):
+        kx, ky, r = rng.random(), rng.random(), rng.uniform(.005, .012); dx, dy = (x - kx + .5) % 1 - .5, (y - ky + .5) % 1 - .5
+        d = np.hypot(dx * .55, dy); pull += np.sign(dy) * r * 1.1 * np.exp(-(d / (r * 3.2)) ** 2); knot = np.maximum(knot, np.exp(-(d / r) ** 4)); eye = np.maximum(eye, np.exp(-(d / (r * 1.5)) ** 2) * (.5 + .5 * np.sin(d / r * 9)))
+    v = y + pull; width = .5 + noise(1.2, 9, 3) * 1.0; phase = v * 42 + (noise(1.3, 12, 3.2) - .5) * 3.2
+    saw = phase - np.floor(phase); late = np.clip(saw, 0, 1) ** 3.2 * (1 - smooth(.93, 1, saw)) * np.clip(width, .4, 1.2)      # each ring darkens slowly, then stops short
+    pore = smooth(.60, .74, warp(noise(26, 620, 1.5), 0, pull * N)); fibre = warp(noise(10, 420, 1.5), 0, pull * N); broad = noise(2, 6, 2.6); worn = smooth(.52, .72, noise(3, 4, 2.4)); hand = noise(9, 9, 2.0)
+    crack = smooth(.78, .88, warp(noise(2.4, 130, 2.4), 0, pull * N)); scratch = np.zeros((N, N))
+    im = Image.new("L", (N, N), 0); d = ImageDraw.Draw(im); r = random.Random(4)
+    for _ in range(90): a = r.uniform(-.5, .5) + (math.pi / 2 if r.random() < .25 else 0); L = r.uniform(30, 260); X, Y = r.random() * N, r.random() * N; d.line([(X, Y), (X + math.cos(a) * L, Y + math.sin(a) * L)], fill=r.randint(40, 150), width=r.choice((1, 1, 2)))
+    scratch = np.asarray(im.filter(ImageFilter.GaussianBlur(.7)), float) / 255
+    t = .68 + .16 * (fibre - .5) - .20 * late - .11 * pore + .28 * (broad - .5) - .34 * crack - .42 * knot - .16 * eye + .06 * scratch
+    rgb = ramp(t, "#2a1c12", "#57402b", "#866846", "#ac8c66", "#c6aa84"); rgb *= (.86 + .28 * hand[..., None]); rgb = rgb * (1 - .12 * worn[..., None]) + np.array([196, 160, 116]) * .12 * worn[..., None]
+    h = .26 * fibre - .24 * late - .30 * pore - .7 * crack + .16 * broad - .22 * scratch + .25 * knot
+    save("plank", rgb, h, np.clip(.60 + .22 * late + .22 * pore - .24 * worn + .2 * crack + .12 * (hand - .5) + .25 * scratch, .22, 1), 5.5, 70); small("plank", "plank_n", "plank_r"); size(1024)
+
+def cloth():
+    """Plain weave, 96 threads a side. Pale, so each material tints it."""
+    y, x = np.mgrid[0:N, 0:N] / N; k = 96; wob = (noise(6, 6, 2) - .5) * .5; u, v = x * k + wob, y * k + warp(wob, 300, 90)
+    over = (np.floor(u) + np.floor(v)) % 2; a, b = np.sin((u % 1) * math.pi), np.sin((v % 1) * math.pi); thread = np.where(over > 0, a ** .7 * (.55 + .45 * b), b ** .7 * (.55 + .45 * a)); fuzz = noise(240, 240, 1.1); slub = noise(4, 120, 1.8) * .5 + noise(120, 4, 1.8) * .5
+    h = thread * .8 + .3 * fuzz; t = .55 + .35 * (thread - .5) + .3 * (fuzz - .5) + .5 * (slub - .5) + .25 * (noise(3, 3) - .5); save("cloth", ramp(t, "#6e675d", "#b9b1a3", "#efe9dd"), h, np.clip(.98 - .12 * thread, 0, 1), 3.2, 74); (OUT / "cloth_r.webp").unlink()   # cloth is evenly dull
+
+def wear():
+    """Handling marks for metal, glaze and plastic: used as roughness and as a faint stain over the colour."""
+    smear, spot, broad = noise(5, 9, 2.0), smooth(.62, .8, noise(40, 40, 1.6)), noise(3, 3, 2.4); im = Image.new("L", (N, N), 0); d = ImageDraw.Draw(im); r = random.Random(8)
+    for _ in range(420): a = r.uniform(0, 3.1416); L = r.uniform(12, 120); X, Y = r.random() * N, r.random() * N; d.line([(X, Y), (X + math.cos(a) * L, Y + math.sin(a) * L)], fill=r.randint(50, 190), width=1)
+    g = np.asarray(im.filter(ImageFilter.GaussianBlur(.6)), float) / 255; a = np.clip(.62 + .5 * (smear - .5) + .35 * (broad - .5) - .28 * spot - .30 * g, .12, 1)
+    Image.fromarray((a * 255).astype("uint8")).convert("RGB").save(OUT / "wear.webp", quality=84, method=5)
+
+def rug():
+    """A flat-woven kilim: bands, stepped diamonds and a border in madder, indigo, ochre and undyed wool, faded along the walked-on middle."""
+    W, H = 1024, 660; px = 8; cols, rows = W // px, H // px; M_, I, O, C, B = "#7c2a20", "#26364a", "#b5802f", "#d9c8a2", "#3a2119"; im = Image.new("RGB", (cols, rows), M_); p = im.load(); hx = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
+    for j in range(rows):
+        for i in range(cols):
+            e = min(i, cols - 1 - i, j, rows - 1 - j); c = M_
+            if e < 2: c = B
+            elif e < 4: c = C if (i + j) % 4 < 2 else I
+            elif e < 10: k = (i if min(j, rows - 1 - j) == e else j); q = abs((k % 12) - 6) + abs(e - 6.5); c = O if q < 3 else C if q < 4.2 else I
+            elif e < 12: c = B
+            else:
+                X, Y = i - cols / 2 + .5, j - rows / 2 + .5; q = min(abs(((X + 17) % 34) - 17) * .9 + abs(Y) * .95, 99); band = int(q // 3)
+                c = [C, B, O, I, I, C, M_, M_, B, M_, M_, O, M_][min(band, 12)]
+                if band > 6 and (int(abs(X)) % 34 in (16, 17)) and int(abs(Y)) % 6 < 3: c = O
+            p[i, j] = hx(c)
+    a = np.asarray(im.resize((W, H), Image.NEAREST), float); n1, n2 = noise(9, 220, 1.6)[:H], noise(3, 3, 2.2)[:H]; y, x = np.mgrid[0:H, 0:W]
+    thread = .84 + .16 * np.abs(np.sin(x * math.pi / 4)) * (.7 + .3 * np.sin(y * math.pi / 2)); a = a * thread[..., None] * (.72 + .5 * n1[..., None]); worn = (.10 + .30 * smooth(.45, .75, n2))[..., None]; a = a * (1 - worn) + (a.mean(2, keepdims=True) * .5 + np.array([120, 98, 74]) * .5) * worn
+    Image.fromarray(np.clip(a, 0, 255).astype("uint8")).save(OUT / "rug.webp", quality=88, method=5)
+
+def quilt():
+    """Patchwork from old shirts: plain, checked, striped and dotted squares, stitched by hand."""
+    r = random.Random(12); W, H = 1024, 1024; n = 7; s = W / n; pal = ["#6d2f28", "#2f4152", "#8a6a34", "#c6b48f", "#44533a", "#7a4a35", "#54404d", "#a78d63"]; im = Image.new("RGB", (W, H), "#c6b48f"); d = ImageDraw.Draw(im); last = None
+    for j in range(n):
+        for i in range(n):
+            x0, y0 = i * s, j * s; a = r.choice([c for c in pal if c != last]); b = r.choice([c for c in pal if c != a]); last = a; d.rectangle([x0, y0, x0 + s, y0 + s], fill=a); k = r.randrange(5); mix = tuple((int(a[q:q + 2], 16) * 2 + int(b[q:q + 2], 16)) // 3 for q in (1, 3, 5))
+            if k == 0: [d.rectangle([x0 + t * s / 6, y0, x0 + (t + .45) * s / 6, y0 + s], fill=mix) for t in range(6)]
+            elif k == 1: [d.rectangle([x0, y0 + t * s / 5, x0 + s, y0 + (t + .4) * s / 5], fill=mix) for t in range(5)]; [d.rectangle([x0 + (t + .25) * s / 5, y0, x0 + (t + .4) * s / 5, y0 + s], fill=b) for t in range(5)]
+            elif k == 2: [d.ellipse([x0 + (t + .5) * s / 5 - 6, y0 + (q + .5) * s / 5 - 6, x0 + (t + .5) * s / 5 + 6, y0 + (q + .5) * s / 5 + 6], fill=mix) for t in range(5) for q in range(5)]
+            elif k == 3: d.polygon([(x0, y0), (x0 + s, y0), (x0, y0 + s)], fill=b)
+    a = np.asarray(im, float); seam = np.minimum.reduce([np.abs(((np.mgrid[0:H, 0:W][k] + s / 2) % s) - s / 2) for k in (0, 1)]); a *= (1 - .45 * np.exp(-(seam / 5) ** 2))[..., None]
+    im = Image.fromarray(np.clip(a * (.78 + .4 * noise(4, 4, 2)[..., None]) * (.9 + .2 * noise(200, 200, 1.1)[..., None]), 0, 255).astype("uint8")); d = ImageDraw.Draw(im)
+    for i in range(n + 1):
+        for off in (-13, 13):
+            for t in range(0, W, 22): q = i * s + off; d.line([(q, t), (q + r.uniform(-1, 1), t + 12)], fill="#e6dabd", width=2); d.line([(t, q), (t + 12, q + r.uniform(-1, 1))], fill="#e6dabd", width=2)
+    im.save(OUT / "quilt.webp", quality=86, method=5)
+
+def pages():
+    """The open spellbook: Quire's own emblem on the left page, a hand of cards inked on the right."""
+    f = lambda s, n="georgia": ImageFont.truetype(f"C:/Windows/Fonts/{n}.ttf", s); W, H = 1280, 880; im = Image.fromarray((ramp(noise(4, 4, 2.2) * .6 + noise(90, 90, 1.3) * .35 + .1, "#a98a5c", "#d8c096", "#ecdcb8")[:H, :W] if N >= W else np.tile(ramp(noise(4, 4, 2.2) * .6 + noise(90, 90, 1.3) * .35 + .1, "#a98a5c", "#d8c096", "#ecdcb8"), (1, 2, 1))[:H, :W]).astype("uint8")); d = ImageDraw.Draw(im); ink, red = "#40261a", "#8a2f26"; r = random.Random(6)
+    for x0 in (0, W // 2): d.rectangle([x0 + 44, 44, x0 + W // 2 - 44, H - 44], outline="#8a6a44", width=3); d.rectangle([x0 + 54, 54, x0 + W // 2 - 54, H - 54], outline="#8a6a44", width=1)
+    logo = Image.open(OUT.parent / "img/quire-logo.png").convert("RGBA"); k = 470 / logo.width; logo = logo.resize((470, int(logo.height * k)), Image.NEAREST); im.paste(logo, (320 - 235, 104), logo)
+    for i in range(13): y = 372 + i * 30; w = 430 if i % 5 != 4 else r.randint(180, 330); x = 105; [d.line([(a, y + r.uniform(-1, 1)), (a + b, y)], fill="#6d4e38", width=4) for a, b in ((x + q, r.randint(16, 42)) for q in range(0, w, 54))]
+    for i, c in enumerate(("#7c2a20", "#2f4a63", "#4d5f35")):
+        for q in range(2):
+            x, y = 712 + i * 158, 116 + q * 300; d.rounded_rectangle([x, y, x + 138, y + 208], 10, fill="#efe2c2", outline=ink, width=4); d.rectangle([x + 12, y + 14, x + 126, y + 112], fill=c); cx, cy = x + 69, y + 63; s = 30
+            [lambda: d.polygon([(cx, cy - s), (cx + 9, cy - 8), (cx + s, cy), (cx + 9, cy + 8), (cx, cy + s), (cx - 9, cy + 8), (cx - s, cy), (cx - 9, cy - 8)], fill="#ecc873"), lambda: d.ellipse([cx - 24, cy - 24, cx + 24, cy + 24], outline="#ecc873", width=8), lambda: d.polygon([(cx, cy - 34), (cx + 26, cy + 24), (cx - 26, cy + 24)], outline="#ecc873", width=8)][(i + q) % 3]()
+            for t in range(4): d.line([(x + 18, y + 132 + t * 17), (x + 18 + r.randint(60, 100), y + 132 + t * 17)], fill="#7a5b44", width=4)
+    a = np.asarray(im, float); g = np.abs(np.arange(W) - W / 2); a *= (1 - .55 * np.exp(-(g / 34) ** 2))[None, :, None]; Image.fromarray(a.astype("uint8")).save(OUT / "pages.webp", quality=86, method=5)
+
+def canvas():
+    """The painting over the bed: Wandering's own world, a little darker under old varnish."""
+    im = Image.open(OUT.parent / "img/wandering.jpg").convert("RGB"); w, h = im.size; r = .74 / .46; cw, ch = (w, w / r) if w / h < r else (h * r, h); im = im.crop((int((w - cw) / 2), int((h - ch) / 2), int((w + cw) / 2), int((h + ch) / 2))).resize((1024, 636), Image.LANCZOS)
+    a = np.asarray(im, float) * np.array([1, .95, .80]) * (.84 + .3 * noise(4, 4, 2.2)[:636, :1024, None]); y, x = np.mgrid[-1:1:636j, -1:1:1024j]; a *= (1 - .32 * np.clip(np.maximum(abs(x), abs(y)), 0, 1) ** 4)[..., None]; Image.fromarray(np.clip(a, 0, 255).astype("uint8")).save(OUT / "canvas.webp", quality=88, method=5)
+
+INDOORS = (plank, cloth, wear, rug, quilt, pages, canvas)
+
 if __name__ == "__main__":
-    wood(); bark(); ground(); cards(); papers()
+    if "indoors" in sys.argv:   # only the indoor set
+        [f() for f in INDOORS]; sys.exit()
+    wood(); bark(); ground(); cards(); papers(); [f() for f in INDOORS]
     prev = Image.new("RGB", (2000, 1200), "#3a5a55")
     for i, n in enumerate(("wood", "bark", "ground")):
         t = Image.open(OUT / f"{n}.webp").convert("RGB").resize((333, 333)); [prev.paste(t, (i * 666 + a * 333, b * 333)) for a in (0, 1) for b in (0, 1)]

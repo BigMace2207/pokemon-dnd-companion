@@ -1,7 +1,8 @@
 """The swamp hut and everything in it. Build (from portfolio/):
-  python <second brain>/scripts/blender_gen.py build models/hut.py --out public/models/hut.glb --origin keep --force --param bake=true
+  python <second brain>/scripts/blender_gen.py build models/hut.py --out public/models/hut.glb --origin keep --force --param bake=true --param bakedir=<a temp folder>
 Writes hut.glb plus ao.png and light.png (baked onto the second UV set of every Static_* mesh).
 Blender axes: x right, y back, z up, water at z 0, deck at 0.6. Material names are what src/scene/materials.ts dresses.
+furniture.py (boards, run before the board meshes are closed) and props.py (everything loose) are parts of this script.
 """
 import math
 import random
@@ -22,16 +23,32 @@ M = {n: kit.mat(n, c, metallic=m, roughness=r) for n, c, m, r in [
     ("MapPaper", "#d9c594", 0, .9), ("ScreenRed", "#6f2626", 0, .7), ("DiceRed", "#c0392f", 0, .2), ("DiceBlue", "#2f58b0", 0, .2),
     ("MiniRed", "#a83a36", 0, .6), ("MiniBlue", "#3a5da8", 0, .6), ("MiniGreen", "#478a4b", 0, .6), ("MiniDark", "#44355f", 0, .6),
     ("Steel", "#9aa0a6", .9, .35), ("Iron", "#24221f", .7, .55), ("Stone", "#7d8386", 0, .8), ("Speaker", "#1b1b1e", .1, .6),
-    ("WindowNight", "#0c1a20", 0, .1), ("Mesh", "#2a2a2e", .4, .6)]}
-for n, c, e in [("TVGlass", "#bfe6f5", 1), ("WiiSlot", "#58c6f0", 6), ("WindowGlow", "#ffb25e", 3), ("Flame", "#ffb45c", 12), ("Led", "#ff4a2a", 4), ("Dial", "#f0b45a", 1.5)]:
+    ("Mesh", "#2a2a2e", .4, .6), ("WoodFurn", "#7d5632", 0, .6), ("WoodLoose", "#6d4c30", 0, .65), ("WoodWorn", "#6b5a47", 0, .8), ("Bakelite", "#2a1a12", 0, .4), ("Brass", "#8a6a34", .9, .4),
+    ("Copper", "#8a4a2c", .9, .35), ("Tin", "#7d8078", .9, .5), ("Ivory", "#d8cba8", 0, .4), ("Ceramic", "#cdbfa2", 0, .35), ("Rope", "#8f7a55", 0, .95), ("Leather", "#5a3520", 0, .6), ("Linen", "#d8ccb4", 0, .95),
+    ("Wool", "#4a5340", 0, .95), ("Curtain", "#6d2a22", 0, .95), ("Rug", "#7c2a20", 0, .95), ("Quilt", "#8a6a34", 0, .95), ("Pages", "#ecdcb8", 0, .9), ("Canvas", "#888888", 0, .8), ("Glass", "#c8dcd8", 0, .05),
+    ("GlassGreen", "#4d6b4a", 0, .08), ("Dough", "#b87a3c", 0, .7), ("IcingPink", "#d98a9a", 0, .3), ("IcingDark", "#3c2014", 0, .25), ("Herb", "#4c5a34", 0, .9), ("Wax", "#e8d9b0", 0, .5), ("Ash", "#77736c", 0, 1),
+    ("BookRed", "#6b2620", 0, .7), ("BookBlue", "#2a3b50", 0, .7), ("BookGreen", "#39482f", 0, .7), ("BookTan", "#94713f", 0, .7), ("CanalBlue", "#3a7590", 0, .15), ("PaintGreen", "#3c5a4c", 0, .7), ("Fish", "#7c8a86", .3, .4)]}
+for n, c, e in [("TVGlass", "#bfe6f5", 1), ("WiiSlot", "#58c6f0", 6), ("Ember", "#ff6a22", 5), ("Flame", "#ffb45c", 12), ("Led", "#ff4a2a", 4), ("Dial", "#f0b45a", 1.5)]:
     M[n] = kit.mat(n, c, emit=e)
 
 
 # ------------------------------------------------------------ boards: many prisms in one mesh, each with its own grain
+_join = kit.join
+def join(name, *parts):
+    """kit.join, but every part first gets exactly one texture layout with one name: otherwise each part's ends up in a layer of its own."""
+    flat = []
+    for q in parts: flat += q if isinstance(q, (list, tuple)) else [q]
+    for o in flat:
+        u = o.data.uv_layers
+        while len(u) > 1: u.remove(u[-1])
+        if len(u): u[0].name = "UVMap"
+    return _join(name, flat)
+kit.join = join
+
 class Batch:
-    def __init__(self, name, mat):
-        self.name, self.mat, self.bm = name, mat, bmesh.new()
-        self.uv = self.bm.loops.layers.uv.new("UVMap")
+    def __init__(self, name, mat, edge=0):
+        self.name, self.mat, self.bm, self.edge = name, mat, bmesh.new(), edge   # edge: how far the corners are rubbed off
+        self.uv = self.bm.loops.layers.uv.new("UVMap"); self.bm.loops.layers.uv.new("Bake"); self.tint = self.bm.loops.layers.uv.new("Tint")
 
     def prism(self, poly, ext, grain):
         """Extrude a 3D polygon by ext. The texture's U axis follows grain, shifted at random so no two boards match."""
@@ -41,7 +58,7 @@ class Batch:
         n = len(a)
         faces = [self.bm.faces.new(a), self.bm.faces.new(b[::-1])] + [self.bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i])) for i in range(n)]
         bmesh.ops.recalc_face_normals(self.bm, faces=faces)
-        ou, ov, c = R.random() * 9, R.random() * 9, sum(poly, V()) / n
+        ou, ov, c = R.random() * 9, R.random() * 9, sum(poly, V()) / n; shade = (R.uniform(-1, 1), R.uniform(-1, 1))   # every board a slightly different piece of timber
         for f in faces:
             f.normal_update()
             u = grain - f.normal * grain.dot(f.normal)
@@ -49,7 +66,7 @@ class Batch:
             v = f.normal.cross(u)
             for l in f.loops:
                 d = l.vert.co - c
-                l[self.uv].uv = (d.dot(u) + ou, d.dot(v) + ov)
+                l[self.uv].uv = (d.dot(u) + ou, d.dot(v) + ov); l[self.tint].uv = shade
 
     def box(self, size, loc, rot=(0, 0, 0), grain=None):
         s = V(size) / 2
@@ -64,12 +81,13 @@ class Batch:
         self.prism([a + (u * math.cos(t) + w * math.sin(t)) * r * R.uniform(.92, 1.06) for t in (2 * math.pi * i / sides for i in range(sides))], b - a, d)
 
     def done(self):
+        if self.edge: bmesh.ops.bevel(self.bm, geom=self.bm.edges[:], offset=self.edge, segments=1, affect="EDGES", clamp_overlap=True)
         me = bpy.data.meshes.new(self.name); self.bm.to_mesh(me); self.bm.free(); me.materials.append(M[self.mat])
         o = bpy.data.objects.new(self.name, me); bpy.context.collection.objects.link(o)
         return o
 
 
-out, inn, dark, table, roof = (Batch("Static_" + n, n) for n in ("WoodOut", "WoodIn", "WoodDark", "WoodTable", "Shingle"))
+out, inn, dark, table, roof, furn = (Batch("Static_" + n, n, e) for n, e in (("WoodOut", 0), ("WoodIn", 0), ("WoodDark", 0), ("WoodTable", .004), ("Shingle", 0), ("WoodFurn", .004)))
 roof.name = "Shingle"
 
 
@@ -183,7 +201,8 @@ table.box((1.75, .02, .45), (0, 3.87, DECK + .25))
 SHELF = DECK + .85
 top(-2.25, 2.25, .4, 1.0, SHELF, 2)
 for y in (1.9, 2.6): dark.prism([(-2.44, y - .02, SHELF - .035), (-2.1, y - .02, SHELF - .035), (-2.44, y - .02, SHELF - .33)], (0, .04, 0), (1, 0, -1))
-static = [b.done() for b in (out, inn, dark, table)]
+exec(compile((__import__("pathlib").Path(__file__).parent / "furniture.py").read_text(encoding="utf8"), "furniture.py", "exec"))   # boards for everything new
+static = [b.done() for b in (out, inn, dark, table, furn)]
 roof_o = roof.done()
 
 
@@ -204,41 +223,41 @@ def place(name, parts, loc, rotz=0):
     o = kit.join(name, parts); o.location = loc; o.rotation_euler = (0, 0, math.radians(rotz)); return o
 B, C, T = kit.box, kit.cylinder, kit.tube
 
-for i, (x0, x1, z0, z1) in enumerate(FRONT[1:]):
-    quad("WindowGlow%d" % i, x1 - x0, z1 - z0, ((x0 + x1) / 2, .012, (z0 + z1) / 2), (90, 0, 0), "WindowGlow"); quad("WindowNight%d" % i, x1 - x0, z1 - z0, ((x0 + x1) / 2, .02, (z0 + z1) / 2), (90, 0, 180), "WindowNight")
-quad("WindowGlow2", 1.1, .9, (2.49, 1.9, 1.95), (90, 0, 90), "WindowGlow"); quad("WindowNight2", 1.1, .9, (2.48, 1.9, 1.95), (90, 0, -90), "WindowNight")
+for i, (x0, x1, z0, z1) in enumerate(FRONT[1:]): quad("Glass%d" % i, x1 - x0, z1 - z0, ((x0 + x1) / 2, .008, (z0 + z1) / 2), (90, 0, 0), "Glass")
+quad("Glass2", 1.1, .9, (2.49, 1.9, 1.95), (90, 0, 90), "Glass")
 
 # television: local origin at its base centre, front faces -Y
-tv = [B("c", (.76, .4, .62), (0, .02, .35), mat=M["Veneer"], bevel=.03, segments=3), B("b", (.5, .16, .42), (0, .27, .33), mat=M["PlasticBlack"], bevel=.05)]
+tv = [B("c", (.76, .4, .62), (0, .02, .35), mat=M["Veneer"], bevel=.03, segments=3), B("b", (.5, .16, .42), (0, .27, .33), mat=M["Bakelite"], bevel=.05)]
 hole = B("h", (.625, .2, .475), (0, -.2, .405), bevel=.05, segments=4); kit.cut(tv[0], kit.apply(hole))
-bez = B("z", (.68, .03, .55), (0, -.185, .385), mat=M["PlasticBlack"], bevel=.012); kit.cut(bez, kit.apply(B("h", (.59, .2, .44), (0, -.2, .41), bevel=.045, segments=4)))
-back = B("k", (.62, .02, .47), (0, -.13, .405), mat=M["PlasticBlack"]); tv += [bez, back]
-tv += [C("d%d" % i, .021, .022, sides=20, loc=(x, -.208, .145), rot=(90, 0, 0), mat=M["Chrome"], bevel=.004) for i, x in enumerate((-.24, -.17))]
-tv += [B("s%d" % i, (.012, .012, .035), (.02 + i * .022, -.2, .145), mat=M["Mesh"]) for i in range(11)]
-tv += [B("f%d" % i, (.05, .05, .04), (x, y, .02), mat=M["PlasticBlack"]) for i, (x, y) in enumerate(((-.3, -.12), (.3, -.12), (-.3, .14), (.3, .14)))]
-tv += [C("ab", .045, .035, r2=.03, sides=20, loc=(0, .08, .675), mat=M["PlasticBlack"])] + [T("a%d" % i, [(s * .01, .08, .69), (s * .2, .1, 1.02)], .003, sides=6, curved=False, mat=M["Chrome"]) for i, s in enumerate((-1, 1))]
+bez = B("z", (.68, .03, .55), (0, -.185, .385), mat=M["Bakelite"], bevel=.012); kit.cut(bez, kit.apply(B("h", (.59, .2, .44), (0, -.2, .41), bevel=.045, segments=4)))
+back = B("k", (.62, .02, .47), (0, -.13, .405), mat=M["Bakelite"]); tv += [bez, back]
+tv += [C("d%d" % i, .021, .022, sides=20, loc=(x, -.208, .145), rot=(90, 0, 0), mat=M["Brass"], bevel=.004) for i, x in enumerate((-.24, -.17))]
+tv += [B("s%d" % i, (.012, .012, .035), (.02 + i * .022, -.2, .145), mat=M["Brass"]) for i in range(11)]
+tv += [B("f%d" % i, (.05, .05, .04), (x, y, .02), mat=M["Bakelite"]) for i, (x, y) in enumerate(((-.3, -.12), (.3, -.12), (-.3, .14), (.3, .14)))]
+tv += [C("ab", .045, .035, r2=.03, sides=20, loc=(0, .08, .675), mat=M["Bakelite"])] + [T("a%d" % i, [(s * .01, .08, .69), (s * .2, .1, 1.02)], .003, sides=6, curved=False, mat=M["Brass"]) for i, s in enumerate((-1, 1))]
+tv += [B("fr%d" % i, a, b, mat=M["Brass"], bevel=.003) for i, (a, b) in enumerate((((.7, .012, .012), (0, -.196, .665)), ((.7, .012, .012), (0, -.196, .108)), ((.012, .012, .56), (-.347, -.196, .387)), ((.012, .012, .56), (.347, -.196, .387))))]
 place("TV", tv, (0, 3.62, DECK + .5)); quad("TVScreen", .6, .45, (0, 3.62 - .178, DECK + .5 + .41), (90, 0, 0), "TVGlass", .022, 24, 18)
 led = quad("TVLed", .008, .008, (.29, 3.62 - .202, DECK + .645), (90, 0, 0), "Led")
 
 # the Wii, 44 x 157 x 215 mm, standing in its tilted grey cradle
-w = [B("b", (.044, .2, .157), (0, 0, .094), mat=M["PlasticWhite"], bevel=.0035, segments=3), B("g", (.0405, .017, .153), (0, -.1, .094), mat=M["PlasticWhite"], bevel=.003),
-     B("sl", (.0055, .002, .125), (-.0055, -.1088, .102), mat=M["PlasticGrey"]), B("ej", (.007, .003, .007), (.0115, -.109, .044), mat=M["PlasticGrey"], bevel=.001), B("pw", (.0085, .003, .0085), (.0115, -.109, .158), mat=M["PlasticGrey"], bevel=.001),
-     B("dr", (.03, .0015, .022), (0, -.1088, .03), mat=M["PlasticGrey"]), B("seam", (.0445, .0012, .1575), (0, -.09, .094), mat=M["PlasticGrey"]),
-     kit.prism("cr", [(-.036, 0), (.036, 0), (.027, .03), (-.027, .03)], .19, loc=(0, .1, 0), rot=(90, 0, 0), mat=M["PlasticGrey"], bevel=.003), C("pl", .055, .003, sides=36, loc=(0, 0, .0015), mat=M["PlasticGrey"])]
+w = [B("b", (.044, .2, .157), (0, 0, .094), mat=M["Ivory"], bevel=.0035, segments=3), B("g", (.0405, .017, .153), (0, -.1, .094), mat=M["Ivory"], bevel=.003),
+     B("sl", (.0055, .002, .125), (-.0055, -.1088, .102), mat=M["Brass"]), B("ej", (.007, .003, .007), (.0115, -.109, .044), mat=M["Brass"], bevel=.001), B("pw", (.0085, .003, .0085), (.0115, -.109, .158), mat=M["Brass"], bevel=.001),
+     B("dr", (.03, .0015, .022), (0, -.1088, .03), mat=M["Brass"]), B("seam", (.0445, .0012, .1575), (0, -.09, .094), mat=M["Brass"]),
+     kit.prism("cr", [(-.036, 0), (.036, 0), (.027, .03), (-.027, .03)], .19, loc=(0, .1, 0), rot=(90, 0, 0), mat=M["WoodLoose"], bevel=.003), C("pl", .062, .012, sides=36, loc=(0, 0, .004), mat=M["WoodLoose"], bevel=.003)]
 wii = place("Wii", w, (.62, 3.56, DECK + .5), -10); wii.rotation_euler.x = math.radians(-4)
 s = B("WiiSlot", (.0024, .0012, .122), (-.0055, -.1101, .102), mat=M["WiiSlot"]); s.parent = wii
-kit.tube("WiiCable", [(.6, 3.66, DECK + .54), (.59, 3.76, DECK + .52), (.45, 3.82, DECK + .52), (.3, 3.86, DECK + .6), (.16, 3.9, DECK + .72)], .0045, sides=8, mat=M["PlasticGrey"])
-kit.tube("WiiPower", [(.63, 3.66, DECK + .54), (.72, 3.78, DECK + .51), (.8, 3.89, DECK + .51), (.86, 3.93, DECK + .35), (.95, 3.93, DECK + .28)], .004, sides=8, mat=M["PlasticBlack"])
+kit.tube("WiiCable", [(.6, 3.66, DECK + .54), (.59, 3.76, DECK + .52), (.45, 3.82, DECK + .52), (.3, 3.86, DECK + .6), (.16, 3.9, DECK + .72)], .0055, sides=8, mat=M["Rope"])
+kit.tube("WiiPower", [(.63, 3.66, DECK + .54), (.72, 3.78, DECK + .51), (.8, 3.89, DECK + .51), (.86, 3.93, DECK + .35), (.95, 3.93, DECK + .28)], .005, sides=8, mat=M["Rope"])
 B("Socket", (.09, .012, .09), (.98, 3.94, DECK + .28), mat=M["Cream"], bevel=.004)
 
 # boombox, front -Y
-bb = [B("b", (.62, .15, .27), (0, 0, .15), mat=M["Silver"], bevel=.018, segments=3), B("fp", (.585, .012, .2), (0, -.073, .135), mat=M["PlasticBlack"], bevel=.005), B("tp", (.56, .1, .02), (0, .01, .288), mat=M["PlasticGrey"], bevel=.005),
-      B("cs", (.17, .012, .1), (0, -.081, .1), mat=M["Silver"], bevel=.004), B("cw", (.125, .006, .055), (0, -.0875, .108), mat=M["PlasticBlack"], bevel=.003), B("tn", (.17, .008, .035), (0, -.081, .2), mat=M["Dial"], bevel=.002),
+bb = [B("b", (.62, .15, .27), (0, 0, .15), mat=M["Veneer"], bevel=.018, segments=3), B("fp", (.585, .012, .2), (0, -.073, .135), mat=M["Bakelite"], bevel=.005), B("tp", (.56, .1, .02), (0, .01, .288), mat=M["Leather"], bevel=.005),
+      B("cs", (.17, .012, .1), (0, -.081, .1), mat=M["Brass"], bevel=.004), B("cw", (.125, .006, .055), (0, -.0875, .108), mat=M["Bakelite"], bevel=.003), B("tn", (.17, .008, .035), (0, -.081, .2), mat=M["Dial"], bevel=.002),
       B("nd", (.003, .004, .032), (.02, -.0865, .2), mat=M["DiceRed"])]
-bb += [C("r%d" % i, .0145, .006, sides=20, loc=(s * .031, -.091, .108), rot=(90, 0, 0), mat=M["PlasticWhite"]) for i, s in enumerate((-1, 1))]
-bb += [B("k%d" % i, (.024, .03, .012), (-.075 + i * .03, -.03, .302), mat=M["Chrome"], bevel=.002) for i in range(6)] + [C("v%d" % i, .013, .016, sides=16, loc=(.14 + i * .045, -.03, .305), mat=M["Chrome"], bevel=.002) for i in range(3)]
-for s in (-1, 1): bb += [kit.lathe("ring%d" % s, [(.083, 0), (.09, .004), (.09, .012), (.081, .016), (.077, .01)], loc=(s * .195, -.074, .135), rot=(90, 0, 0), mat=M["Chrome"]), B("ha%d" % s, (.014, .03, .1), (s * .27, .02, .33), mat=M["Chrome"], bevel=.003)]
-bb += [B("h", (.555, .03, .024), (0, .02, .385), mat=M["Silver"], bevel=.008), T("an", [(.26, .06, .29), (.34, .09, .68)], .0025, sides=6, curved=False, mat=M["Chrome"])] + [C("ft%d" % i, .015, .02, sides=12, loc=(x, 0, .01), mat=M["PlasticBlack"]) for i, x in enumerate((-.24, .24))]
+bb += [C("r%d" % i, .0145, .006, sides=20, loc=(s * .031, -.091, .108), rot=(90, 0, 0), mat=M["Ivory"]) for i, s in enumerate((-1, 1))]
+bb += [B("k%d" % i, (.024, .03, .012), (-.075 + i * .03, -.03, .302), mat=M["Brass"], bevel=.002) for i in range(6)] + [C("v%d" % i, .013, .016, sides=16, loc=(.14 + i * .045, -.03, .305), mat=M["Brass"], bevel=.002) for i in range(3)]
+for s in (-1, 1): bb += [kit.lathe("ring%d" % s, [(.083, 0), (.09, .004), (.09, .012), (.081, .016), (.077, .01)], loc=(s * .195, -.074, .135), rot=(90, 0, 0), mat=M["Brass"]), B("ha%d" % s, (.014, .03, .1), (s * .27, .02, .33), mat=M["Brass"], bevel=.003)]
+bb += [B("h", (.555, .03, .024), (0, .02, .385), mat=M["Leather"], bevel=.008), T("an", [(.26, .06, .29), (.34, .09, .68)], .0025, sides=6, curved=False, mat=M["Brass"])] + [C("ft%d" % i, .015, .02, sides=12, loc=(x, 0, .01), mat=M["Bakelite"]) for i, x in enumerate((-.24, .24))]
 box = place("Boombox", bb, (-2.24, 2.25, SHELF), 90)
 for n, x in (("SpeakerL", -.195), ("SpeakerR", .195)):
     c = kit.lathe(n, [(.077, .009), (.066, .013), (.058, .003), (.026, -.018), (.024, -.008), (.012, .0), (0, .002)], rot=(90, 0, 0), mat=M["Speaker"]); c.location = (x, -.076, .135); c.parent = box
@@ -248,7 +267,8 @@ quad("Led", .007, .007, (-2.24 + .0885, 2.25 + .11, SHELF + .2), (90, 0, 90), "L
 ph = [B("p", (.16, .05, .235), (0, -.03, 0), mat=M["PhoneRed"], bevel=.016, segments=4), B("q", (.13, .03, .16), (0, -.062, -.022), mat=M["PhoneRed"], bevel=.012, segments=3),
       kit.lathe("dr", [(.057, 0), (.058, .004), (.05, .008), (0, .008)], sides=40, loc=(0, -.077, -.025), rot=(90, 0, 0), mat=M["Cream"]), C("dc", .02, .006, sides=28, loc=(0, -.088, -.025), rot=(90, 0, 0), mat=M["PhoneRed"], bevel=.002)]
 for i in range(10): a = math.radians(-60 + 30 * i); ph.append(C("n%d" % i, .0072, .004, sides=14, loc=(math.cos(a) * .038, -.0855, -.025 + math.sin(a) * .038), rot=(90, 0, 0), mat=M["PhoneDark"]))
-ph += [B("ck%d" % s, (.022, .045, .018), (s * .042, -.07, .083), mat=M["Chrome"], bevel=.005) for s in (-1, 1)] + [B("stop", (.004, .006, .016), (.048, -.088, -.052), mat=M["Chrome"])]
+ph += [B("ck%d" % s, (.022, .045, .018), (s * .042, -.07, .083), mat=M["Brass"], bevel=.005) for s in (-1, 1)] + [B("stop", (.004, .006, .016), (.048, -.088, -.052), mat=M["Brass"])]
+ph += [B("bx", (.25, .035, .44), (0, .004, .035), mat=M["WoodLoose"], bevel=.008), B("sh", (.27, .1, .018), (0, -.03, -.185), mat=M["WoodLoose"], bevel=.004)] + [kit.sphere("bl%d" % s, .036, 20, 10, loc=(s * .043, -.03, .2), mat=M["Brass"]) for s in (-1, 1)]
 phone = place("Phone", ph, (-2.438, .78, DECK + 1.38), 90)
 hs = [kit.tube("g", [(-.085, 0, .012), (-.045, 0, .028), (.045, 0, .028), (.085, 0, .012)], .0125, sides=14, mat=M["PhoneDark"])] + [kit.lathe("e%d" % s, [(.021, -.016), (.027, -.012), (.026, .006), (.013, .016)], sides=24, loc=(s * .088, 0, .006), mat=M["PhoneDark"]) for s in (-1, 1)]
 h = kit.join("Handset", hs); h.location = (0, -.086, .098); h.parent = phone
@@ -292,20 +312,27 @@ def lantern(name, loc, drop):
     p += [kit.tube("w%d" % i, [(math.cos(a) * .056, math.sin(a) * .056, -.07), (math.cos(a) * .06, math.sin(a) * .06, .02), (math.cos(a) * .054, math.sin(a) * .054, .1)], .003, sides=6, mat=M["Iron"]) for i, a in enumerate(math.pi / 4 + i * math.pi / 2 for i in range(4))]
     p += [kit.tube("h", [(-.04, 0, .12), (-.035, 0, .17), (0, 0, .195), (.035, 0, .17), (.04, 0, .12)], .003, sides=6, mat=M["Iron"]), T("ch", [(0, 0, .195), (0, 0, drop)], .003, sides=5, curved=False, mat=M["Iron"])]
     place(name, p, loc); f = kit.lathe("Flame_" + name, [(.004, -.036), (.0115, -.018), (.009, .004), (.003, .03), (0, .042)], sides=12, loc=loc, mat=M["Flame"])
-L1, L2 = (1.2, 1.7, 2.5), (.86, -.36, 2.28)
-lantern("LanternIn", L1, .45); lantern("LanternOut", L2, .32)
+L1, L2, L3 = (1.2, 1.7, 2.5), (.86, -.36, 2.28), (-1.95, 2.42, 2.55)
+L4 = (-2.62, -.5, DECK + .955)   # stands on the barrel
+lantern("LanternIn", L1, .45); lantern("LanternBed", L3, roof_z(L3[0]) - L3[2] - .05); lantern("LanternPorch", L4, .2); lantern("LanternOut", L2, .32)
 place("Bracket", [T("a", [(0, 0, 0), (0, -.36, .02)], .009, sides=8, curved=False, mat=M["Iron"]), T("b", [(0, 0, -.18), (0, -.12, -.12), (0, -.26, .01)], .007, sides=8, mat=M["Iron"]), B("p", (.05, .012, .26), (0, 0, -.07), mat=M["Iron"], bevel=.003)], (.86, -.035, 2.6))
 
+exec(compile((__import__("pathlib").Path(__file__).parent / "props.py").read_text(encoding="utf8"), "props.py", "exec"))   # everything else in and round the hut
 bpy.context.view_layer.update()
 
 # ------------------------------------------------------------ bake
 def unwrap():
     bpy.ops.object.select_all(action="DESELECT")
     for o in static:
-        o.data.uv_layers.new(name="Bake"); o.data.uv_layers.active = o.data.uv_layers["Bake"]; o.select_set(True)
+        if "Bake" not in o.data.uv_layers: o.data.uv_layers.new(name="Bake")
+        o.data.uv_layers.active = o.data.uv_layers["Bake"]; o.select_set(True)
     bpy.context.view_layer.objects.active = static[0]; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0, area_weight=0, correct_aspect=True, scale_to_bounds=False)
-    bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=.0009, shape_method="AABB")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for o in static:
+        k = 1.7 if o.name not in ("Static_WoodOut", "Static_WoodDark") else 1.0; d = o.data.uv_layers["Bake"].uv; import numpy as np; a = np.empty(len(d) * 2, "float32"); d.foreach_get("vector", a); d.foreach_set("vector", a * k)
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=.0006, shape_method="AABB")
     bpy.ops.object.mode_set(mode="OBJECT")
 
 def light(kind, name, loc, energy, color, **k):
@@ -316,7 +343,7 @@ def light(kind, name, loc, energy, color, **k):
 unwrap()
 if params.get("bake"):
     from pathlib import Path
-    dest = Path(params["bakedir"]); S = int(params.get("bakesize", 2048)); sc = bpy.context.scene
+    dest = Path(params["bakedir"]); S = int(params.get("bakesize", 4096)); sc = bpy.context.scene
     sc.render.engine = "CYCLES"; pr = bpy.context.preferences.addons["cycles"].preferences
     for kind in ("OPTIX", "CUDA"):
         try: pr.compute_device_type = kind; pr.get_devices(); break
@@ -326,12 +353,14 @@ if params.get("bake"):
     world = bpy.data.worlds.new("w"); sc.world = world; world.use_nodes = True; world.light_settings.distance = .6
     world.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
     warm = (1, .58, .26)
-    tmp = [light("POINT", "l1", L1, 34, warm, shadow_soft_size=.03), light("POINT", "l2", (L2[0], L2[1], L2[2]), 26, warm, shadow_soft_size=.03), light("AREA", "tv", (0, 3.41, DECK + .91), 11, (.62, .86, 1), shape="RECTANGLE", size=.58, size_y=.43)]
+    tmp = [light("POINT", "l1", L1, 34, warm, shadow_soft_size=.03), light("POINT", "l2", (L2[0], L2[1], L2[2]), 34, warm, shadow_soft_size=.03), light("AREA", "tv", (0, 3.41, DECK + .91), 11, (.62, .86, 1), shape="RECTANGLE", size=.58, size_y=.43)]
     tmp[2].rotation_euler = (math.radians(90), 0, 0)
-    for i, x in enumerate((-1.55, 1.55)): a = light("AREA", "wg%d" % i, (x, -.06, 2.05), 7, warm, shape="RECTANGLE", size=.75, size_y=.75); a.rotation_euler = (math.radians(90), 0, 0); tmp.append(a)
-    for n in ("WiiSlot", "WindowGlow", "Flame", "Led", "Dial", "TVGlass"): next(x for x in M[n].node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Emission Strength"].default_value = 0
-    hide = [o for o in bpy.data.objects if o.name.startswith(("Flame_", "Lantern", "Window"))]
-    for o in hide: o.visible_shadow = False
+    for i, x in enumerate((-1.55, 1.55)): a = light("AREA", "wg%d" % i, (x, -.06, 2.05), 2.5, warm, shape="RECTANGLE", size=.75, size_y=.75); a.rotation_euler = (math.radians(90), 0, 0); tmp.append(a)
+    a = light("AREA", "stove", (1.93, 3.0, DECK + .36), 9, (1, .42, .12), shape="RECTANGLE", size=.24, size_y=.18); a.rotation_euler = (math.radians(90), 0, 0); tmp.append(a)
+    tmp += [light("POINT", "l3", L3, 24, warm, shadow_soft_size=.03), light("POINT", "l4", L4, 13, warm, shadow_soft_size=.03)] + [light("POINT", "c%d" % i, c, 2.2, warm, shadow_soft_size=.02) for i, c in enumerate(CANDLES)]
+    for n in ("WiiSlot", "Ember", "Flame", "Led", "Dial", "TVGlass"): next(x for x in M[n].node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Emission Strength"].default_value = 0
+    hide = [o for o in bpy.data.objects if o.name.startswith(("Flame", "Lantern", "Glass"))]
+    for o in hide: o.visible_shadow = o.visible_diffuse = False
     for name, kind, samples, isfloat in (("ao", "AO", 96, False), ("light", "DIFFUSE", 384, True)):
         img = bpy.data.images.new(name, S, S, float_buffer=isfloat); img.colorspace_settings.name = "Non-Color" if not isfloat else img.colorspace_settings.name
         nodes = []

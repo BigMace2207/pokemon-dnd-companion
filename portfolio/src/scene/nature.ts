@@ -50,7 +50,7 @@ export function plant(kit: THREE.Object3D, mats: Record<string, THREE.Material>,
   const beds: [number, number, number, number][] = [[-3.4, 5.8, 2.3, 44], [3.5, 6.0, 2.4, 44], [-6.2, 1.8, 1.9, 22], [6.4, 2.0, 2, 22], [-1.7, 9.2, 1.6, 15], [2.9, 9.8, 1.7, 15], [-5, -2.5, 1.5, 12], [5.2, -2.5, 1.5, 12]];
   for (const [bx, bz, w, n] of beds) for (let i = 0; i < n * dense; i++) {
     const a = around(0, 6.28), r = Math.sqrt(R()) * w, x = bx + Math.cos(a) * r * 1.2, z = bz + Math.sin(a) * r, k = around(.15, .42);
-    if ((Math.abs(x) < 1.0 && z < 4.9) || (Math.abs(x) < 3.4 && z < 2.6) || taken.some(([X, Z, K]) => Math.hypot(X - x, Z - z) < (K + k) * .86)) continue;
+    if ((Math.abs(x) < 1.0 && z < 4.9) || (Math.abs(x) < 3.4 && z < 2.6) || (x > .8 && x < 2.8 && z < 5.4) || Math.hypot(x + 1.95, z - 6.6) < .75 || taken.some(([X, Z, K]) => Math.hypot(X - x, Z - z) < (K + k) * .86)) continue;
     taken.push([x, z, k]); pads[R() < .5 ? 0 : 1].push([x, .004 + R() * .008, z, k, around(0, 6.28)]);
   }
   scatter("LilyA", pads[0], false); scatter("LilyB", pads[1], false);

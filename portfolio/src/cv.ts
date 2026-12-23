@@ -1,19 +1,24 @@
-// The CV on the porch table, word for word from "CV - Remote Coding Commissions" (December 2026). The page shows this text, and
-// `npm run cv` makes the PDF and the sheet of paper in the scene from it, so the three can't drift apart.
+// The CV on the porch table. The page shows this text, and `npm run cv` makes the PDF and the sheet of paper in the scene from it, so
+// the three can't drift apart. Focus (Mason, 23 Dec 2026): game design, software design and AI development, led by FluxDev D&D and Quire.
 export type Entry = { title: string; when: string; lines: string[] };
 export const CV = {
   name: "Mason Allen",
-  role: "Developer for hire: web apps, Roblox systems and game tools | Remote",
-  contact: [["largemace@gmail.com", "mailto:largemace@gmail.com"], ["fluxdev.org/portfolio", "https://fluxdev.org/portfolio"], ["github.com/BigMace2207", "https://github.com/BigMace2207"],
+  role: "Game design, software design and AI development | Remote",
+  contact: [["masona.2207@gmail.com", "mailto:masona.2207@gmail.com"], ["fluxdev.org/portfolio", "https://fluxdev.org/portfolio"], ["github.com/BigMace2207", "https://github.com/BigMace2207"],
     ["linkedin.com/in/mason-allen-75979b281", "https://www.linkedin.com/in/mason-allen-75979b281/"], ["Lancashire, UK", ""]] as [string, string][],
-  profile: "Computer Games Programming graduate (BSc First-Class Honours, Edge Hill University, May 2026) taking remote coding commissions and junior developer roles. I build full-stack web apps, Roblox (Luau) systems and game tools, and I have shipped a live Roblox game and a self-hosted multiplayer web app that I built and run solo. I have worked to a real client's brief with feedback cycles. I give a clear scope, a fixed price and a delivery date up front, and I flag problems early.",
-  skills: [["Languages", "TypeScript, JavaScript, Python, Luau, C#, GDScript, C++, Java, HTML, CSS"], ["Web", "React, Three.js (react-three-fiber), Tailwind, Vite, framer-motion, GLSL shaders, Node, Python servers, automated tests, session auth, content security policy"],
-    ["Games", "Roblox Studio (Luau, data saving, monetisation, UI), Godot 4, Unity, Unreal; Blender, Aseprite for assets"], ["Tools", "Git and GitHub, Figma, VS Code"]] as [string, string][],
+  profile: "Computer Games Programming graduate (BSc First-Class Honours, Edge Hill University, May 2026) who designs games and builds the software and AI tools around them. I have designed and built a card battler with 450 cards and its own computer opponent, and a live multiplayer tabletop companion that I run on my own server. I have worked to a real client's brief with feedback cycles. Open to junior roles and remote commissions.",
+  skills: [["Game design", "Rules and systems, card and deck design, balancing by simulation, progression, tutorials, encounter and level design, UX for play"],
+    ["Software design", "Full-stack architecture, rules engines kept apart from the interface, realtime multiplayer, session auth, automated tests, checked deploys and backups"],
+    ["AI development", "Computer opponents with difficulty levels, desktop and web tools built around Claude, model routing, context and usage management, custom skills, hooks and agents"],
+    ["Languages", "TypeScript, JavaScript, Python, Lua, Luau, C#, GDScript, C++, Java, GLSL, HTML, CSS"], ["Tools", "Godot 4, Unity, Unreal, LÖVE, Roblox Studio, Three.js, React, Blender, Aseprite, Figma, Git and GitHub"]] as [string, string][],
+  highlights: [
+    { title: "FluxDev D&D: live tabletop companion (solo build)", when: "2025 - present | fluxdev.org/dnd", lines: ["Designed the table's shared board: live cursors, notes, maps with fog of war, and encounters the Dungeon Master drags into play.", "Wrote a D&D 5e rules engine with no interface code in it, so it is covered by its own automated tests, and a Pokémon ruleset beside it.", "Built and run the whole stack: a no-dependency Python server, realtime sync, session-based authorisation, hourly backups, and phone, tablet and Windows versions."] },
+    { title: "Quire: pixel-art card battler", when: "2026 | fluxdev.org/quire", lines: ["Designed three champions with 150 cards each, a deck budget, levels, specs and paths, 50 daily challenges and a branching campaign with lessons.", "Wrote the computer opponent: it scores every card against the state of the fight and plays at several difficulty levels.", "Balance comes from simulation: scripts play CPU against CPU for every pairing and report win rates by champion and difficulty."] },
+  ] as Entry[],
   projects: [
-    { title: "Cosmos D&D: live tabletop companion (solo build)", when: "2025 - present | fluxdev.org", lines: ["Built the whole stack alone: a no-dependency Python server, a vanilla JS front end with a realtime shared board (live cursors, drag and drop), and a D&D 5e rules engine covered by automated tests.", "Security and operations: session-based authorisation, strict content security policy, static-file allowlist, sign-in by emailed code or Google, hourly backups with automatic recovery, checked deploys.", "Responsive phone and tablet layouts, installable web app, and a Windows app built from a single script."] },
-    { title: "Mega Slime Factory: Roblox idle tycoon", when: "Live 7 Nov 2026", lines: ["Luau game with game passes, developer products, Premium Payouts, daily lucky wheel, rebirths and live content updates.", "Wrote a reusable UI kit and Lucky Wheel module (data saving, gifts, configurable prizes) that drops into other experiences."] },
-    { title: "fluxdev.org/portfolio: interactive 3D portfolio", when: "2026", lines: ["React 19, TypeScript, Tailwind and Three.js with a custom GLSL planet shader; spring-driven camera, keyboard and touch controls, reduced-motion support."] },
-    { title: "Wandering: 2D procedural generation game (group project)", when: "2026", lines: ["Godot 4 and GDScript: noise-driven biomes, blended tiles, collisions and animated water; source on GitHub."] },
+    { title: "Fluxdev Nova and Second Brain: AI workspace", when: "2026", lines: ["A desktop app that runs Claude inside each project's folder, with permission prompts, automatic model choice, chat compaction and a usage ledger.", "A private knowledge base where AI summaries sit beside the originals, with search, upkeep scripts and an encrypted vault."] },
+    { title: "fluxdev.org/portfolio: interactive 3D portfolio", when: "2026", lines: ["React 19, TypeScript and Three.js; a hut modelled in Blender with custom GLSL water, fog and materials; keyboard and touch controls."] },
+    { title: "Wandering: procedural generation game (group project)", when: "2026", lines: ["Godot 4 and GDScript: noise-driven biomes, blended tiles, collisions and animated water; source on GitHub."] },
   ] as Entry[],
   experience: [
     { title: "Gener8 (industry client): 3D Artist, final-year project", when: "Dec 2025 - Jun 2026", lines: ["Built optimised Blender assets and UI elements for an XR training application, holding 60+ FPS targets.", "Worked to the client's brief through iterative feedback cycles and delivered production-ready assets for Unity."] },

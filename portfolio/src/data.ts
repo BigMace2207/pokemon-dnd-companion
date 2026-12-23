@@ -1,5 +1,5 @@
-// The portfolio's content. Each project is a channel on the television (scene/tvmenu.ts) and an entry in the plain list (List.tsx).
-// To add work: add a project to a group. `img` is optional (a path under public/img); without one the channel gets drawn artwork.
+// The portfolio's content. Each project is a channel on the television (scene/tvmenu.ts) and an entry in the plain list (Panels.tsx).
+// To add work: add a project to a group. `img` is optional (a path under public/img); without one the channel shows its logo large. Give it a logo in logos.ts.
 // `link` is optional and becomes the channel's Start button. ORDER below picks what comes first. Everything here is public.
 export type Project = { id: string; title: string; year: string; kicker: string; desc: string; tags: string[]; link?: string; img?: string };
 export type Group = { id: string; name: string; blurb: string; projects: Project[] };
@@ -53,7 +53,7 @@ const GROUPS: Group[] = [
     id: "me", name: "Me", blurb: "About Mason",
     projects: [
       { id: "hello", title: "Hello, I'm Mason", year: "2026", kicker: "Computing (Games Programming)",
-        desc: "I'm a Computer Games Programming graduate (BSc, First-Class Honours, Edge Hill) who takes remote coding commissions. My biggest project is Cosmos, a live tabletop companion I built solo from the server to the interface, with its own security, backups and automated tests. I've shipped a live Roblox game, and I've worked to client briefs with feedback cycles for Gener8. I work async, ask the questions that save rework, and tell you early if something will slip.",
+        desc: "I'm a Computer Games Programming graduate (BSc, First-Class Honours, Edge Hill) who takes remote coding commissions. My two main projects are FluxDev D&D, a live tabletop companion I built solo from the server to the interface, with its own security, backups and automated tests, and Quire, a card battler with its own computer opponent. I've worked to client briefs with feedback cycles for Gener8. I work async, ask the questions that save rework, and tell you early if something will slip.",
         tags: ["Remote", "Full-stack", "Roblox", "Client work"] },
       { id: "toolkit", title: "My toolkit", year: "2021–now", kicker: "Gener8 · Edge Hill University",
         desc: "Blender has been my passion since I started using it in 2021, in my first year of college. Unity was my first engine, but after its terms-of-service change I added Godot too, to keep my options open. I also work in Unreal, Aseprite for pixel art, and Luau for Roblox.",
@@ -159,6 +159,7 @@ export const ABOUT = GROUPS.find((g) => g.id === "me")!;
 export const WORK = GROUPS.filter((g) => g.id !== "me");
 
 /** the television's channels: these first, then everything else in the order above */
-const ORDER = ["hub", "dnd5e", "pokemon", "slime", "quire", "wandering", "xr", "fluxdev", "nova", "donuts", "canal", "chat"];
+const ORDER = ["hub", "quire", "dnd5e", "pokemon", "nova", "brain", "fluxdev", "wandering", "xr", "donuts", "canal", "portfolio", "chat", "planner", "server", "devices", "slime"];
 const rank = (p: Project) => { const i = ORDER.indexOf(p.id); return i < 0 ? ORDER.length : i; };
 export const CHANNELS: Project[] = WORK.flatMap((g) => g.projects).sort((a, b) => rank(a) - rank(b));
+export const PROJECTS: Record<string, Project> = Object.fromEntries(CHANNELS.map((p) => [p.id, p]));
