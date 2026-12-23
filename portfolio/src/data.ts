@@ -1,28 +1,11 @@
-// The portfolio's content. Regions ("countries") are the planet's categories; each project is a marker on its region.
-// To add work: add a project to a region, or add a region (the planet lays regions out evenly around its equator and
-// the shader draws one landmass per region). `img` is optional (a path under public/img, built to /assets/portfolio/img):
-// without one, an artwork is generated from the project's id. `link` is optional. Everything here is public.
-export type Project = {
-  id: string; title: string; year: string; kicker: string; desc: string; tags: string[];
-  link?: string; img?: string;
-  /** unit vector on the planet, filled in below */
-  at: [number, number, number];
-};
-export type Country = {
-  id: string; name: string; blurb: string;
-  /** accent colour, 0..1 rgb */
-  color: [number, number, number];
-  /** latitude of the landmass, radians */
-  lat: number;
-  /** the "Me" region also carries the music box */
-  me?: boolean;
-  /** the hero region: a panel with a pitch, links and screenshots shows while it is selected in orbit */
-  hero?: boolean;
-  /** one-line pitch for the hero panel */
-  pitch?: string;
-  projects: Project[];
-  center: [number, number, number];
-};
+// The portfolio's content. Each project is a channel on the television (scene/tvmenu.ts) and an entry in the plain list (List.tsx).
+// To add work: add a project to a group. `img` is optional (a path under public/img); without one the channel gets drawn artwork.
+// `link` is optional and becomes the channel's Start button. ORDER below picks what comes first. Everything here is public.
+export type Project = { id: string; title: string; year: string; kicker: string; desc: string; tags: string[]; link?: string; img?: string };
+export type Group = { id: string; name: string; blurb: string; projects: Project[] };
+
+/** FluxDev D&D: the game on the inside table. */
+export const DND = "/dnd";
 
 /** How to reach me. Leave `linkedin` empty to hide that button. */
 export const CONTACT = {
@@ -40,25 +23,15 @@ export const CONTACT = {
   ],
 };
 
-/** Where the hero's buttons go. */
-export const HERO_LINKS = {
-  play: "/",
-  source: "https://github.com/BigMace2207/pokemon-dnd-companion",
-};
-
-type RawProject = Omit<Project, "at">;
-type RawCountry = Omit<Country, "center" | "projects"> & { projects: RawProject[] };
-
 const IMG = (name: string) => `/assets/portfolio/img/${name}`;
 
-const RAW: RawCountry[] = [
+const GROUPS: Group[] = [
   {
-    id: "cosmos", name: "Cosmos", blurb: "My strongest build", color: [0.78, 0.85, 1.0], lat: 0.1, hero: true,
-    pitch: "Cosmos D&D is a live tabletop companion for D&D 5e and Pokémon campaigns, built solo from the server to the interface and running at fluxdev.org.",
+    id: "cosmos", name: "Cosmos", blurb: "My strongest build",
     projects: [
       { id: "hub", title: "The Hub", year: "2025–now", kicker: "Shared board for the whole table", img: IMG("cosmos-hub.jpg"),
         desc: "Every player lands on a shared whiteboard with notes, drawings and everyone's live cursor in their own colour. The DM drags encounters, maps and widgets onto it, players drag their team and bag items out, and pings point something out to the table.",
-        tags: ["Realtime", "Vanilla JS", "Canvas", "UX"], link: HERO_LINKS.play },
+        tags: ["Realtime", "Vanilla JS", "Canvas", "UX"], link: DND },
       { id: "dnd5e", title: "Cosmos Dungeons (D&D 5e)", year: "2026", kicker: "Rules engine with tests", img: IMG("cosmos-dnd5e.jpg"),
         desc: "A full 5e system built on the SRD data: character sheets and builder, dice, encounters, generators, a dungeon tool and an e-reader library. The rules engine has no DOM code, so it is covered by its own automated tests.",
         tags: ["Rules engine", "Node tests", "SRD data"] },
@@ -77,7 +50,7 @@ const RAW: RawCountry[] = [
     ],
   },
   {
-    id: "me", name: "Me", blurb: "About Mason", color: [1.0, 0.55, 0.42], lat: 0.06, me: true,
+    id: "me", name: "Me", blurb: "About Mason",
     projects: [
       { id: "hello", title: "Hello, I'm Mason", year: "2026", kicker: "Computing (Games Programming)",
         desc: "I'm a Computer Games Programming graduate (BSc, First-Class Honours, Edge Hill) who takes remote coding commissions. My biggest project is Cosmos, a live tabletop companion I built solo from the server to the interface, with its own security, backups and automated tests. I've shipped a live Roblox game, and I've worked to client briefs with feedback cycles for Gener8. I work async, ask the questions that save rework, and tell you early if something will slip.",
@@ -91,11 +64,11 @@ const RAW: RawCountry[] = [
     ],
   },
   {
-    id: "web", name: "Web & Apps", blurb: "Full-stack tools", color: [0.36, 0.9, 1.0], lat: 0.18,
+    id: "web", name: "Web & Apps", blurb: "Full-stack tools",
     projects: [
-      { id: "portfolio", title: "This Portfolio", year: "2026", kicker: "React · Three.js",
-        desc: "The planet you are flying around. A custom shader draws one landmass per category, springs carry the camera between orbit and surface, and the interface uses Amicro's open-source micro-interactions.",
-        tags: ["React", "Three.js", "GLSL", "Motion"] },
+      { id: "portfolio", title: "This Portfolio", year: "2026", kicker: "Blender · Three.js",
+        desc: "The swamp you are standing in. Every board, prop and plant is modelled by script in Blender, with lamplight and ambient occlusion baked in Cycles. The browser adds the water's reflections, volumetric fog, soft moonlight and this television, which is drawn live and works like the rest of the page.",
+        tags: ["Blender", "Three.js", "GLSL", "TypeScript"] },
       { id: "brain", title: "Second Brain", year: "2026", kicker: "Personal knowledge base",
         desc: "A private library of articles, videos, PDFs and notes stored as an original plus an AI summary, with a search command, weekly upkeep scripts and an encrypted vault for secrets.",
         tags: ["Python", "Markdown", "Git", "Encryption"] },
@@ -108,7 +81,7 @@ const RAW: RawCountry[] = [
     ],
   },
   {
-    id: "roblox", name: "Roblox", blurb: "Live games", color: [1.0, 0.37, 0.82], lat: -0.22,
+    id: "roblox", name: "Roblox", blurb: "Live games",
     projects: [
       { id: "slime", title: "Mega Slime Factory", year: "2026", kicker: "Live on Roblox · 7 Nov 2026", img: IMG("slime.jpg"),
         desc: "An idle tycoon where you build slime machines, watch the slime ride the conveyor into your tank and collect the cash. Launched on 7 November 2026 with game passes, developer products and Premium Payouts, plus a daily lucky wheel, playtime gifts, rebirths, a rare rainbow slime and a night-time slime-hunting update with a boss.",
@@ -119,7 +92,7 @@ const RAW: RawCountry[] = [
     ],
   },
   {
-    id: "godot", name: "Godot", blurb: "Small games", color: [0.42, 1.0, 0.69], lat: 0.12,
+    id: "godot", name: "Godot", blurb: "Small games",
     projects: [
       { id: "wandering", title: "Wandering", year: "2026", kicker: "2D procedural generation · Godot 4", img: IMG("wandering.jpg"),
         desc: "A 2D game whose world is built by a procedural generation algorithm: landscape and biomes, blended tiles, collisions and animated water, with hand-drawn Aseprite pixel art. A group project made to showcase an emerging technology, kept on GitHub.",
@@ -133,7 +106,7 @@ const RAW: RawCountry[] = [
     ],
   },
   {
-    id: "love", name: "LÖVE", blurb: "Pixel card battler", color: [0.86, 0.95, 0.45], lat: -0.05,
+    id: "love", name: "LÖVE", blurb: "Pixel card battler",
     projects: [
       { id: "quire", title: "Quire", year: "2026", kicker: "Free download for Windows", img: IMG("quire.jpg"),
         desc: "A pixel-art card battler told as a spellbook, where the book is the menu. Three champions each have a roster of 150 cards, and you bind twenty into a deck to fight a CPU opponent at several difficulty levels, with animated pixel effects for every theme. It has levels, specs and paths, a cauldron that brews new cards, shareable deck codes, match history and achievements, and it plays with mouse, keyboard or gamepad. Online play is still in progress.",
@@ -141,7 +114,7 @@ const RAW: RawCountry[] = [
     ],
   },
   {
-    id: "unity", name: "Unity & XR", blurb: "3D & simulation", color: [0.61, 0.48, 1.0], lat: -0.15,
+    id: "unity", name: "Unity & XR", blurb: "3D & simulation",
     projects: [
       { id: "xr", title: "Medical Assets", year: "2025–26", kicker: "Final-year project · Gener8", img: IMG("medical.jpg"),
         desc: "A library of 3D medical assets for an extended-reality training simulation, created in Blender and optimised for export to Unity. Built to hold 60+ FPS with low polygon counts, using normal maps and human-centred design.",
@@ -158,7 +131,7 @@ const RAW: RawCountry[] = [
     ],
   },
   {
-    id: "gfx", name: "Graphics & Art", blurb: "Rendering & pixels", color: [1.0, 0.78, 0.34], lat: 0.25,
+    id: "gfx", name: "Graphics & Art", blurb: "Rendering & pixels",
     projects: [
       { id: "donuts", title: "Donuts", year: "2024", kicker: "Blender", img: IMG("donuts.jpg"),
         desc: "A high-fidelity scene featuring doughnuts, modelled, shaded and lit in Blender and rendered as an animation.",
@@ -182,28 +155,10 @@ const RAW: RawCountry[] = [
   },
 ];
 
-export const N = RAW.length;
-/** longitude between neighbouring regions */
-export const STEP = (Math.PI * 2) / N;
-/** how far from a region's centre its markers sit, radians */
-const MARKER_RING = 0.15;
+export const ABOUT = GROUPS.find((g) => g.id === "me")!;
+export const WORK = GROUPS.filter((g) => g.id !== "me");
 
-export const COUNTRIES: Country[] = RAW.map((c, i) => {
-  const lon = i * STEP, lat = c.lat;
-  const center: [number, number, number] = [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
-  const east = [Math.cos(lon), 0, -Math.sin(lon)];
-  const north = [-Math.sin(lat) * Math.sin(lon), Math.cos(lat), -Math.sin(lat) * Math.cos(lon)];
-  const n = c.projects.length;
-  const projects = c.projects.map((p, k): Project => {
-    const r = n === 1 ? 0 : Math.tan(MARKER_RING * (n > 4 ? 1.12 : 1));
-    const a = (k / n) * Math.PI * 2 + 0.6 + i * 0.9;
-    const v = [0, 1, 2].map((j) => center[j] + r * (Math.cos(a) * east[j] + Math.sin(a) * north[j]));
-    const len = Math.hypot(v[0], v[1], v[2]);
-    return { ...p, at: [v[0] / len, v[1] / len, v[2] / len] };
-  });
-  return { ...c, projects, center };
-});
-
-export const mod = (n: number, m: number) => ((n % m) + m) % m;
-export const css = (c: [number, number, number], a = 1) =>
-  `rgb(${Math.round(c[0] * 255)} ${Math.round(c[1] * 255)} ${Math.round(c[2] * 255)} / ${a})`;
+/** the television's channels: these first, then everything else in the order above */
+const ORDER = ["hub", "dnd5e", "pokemon", "slime", "quire", "wandering", "xr", "fluxdev", "nova", "donuts", "canal", "chat"];
+const rank = (p: Project) => { const i = ORDER.indexOf(p.id); return i < 0 ? ORDER.length : i; };
+export const CHANNELS: Project[] = WORK.flatMap((g) => g.projects).sort((a, b) => rank(a) - rank(b));
