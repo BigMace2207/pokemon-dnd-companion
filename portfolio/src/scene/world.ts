@@ -65,7 +65,7 @@ export class World {
 
   private async load() {
     const base = `${import.meta.env.BASE_URL}scene/`; let done = 0; const step = () => this.ev.onProgress(++done / (TEXTURE_COUNT + 3)), gl = new GLTFLoader();
-    const glb = async (n: string) => { const g = await again(() => gl.loadAsync(`${base}${n}.glb`)); step(); return g.scene; };
+    const glb = async (n: string) => { const g = await again(() => gl.loadAsync(`${import.meta.env.BASE_URL}models/${n}.glb`)); step(); return g.scene; };
     const [tex, hut, kit] = await Promise.all([loadTextures(base, Math.min(8, this.r.capabilities.getMaxAnisotropy()), step), glb("hut"), glb("nature")]);
     const mats = makeMaterials(tex), s = this.scene; s.background = this.fogColor; s.fog = new THREE.FogExp2(this.fogColor, .034);
     s.environment = this.environment(); s.environmentIntensity = .34; s.add(new THREE.HemisphereLight("#5b8794", "#1a2016", .75));

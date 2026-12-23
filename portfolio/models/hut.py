@@ -1,5 +1,5 @@
 """The swamp hut and everything in it. Build (from portfolio/):
-  python <second brain>/scripts/blender_gen.py build models/hut.py --out public/scene/hut.glb --origin keep --force --param bake=true
+  python <second brain>/scripts/blender_gen.py build models/hut.py --out public/models/hut.glb --origin keep --force --param bake=true
 Writes hut.glb plus ao.png and light.png (baked onto the second UV set of every Static_* mesh).
 Blender axes: x right, y back, z up, water at z 0, deck at 0.6. Material names are what src/scene/materials.ts dresses.
 """

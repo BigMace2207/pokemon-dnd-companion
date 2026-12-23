@@ -29,7 +29,7 @@ SKIP_PREFIXES = ("desktop/", "tests/", "tools/", "docs/", "portfolio/", ".claude
 SKIP_FILES = {"CLAUDE.md", "README.md", "LICENSE", ".gitignore", ".gitattributes"}
 # the code the server runs: a change to one of these needs the service restarted
 SERVER_FILES = {"server.py", "auth.py", "mailer.py"}
-BINARY_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".icns", ".mp3", ".ogg", ".wav", ".pdf", ".zip", ".woff", ".woff2", ".ttf", ".bmp", ".exe", ".dmg"}
+BINARY_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".icns", ".mp3", ".ogg", ".wav", ".pdf", ".zip", ".woff", ".woff2", ".ttf", ".bmp", ".exe", ".dmg", ".glb"}
 # what goes into the staging copy that the tests run against
 STAGE_PATHS = ["server.py", "auth.py", "mailer.py", "index.html", "manifest.json", "css", "js", "data", "assets", "tests", "tools"]
 
