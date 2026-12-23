@@ -44,30 +44,24 @@ img { display: block; max-width: 100%; height: auto; }
 .dim { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(14 7 5 / .92), rgb(14 7 5 / .72) 30%, transparent 52%); }
 
 /* the book: its hinge is the zero point */
-.book { position: absolute; left: 50%; top: 45%; width: 0; height: 0; perspective: 2400px; }
+.book { position: absolute; left: 50%; top: 45%; width: 0; height: 0; isolation: isolate; }
 .plain { position: absolute; width: 420px; max-width: none; translate: 0 -50%; image-rendering: pixelated; }
 .js .plain { display: none; }
-.solid, .solid * { transform-style: preserve-3d; }
-.solid .page, .solid .inside { transform-style: flat; } /* what is glued onto a sheet hides together with it (Firefox draws it through the back otherwise) */
-.solid { position: absolute; width: 0; height: 0; }
-.solid div, .solid canvas { position: absolute; }
-.shadow { left: 0; top: calc(var(--h) * -.5); width: var(--w); height: var(--h); background: #000; filter: blur(26px); opacity: .75; transform: translate3d(0, 22px, -2px); }
-.board, .cover { left: 0; top: calc(var(--h) * -.5); width: var(--w); height: var(--h); }
+.book div, .book canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.shadow { width: var(--w); height: var(--h); background: #000; filter: blur(26px); opacity: .75; }
+.board, .cover, .inside { width: var(--w); height: var(--h); }
 .board { background: url(hide.png) 0 0 / 128px; image-rendering: pixelated; box-shadow: inset 0 0 0 2px #8f6a2c; }
 .side { background: url(pages.png) 0 0 / 96px 384px; image-rendering: pixelated; }
 .spine { background: url(spine.png) 0 0 / 100% 100%; image-rendering: pixelated; }
-.edge { top: calc(var(--h) * -.482); height: calc(var(--h) * .964); width: calc(var(--w) * .03); background: url(pages.png) 0 0 / 64px 256px; image-rendering: pixelated; }
+.edge { height: calc(var(--h) * .964); width: calc(var(--w) * .03); background: url(pages.png) 0 0 / 64px 256px; image-rendering: pixelated; }
 .page { background-color: #1d1410; background-repeat: no-repeat; }
-.cover { transform-origin: 0 50%; }
-.cover > * { inset: 0; width: 100%; height: 100%; backface-visibility: hidden; }
-.cover canvas { background: url(cover.png) 0 0 / 100% 100%; image-rendering: pixelated; }
-.inside { transform: rotateY(180deg); background: url(hide.png) 0 0 / 128px; image-rendering: pixelated; box-shadow: inset 0 0 0 2px #8f6a2c; }
-.inside .page { right: 0; top: 1.8%; width: 96.5%; height: 96.4%; image-rendering: auto; }
-.leaf { left: 0; top: calc(var(--h) * -.482); width: 0; height: calc(var(--h) * .964); }
-.strip { top: 0; height: 100%; transform-origin: 0 50%; }
-.strip > .page { left: 0; top: 0; width: calc(100% + .7px); height: 100%; backface-visibility: hidden; }
-.strip > .rear { left: -.7px; transform: rotateY(180deg); }
-.shade { inset: 0; background: #000; opacity: 0; }
+.strip { overflow: hidden; }
+.strip .page { background-color: transparent; } /* it would shimmer through at the cuts */
+.cover { background: url(cover.png) 0 0 / 100% 100%; image-rendering: pixelated; }
+.inside { background: url(hide.png) 0 0 / 128px; image-rendering: pixelated; box-shadow: inset 0 0 0 2px #8f6a2c; }
+.cover, .inside { z-index: 30; }
+.book .inside .page { left: auto; right: 0; top: 1.8%; width: 96.5%; height: 96.4%; image-rendering: auto; }
+.book .shade { inset: 0; background: #000; opacity: 0; }
 
 .hero { position: absolute; left: max(5vw, 24px); top: 50%; width: min(31vw, 620px); translate: 0 -50%; }
 .hint { color: var(--soft); margin-top: 40px; }

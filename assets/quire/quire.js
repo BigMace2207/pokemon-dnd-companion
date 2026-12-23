@@ -38,28 +38,52 @@
   }
   function art(e, name) { e.style.backgroundImage = "url(" + ART + name + ".png)"; }
 
-  var solid = el("solid", book);
-  var shadow = el("shadow", solid), shadow2 = el("shadow", solid);
-  var board = el("board", solid);
-  var right = el("side", solid), bottom = el("side", solid), top_ = el("side", solid), spine = el("spine", solid);
-  var edgeR = el("edge", solid);
-  var last = el("page", solid);
+  // Every piece hangs directly in the book with a matrix and a z-index of its own. The browser never has to find out which
+  // piece is in front (Firefox tears pages that lie as close together as these) or which side of a sheet is showing.
+  var shadow = el("shadow", book), shadow2 = el("shadow", book);
+  var board = el("board", book);
+  var right = el("side", book), bottom = el("side", book), top_ = el("side", book), spine = el("spine", book);
+  var edgeR = el("edge", book);
+  var last = el("page", book);
   art(last, "p" + (SPREADS - 1) + "r");
   var leaves = [];
   for (var i = 1; i < SPREADS; i++) {
-    var leaf = { box: el("leaf", solid), strips: [], shown: null, t: -1 }, parent = leaf.box;
-    for (var k = 0; k < STRIPS; k++) {
-      var s = el("strip", parent), a = el("page", s), b = el("page rear", s);
-      art(a, "p" + (i - 1) + "r");
-      art(b, "p" + i + "l");
-      leaf.strips.push({ e: s, a: a, b: b, sa: el("shade", a), sb: el("shade", b) });
-      parent = s;
+    var leaf = { a: el("page", book), b: el("page", book), strips: [], state: "" }; // whole sheets for a page at rest, strips for one that turns
+    art(leaf.a, "p" + (i - 1) + "r");
+    art(leaf.b, "p" + i + "l");
+    for (var k = 0; k < STRIPS; k++) { // from the spine outwards: an outer strip is always above an inner one
+      // each strip is a window onto the whole page: cutting up the picture itself leaves lines at the cuts
+      var a = el("strip", book), b = el("strip", book), pa = el("page", a), pb = el("page", b);
+      art(pa, "p" + (i - 1) + "r");
+      art(pb, "p" + i + "l");
+      leaf.strips.push({ a: a, b: b, pa: pa, pb: pb, sa: el("shade", a), sb: el("shade", b) });
     }
     leaves.push(leaf);
   }
-  var cover = el("cover", solid), canvas = el("", cover, "canvas"), inside = el("inside", cover), edgeL = el("edge", inside), first = el("page", inside);
+  var canvas = el("cover", book, "canvas"), inside = el("inside", book), edgeL = el("edge", inside), first = el("page", inside);
   art(first, "p0l");
+  // a browser fetches a background only when it is first shown, and the page would be empty for a moment
+  var kept = [];
+  addEventListener("load", function () {
+    for (var i = 0; i < SPREADS; i++) ["l", "r"].forEach(function (side) {
+      var img = new Image();
+      img.src = ART + "p" + i + side + ".png";
+      kept.push(img);
+    });
+  });
   first.style.backgroundSize = "100% 100%";
+  [shadow, shadow2, board, right, bottom, top_, spine, edgeR, last].forEach(function (e, n) { e.style.zIndex = n + 1; });
+
+  // Shows a piece at a matrix; `face` = 1 or -1: only while that side of it is towards the eye.
+  function put(e, m, face) {
+    var on = true;
+    if (face) { // the way three of its corners run round on the screen
+      var x0 = m.m41 / m.m44, y0 = m.m42 / m.m44, w1 = m.m44 + m.m14 * 9, w2 = m.m44 + m.m24 * 9;
+      on = face * (((m.m41 + m.m11 * 9) / w1 - x0) * ((m.m42 + m.m22 * 9) / w2 - y0) - ((m.m42 + m.m12 * 9) / w1 - y0) * ((m.m41 + m.m21 * 9) / w2 - x0)) > 0;
+    }
+    e.style.visibility = on ? "" : "hidden";
+    if (on) e.style.transform = m.toString();
+  }
 
   var W, H, D, PW, narrow;
   function size() {
@@ -71,24 +95,19 @@
     root.style.setProperty("--w", W + "px");
     root.style.setProperty("--h", H + "px");
     var ph = H * 0.964, sw = PW / STRIPS;
-    [right, spine].forEach(function (e) { e.style.height = (e === spine ? H : ph) + "px"; e.style.top = -(e === spine ? H : ph) / 2 + "px"; e.style.width = D + "px"; });
-    right.style.left = PW + "px"; right.style.transformOrigin = "0 50%"; right.style.transform = "rotateY(-90deg)";
-    spine.style.left = 0; spine.style.transformOrigin = "0 50%"; spine.style.transform = "rotateY(-90deg)";
-    [bottom, top_].forEach(function (e, n) {
-      e.style.width = PW + "px"; e.style.height = D + "px"; e.style.left = 0;
-      e.style.top = (n ? -ph / 2 : ph / 2) + "px"; e.style.transformOrigin = "0 0"; e.style.transform = "rotateX(90deg)";
-    });
-    last.style.cssText += ";left:0;top:" + -ph / 2 + "px;width:" + PW + "px;height:" + ph + "px;background-size:100% 100%";
-    edgeR.style.left = PW + "px";
+    [right, spine].forEach(function (e) { e.style.height = (e === spine ? H : ph) + "px"; e.style.width = D + "px"; });
+    [bottom, top_].forEach(function (e) { e.style.width = PW + "px"; e.style.height = D + "px"; });
+    last.style.width = PW + "px"; last.style.height = ph + "px"; last.style.backgroundSize = "100% 100%";
     edgeL.style.cssText = "left:.4%;top:1.8%;height:96.4%;width:3.2%";
     leaves.forEach(function (l) {
-      l.t = -1;
+      [l.a, l.b].forEach(function (e) { e.style.width = PW + "px"; e.style.height = ph + "px"; e.style.backgroundSize = "100% 100%"; });
       l.strips.forEach(function (s, k) {
-        s.e.style.left = (k ? sw : 0) + "px";
-        s.e.style.width = sw + "px";
-        s.a.style.backgroundSize = s.b.style.backgroundSize = PW + "px 100%";
-        s.a.style.backgroundPosition = -k * sw + "px 0";
-        s.b.style.backgroundPosition = -(STRIPS - 1 - k) * sw + "px 0";
+        s.a.style.height = s.b.style.height = ph + "px";
+        s.a.style.width = sw + (k < STRIPS - 1 ? 1 : 0) + "px"; // reaches under its neighbour, so that no gap shows
+        s.b.style.width = sw + (k > 0 ? 1 : 0) + "px";
+        [s.pa, s.pb].forEach(function (e) { e.style.width = PW + "px"; e.style.height = ph + "px"; e.style.backgroundSize = "100% 100%"; });
+        s.pa.style.left = -k * sw + "px";
+        s.pb.style.left = -(STRIPS - 1 - k) * sw + "px";
       });
     });
   }
@@ -98,15 +117,15 @@
   function mix(a, b, t) { return a + (b - a) * t; }
 
   // A turning page bends: the outer strips are ahead of the ones at the spine.
-  function bend(leaf, t, z) {
-    leaf.box.style.transform = "translateZ(" + z + "px)";
-    if (leaf.t === t) return;
-    leaf.t = t;
-    var before = 0;
+  function bend(leaf, t, m, order) {
+    var before = 0, sw = PW / STRIPS;
     leaf.strips.forEach(function (s, k) {
       var angle = 180 * ease(t * 1.4 - 0.4 * (1 - k / (STRIPS - 1)));
-      s.e.style.transform = "rotateY(" + (before - angle) + "deg)";
+      m = m.translate(k ? sw : 0, 0, 0).rotateAxisAngle(0, 1, 0, before - angle);
       before = angle;
+      put(s.a, m, 1);
+      put(s.b, m.translate(sw, 0, 0).rotateAxisAngle(0, 1, 0, 180), 1);
+      s.a.style.zIndex = s.b.style.zIndex = order;
       var c = Math.cos(angle * Math.PI / 180);
       s.sa.style.opacity = 0.62 * (1 - Math.max(0, c));
       s.sb.style.opacity = 0.62 * (1 - Math.max(0, -c));
@@ -136,25 +155,46 @@
 
     var live = mix(1, 0.3, open);
     var rx = mix(9, 0, open) + tiltY * live, ry = mix(11, 0, open) + tiltX * live;
-    solid.style.transform = "translate3d(" + x + "px,0,0) rotateX(" + rx + "deg) rotateY(" + ry + "deg)";
+    var eye = new DOMMatrix();
+    eye.m34 = -1 / 2400;
+    var base = eye.translate(x, 0, 0).rotateAxisAngle(1, 0, 0, rx).rotateAxisAngle(0, 1, 0, ry);
 
-    var d = mix(1, 0.12, open), top = D * d;
-    [right, spine].forEach(function (e) { e.style.transform = "rotateY(-90deg) scaleX(" + d + ")"; });
-    [bottom, top_].forEach(function (e) { e.style.transform = "rotateX(90deg) scaleY(" + d + ")"; });
-    edgeR.style.transform = "translateZ(" + (top - 1) + "px) scaleX(" + mix(1, 0.35, p / SPREADS) + ")";
-    edgeR.style.transformOrigin = "0 0";
+    var d = mix(1, 0.12, open), top = D * d, ph = H * 0.964, up = base.translate(0, -ph / 2, 0);
+    put(shadow, base.translate(0, 22 - H / 2, -2));
+    put(shadow2, base.translate(-W * open, 22 - H / 2, -2));
+    put(board, base.translate(0, -H / 2, 0));
+    put(right, up.translate(PW, 0, 0).rotateAxisAngle(0, 1, 0, -90).scale(d, 1, 1), -1);
+    put(spine, base.translate(0, -H / 2, 0).rotateAxisAngle(0, 1, 0, -90).scale(d, 1, 1), 1);
+    put(bottom, up.translate(0, ph, 0).rotateAxisAngle(1, 0, 0, 90).scale(1, d, 1), -1);
+    put(top_, up.rotateAxisAngle(1, 0, 0, 90).scale(1, d, 1), 1);
+    put(edgeR, up.translate(PW, 0, top - 1).scale(mix(1, 0.35, p / SPREADS), 1, 1));
     edgeR.style.opacity = open;
     edgeL.style.transform = "scaleX(" + mix(0.35, 1, p / SPREADS) + ")";
     edgeL.style.transformOrigin = "100% 0";
-    last.style.transform = "translateZ(" + top + "px)";
+    put(last, up.translate(0, 0, top));
+    // from the bottom up: pages still to come, the cover, pages already turned
     leaves.forEach(function (l, j) {
       var t = turned[j + 1], before = turned[j], after = j + 2 < SPREADS ? turned[j + 2] : 0;
       var shown = before > 0 && after < 1; // the pages buried under others are left out
-      if (shown !== l.shown) { l.shown = shown; l.box.style.display = shown ? "" : "none"; }
-      if (shown) bend(l, t, mix(top + (SPREADS - j) * 0.8, 1.5 + j * 0.8, ease(t)));
+      // strips that lie all but flat (a quarter of a degree) would only show their seams
+      var state = !shown ? "none" : t < 0.015 ? "a" : t > 0.985 ? "b" : "strips";
+      if (state !== l.state) {
+        l.state = state;
+        l.a.style.display = state === "a" ? "" : "none";
+        l.b.style.display = state === "b" ? "" : "none";
+        l.strips.forEach(function (s) { s.a.style.display = s.b.style.display = state === "strips" ? "" : "none"; });
+      }
+      if (!shown) return;
+      var order = t > 0 ? 40 + j : 20 - j, m = up.translate(0, 0, mix(top + (SPREADS - j) * 0.8, 1.5 + j * 0.8, ease(t)));
+      if (state === "strips") bend(l, t, m, order);
+      else {
+        l[state].style.zIndex = order;
+        put(l[state], state === "a" ? m : m.translate(-PW, 0, 0));
+      }
     });
-    cover.style.transform = "translateZ(" + mix(top + 6, 0.5, open) + "px) rotateY(" + -180 * open + "deg)";
-    shadow2.style.transform = "translate3d(" + -W * open + "px,22px,-2px)";
+    var lid = base.translate(0, -H / 2, mix(top + 6, 0.5, open)).rotateAxisAngle(0, 1, 0, -180 * open);
+    put(canvas, lid, 1);
+    put(inside, lid.translate(W, 0, 0).rotateAxisAngle(0, 1, 0, 180), 1);
     if (open < 0.6) light(rx, ry, x);
   }
 
