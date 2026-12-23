@@ -4,48 +4,101 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Download Quire · FluxDev</title>
-<meta name="description" content="Quire is a pixel-art card battler told as a spellbook. Free download for Windows.">
-<meta name="theme-color" content="#14201f">
-<link rel="icon" href="/assets/cosmos-logo.svg" type="image/svg+xml">
+<meta name="description" content="Quire is a pixel-art card battler told as a spellbook. Campaign, daily challenges and online battles. Free download for Windows.">
+<meta name="theme-color" content="#150c0a">
+<link rel="icon" href="/assets/quire/icon.png" type="image/png">
+<link rel="preload" href="/assets/quire/DepartureMono-Regular.otf" as="font" type="font/otf" crossorigin>
 <link rel="stylesheet" href="/assets/quire/quire.css">
 </head>
 <body>
-<a class="back" href="/#projects">← Projects</a>
-<header class="top">
-  <h1>Quire</h1>
-  <p class="sub">A card battler told as a spellbook.</p>
-  <a class="btn main" id="main" aria-disabled="true">Download for Windows</a>
-  <p class="meta" id="meta">Free · Windows 10 or 11, 64-bit</p>
-  <p class="alt" id="alt" hidden>On Mac or Linux? Get the <a id="love">.love file</a> and open it with <a href="https://love2d.org/" rel="noopener">LÖVE 11.5</a>.</p>
-</header>
+<nav class="bar">
+  <a href="/#projects">← Projects</a>
+  <a class="bar-get" data-get href="/quire/files/Quire-win64.zip" tabindex="-1">Download</a>
+</nav>
 
-<section class="shots" aria-label="Screenshots">
-  <figure><img src="/assets/quire/hub.png" alt="The contents page of Quire's spellbook, with a champion on the right" width="1920" height="1080"><figcaption>The book is the menu.</figcaption></figure>
-  <figure><img src="/assets/quire/battle.png" alt="A battle: two summons facing off, a hand of spell cards at the bottom" width="1920" height="1080"><figcaption>Spells, songs and scribes in battle.</figcaption></figure>
-  <figure><img src="/assets/quire/deck.png" alt="Deck builder with a grid of cards and a twenty-card list" width="1920" height="1080"><figcaption>Bind twenty cards into a deck.</figcaption></figure>
+<main>
+<div class="stage" id="stage">
+  <div class="view">
+    <div class="desk" aria-hidden="true"><i class="flame"></i><i class="glow"></i></div>
+    <div class="dim" aria-hidden="true"></div>
+    <div class="book" id="book" aria-hidden="true"><img class="plain" src="/assets/quire/cover.png" alt=""></div>
+
+    <header class="hero" id="hero">
+      <h1>A card battler told as a spellbook</h1>
+      <p>Pick a champion, bind a deck and fight your way through the pages, alone or against a friend.</p>
+      <a class="btn" data-get href="/quire/files/Quire-win64.zip">Download for Windows</a>
+      <p class="meta" data-meta>Free · Windows 10 or 11, 64-bit</p>
+      <p class="hint">Scroll to open the book</p>
+    </header>
+
+    <div class="notes" id="notes">
+      <section><h2>The book is the menu</h2><p>Seven chapters, read by candlelight. Turn them with a mouse, the keyboard or a gamepad.</p></section>
+      <section><h2>You never know who is next</h2><p>The campaign crosses three areas, each a branching map with three fights and a boss. Foes stay hidden until the fight starts, and wounds carry over.</p></section>
+      <section><h2>A borrowed deck every day</h2><p>Fifty daily challenges. Each lends you ten cards built around one idea, and a foe made to test it.</p></section>
+      <section><h2>Three champions, 450 cards</h2><p>Elowen raises summons, Rook steals what you were about to play, and the Professor fights with the weather. Each has 150 cards of their own.</p></section>
+      <section><h2>45 starter decks to unwrap</h2><p>Fifteen for each champion, unlocked as you level up. Or bind twenty cards of your own and send the deck to a friend as a code.</p></section>
+    </div>
+  </div>
+</div>
+
+<section class="part battle">
+  <div class="words">
+    <h2>Spells, songs and scribes</h2>
+    <p>Play your cards onto the table and ring the bell to pass. Summons stay and fight for you, and every card is cast with its own animated effect.</p>
+  </div>
+  <img class="framed" src="/assets/quire/battle.png" width="1920" height="1080" loading="lazy" alt="A battle at night: two summons on a leather table, a hand of five cards below, and a brass bell to pass the turn">
 </section>
 
-<section class="about">
-  <h2>What you get</h2>
-  <ul>
-    <li><b>Three champions</b> with their own rosters of 150 cards each.</li>
-    <li><b>Card battles</b> against a CPU with difficulty levels, with animated pixel effects for every theme.</li>
-    <li><b>Progression:</b> levels, specs, paths and a cauldron that brews new cards.</li>
-    <li><b>Deck codes</b> to share decks, plus match history and achievements.</li>
-    <li><b>Mouse, keyboard or gamepad.</b></li>
+<section class="part finishes">
+  <div class="words">
+    <h2>Four finishes, and they change the card</h2>
+    <p>Gain a level and your champion stirs a new card out of the cauldron: standard, foil, holographic or full art. A better finish has stronger effects, and full art brings an ability of its own.</p>
+  </div>
+  <ul class="fan" id="fan">
+    <li><img src="/assets/quire/card-mage-fawn.png" width="440" height="616" loading="lazy" alt="Fawn’s Moonlit Nap, a full art card"></li>
+    <li><img src="/assets/quire/card-rook-honey.png" width="440" height="616" loading="lazy" alt="Honey-Fingered Heist, a standard card"></li>
+    <li><img src="/assets/quire/card-owl-across.png" width="440" height="616" loading="lazy" alt="Owl Across the Moon, a full art card"></li>
+    <li><img src="/assets/quire/card-mage-singing.png" width="440" height="616" loading="lazy" alt="Singing Tulip, a standard card"></li>
+    <li><img src="/assets/quire/card-mage-herd.png" width="440" height="616" loading="lazy" alt="Herd Roll Call, a full art card"></li>
+    <li><img src="/assets/quire/card-owl-shatterwind.png" width="440" height="616" loading="lazy" alt="Shatterwind Window, a standard card"></li>
+    <li><img src="/assets/quire/card-rook-slip.png" width="440" height="616" loading="lazy" alt="Slip Away Through the Laundry, a full art card"></li>
+    <li><img src="/assets/quire/card-owl-soaring.png" width="440" height="616" loading="lazy" alt="Soaring Over Silver Clouds, a full art card"></li>
+    <li><img src="/assets/quire/card-rook-threnody.png" width="440" height="616" loading="lazy" alt="Threnody of Iron Keys, a full art card"></li>
   </ul>
-  <p class="note">Online play is still in progress.</p>
 </section>
 
-<section class="about">
-  <h2>Install</h2>
-  <ol>
-    <li>Download the zip and unzip it anywhere.</li>
-    <li>Open <b>Quire.exe</b>.</li>
-  </ol>
-  <p class="note">Windows may show a “Windows protected your PC” notice because the game isn’t code-signed yet. Choose <b>More info</b>, then <b>Run anyway</b>. Your progress is saved in <code>%APPDATA%\LOVE\quire</code>.</p>
+<section class="part online">
+  <img class="framed" src="/assets/quire/online.png" width="1920" height="1080" loading="lazy" alt="The Online Battle screen with the password Red Oak and one other player in the list, ready to fight">
+  <div class="words">
+    <h2>Find a match, or share a password</h2>
+    <p><b>Find a match</b> pairs you straight away with anyone else who is looking.</p>
+    <p><b>Type a password</b> and you get a list of everyone who typed the same one. Pick who to fight.</p>
+    <p>Levels and finishes don’t count online, so everyone fights on equal terms.</p>
+    <p class="small">The password only sorts players into lists and is sent unencrypted, so make one up for the game.</p>
+  </div>
 </section>
-<footer><a href="/portfolio">Portfolio</a> · <a href="/">FluxDev</a></footer>
+
+<section class="part get" id="get">
+  <div class="desk" aria-hidden="true"><i class="flame"></i><i class="glow"></i></div>
+  <div class="panel">
+    <img class="logo" src="/assets/quire/logo.png" width="1464" height="576" loading="lazy" alt="Quire">
+    <a class="btn" data-get href="/quire/files/Quire-win64.zip">Download for Windows</a>
+    <p class="meta" data-meta>Free · Windows 10 or 11, 64-bit</p>
+    <ol>
+      <li>Unzip the whole folder anywhere you like. The game can’t start from inside the zip.</li>
+      <li>Open <b>Quire.exe</b>.</li>
+      <li>If Windows says it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>. It says so because the game isn’t code-signed.</li>
+    </ol>
+    <p class="small">Your progress is saved in <code>%APPDATA%\quire</code>, so you can replace the folder with a newer version.</p>
+    <p class="small" id="alt" hidden>On Mac or Linux, get the <a id="love" href="/quire/files/quire.love">.love file</a> and open it with <a href="https://love2d.org/" rel="noopener">LÖVE 11.5</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p><a href="/portfolio">Portfolio</a> · <a href="/">FluxDev</a></p>
+  <p>Much of the game’s picture art is AI-generated. Set in Departure Mono by Helena Zhang.</p>
+</footer>
 <script src="/assets/quire/quire.js"></script>
 </body>
 </html>
