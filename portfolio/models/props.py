@@ -54,20 +54,20 @@ def wood(name, mat, boards, edge=.004):
 # ================================================================= the door: origin at the hinge, closed at rotation 0
 d = Batch("dr", "WoodLoose", .003); x = 0
 for w in (.21, .19, .2, .2, .2):   # planks, with a gap for the little window
-    for lo, hi in ([(.02, 2.0)] if not .2 < x + w / 2 < .8 else [(.02, 1.36), (1.76, 2.0)]): d.box((w - .006, .036, hi - lo), (x + w / 2, 0, (lo + hi) / 2))
+    for lo, hi in ([(.02, 1.985)] if not .2 < x + w / 2 < .8 else [(.02, 1.36), (1.76, 1.985)]): d.box((w - .006, .036, hi - lo), (x + w / 2, 0, (lo + hi) / 2))
     x += w
-d.box((1.12, .012, 1.35), (.5, .008, .69)); d.box((1.12, .012, .24), (.5, .008, 1.88))   # a skin behind the planks, so no light leaks between them
-for x_ in (.07, .93): d.box((.26, .012, .42), (x_, .008, 1.56))
+d.box((.99, .012, 1.33), (.5, .008, .695)); d.box((.99, .012, .215), (.5, .008, 1.8675))   # a skin behind the planks, so no light leaks between them
+for x_ in (.1025, .8975): d.box((.195, .012, .42), (x_, .008, 1.56))
 for z in (.24, 1.24, 1.88): d.box((.96, .024, .13), (.5, .03, z))
 d.box((.1, .022, 1.16), (.5, .03, .74), (0, 41, 0))
 for a in (.2, .8): d.box((.03, .05, .42), (a, 0, 1.56))
 for z in (1.36, 1.76): d.box((.62, .05, .03), (.5, 0, z))
 d.box((.018, .03, .4), (.5, 0, 1.56)); d.box((.6, .03, .018), (.5, 0, 1.56))
 iron = [B("st%d" % i, (.62, .008, .045), (.33, -.022, z), mat=M["Iron"], bevel=.002) for i, z in enumerate((.24, 1.24))] + [C("nl%d" % i, .009, .008, sides=8, loc=(.1 + .16 * (i % 4), -.028, (.24, 1.24)[i // 4]), rot=(90, 0, 0), mat=M["Iron"]) for i in range(8)]
-iron += [C("hg%d" % i, .016, .13, sides=12, loc=(-.005, -.02, z), mat=M["Iron"]) for i, z in enumerate((.24, 1.24))]
+iron += [C("hg%d" % i, .011, .13, sides=12, loc=(.004, -.0365, z), mat=M["Iron"]) for i, z in enumerate((.24, 1.24))]
 ring = [(.9 + .045 * sin(t), -.045, .98 - .05 - .05 * cos(t)) for t in (2 * pi * i / 18 for i in range(18))]
 iron += [B("pl", (.07, .008, .2), (.9, -.022, .96), mat=M["Brass"], bevel=.003), T("rg", ring, .006, sides=8, closed=True, mat=M["Brass"]), C("bs", .014, .03, sides=12, loc=(.9, -.035, .985), rot=(90, 0, 0), mat=M["Brass"]), kit.sphere("kn", .024, 16, 10, loc=(.9, .055, .97), mat=M["Brass"])]
-place("Door", [d.done(), quad("dg", .6, .4, (.5, 0, 1.56), (90, 0, 0), "Glass")] + iron, (-.5, -.045, DECK + .012))
+door = kit.join("Door", [d.done(), quad("dg", .6, .4, (.5, 0, 1.56), (90, 0, 0), "Glass")] + iron); door.data.transform(Matrix.Translation((-.004, .0365, 0))); door.location = (-.496, -.0815, DECK + .012)
 
 # ================================================================= outside
 OZ = DECK
@@ -75,7 +75,7 @@ OZ = DECK
 rc = Batch("rc", "WoodWorn", .004)
 for sx in (-1, 1):
     rc.box((.045, .045, .42), (sx * .25, -.2, .27)); rc.box((.045, .04, .9), (sx * .25, .24, .56), (-12, 0, 0)); rc.box((.075, .5, .025), (sx * .25, -.0, .66)); rc.box((.04, .04, .22), (sx * .25, -.2, .56))
-    pts = [(-.42 + .84 * i / 10) for i in range(11)]; zz = [.055 + .28 * t * t for t in pts]
+    pts = [(-.42 + .84 * i / 24) for i in range(25)]; zz = [.055 + .28 * t * t for t in pts]
     for (a, za), (b, zb) in zip(zip(pts, zz), list(zip(pts, zz))[1:]): rc.prism([(sx * .25 - .02, a, za - .022), (sx * .25 - .02, b, zb - .022), (sx * .25 - .02, b, zb + .022), (sx * .25 - .02, a, za + .022)], (.04, 0, 0), (0, 1, 0))
 for i in range(6): rc.box((.52, .07, .022), (0, -.2 + i * .08, .435 - i * .006), (-3, 0, 0))
 for i in range(5): rc.box((.055, .016, .56), (-.18 + i * .09, .29, .75), (-12, 0, 0))
@@ -110,7 +110,7 @@ pout += [swag((.68, -4.5, .74), (.68, -3.3, .74), .16), swag((.68, -3.3, .74), (
 pout += [coil(.42, -3.75, .5, .06, 4, 3), coil(2.5, -1.75, OZ + .002, .08, 5, 2, .017), bucket(-.45, -3.0, .495, 30), bucket(.95, -1.95, OZ, 80), bucket(2.62, -1.05, OZ + .115, 60, 88, True)]
 # a tin pail with the day's catch
 pout += [moved([kit.lathe("p", [(.1, 0), (.135, .23), (.142, .235), (.142, .243), (.131, .243), (.097, .01), (0, .008)], sides=30, mat=M["Tin"]), T("h", [(-.137, 0, .225), (-.12, 0, .33), (0, 0, .385), (.12, 0, .33), (.137, 0, .225)], .0035, sides=6, mat=M["Iron"])]
-    + [moved([kit.lathe("f", [(0, -.13), (.018, -.1), (.032, -.03), (.03, .04), (.014, .1), (.006, .12)], sides=12, mat=M["Fish"]), kit.prism("tl", [(0, 0), (-.035, .055), (0, .04), (.035, .055)], .004, loc=(0, .002, .11), rot=(90, 0, 0), mat=M["Fish"])], (fx, fy, .2), (t1, t2, rz)) for fx, fy, t1, t2, rz in ((.03, .02, 160, 12, 20), (-.04, .0, 170, -14, 80), (.0, -.045, 158, 4, 200))], (-.42, -4.12, .495))]
+    + [moved([kit.lathe("f", [(0, -.13), (.018, -.1), (.032, -.03), (.03, .04), (.014, .1), (.006, .12)], sides=12, mat=M["Fish"]), kit.prism("tl", [(0, 0), (-.035, .055), (0, .04), (.035, .055)], .004, loc=(0, .002, .11), rot=(90, 0, 0), mat=M["Fish"])], (fx, fy, .2), (t1, t2, rz)) for fx, fy, t1, t2, rz in ((.03, .02, 160, 12, 20), (-.04, .0, 170, -14, 80), (.0, -.045, 158, 4, 200))], (-.52, -3.98, .495))]
 # barrel, pot, boots, mat, oars, net, float ring
 def barrel(loc, rot=(0, 0, 0), k=1.0, lid=.84):
     prof = [(.235, 0), (.272, .16), (.29, .36), (.29, .5), (.272, .7), (.235, .86)]; o = moved([staves("b", prof, 18, "WoodWorn", thick=.02, lid=lid)] + [hoop(r, z, .035, r2=r2) for r, z, r2 in ((.243, .03, .25), (.281, .22, .286), (.286, .6, .281), (.25, .79, .243))], loc, rot); o.scale = (k,) * 3; return o
@@ -132,12 +132,12 @@ pout += [moved(nt, (2.32, -.13, OZ + 1.42), (-5, 7, 0))]
 pout += [T("bk", [(-.86, -.03, 2.32), (-.86, -.15, 2.36), (-.86, -.2, 2.31)], .008, sides=8, mat=M["Iron"]), B("bp", (.05, .012, .16), (-.86, -.036, 2.28), mat=M["Iron"], bevel=.003)]
 place("Bell", [kit.lathe("b", [(.082, -.17), (.08, -.158), (.06, -.13), (.047, -.075), (.043, -.045), (.022, -.028), (0, -.026)], sides=30, mat=M["Brass"]), T("e", [(.012 * cos(t), 0, -.014 + .014 * sin(t)) for t in (2 * pi * i / 12 for i in range(12))], .004, sides=6, closed=True, mat=M["Brass"]), kit.sphere("c", .014, 12, 8, loc=(0, 0, -.165), mat=M["Iron"]), T("r", [(0, 0, -.17), (.004, 0, -.26), (-.003, 0, -.36)], .006, sides=6, mat=M["Rope"]), kit.sphere("k", .013, 10, 8, loc=(-.003, 0, -.365), mat=M["Rope"])], (-.86, -.2, 2.3))
 # fishing rod in its rest: origin at the butt; the line and float are drawn in the page
-pout += [T("rs", [(-.52, -4.38, .48), (-.6, -4.62, .82)], .014, sides=8, curved=False, mat=M["Iron"]), T("rs2", [(-.6 + .03 * cos(t), -4.62, .84 + .03 * sin(t)) for t in (pi + pi * i / 8 for i in range(9))], .007, sides=6, mat=M["Iron"])]
+pout += [T("rs", [(-.35, -4.38, .48), (-.45, -4.62, .768)], .014, sides=8, curved=False, mat=M["Iron"]), T("rs2", [(-.45 + .03 * cos(t), -4.62, .796 + .03 * sin(t)) for t in (pi + pi * i / 8 for i in range(9))], .007, sides=6, mat=M["Iron"])]
 rd = V((-.46, -.72, .46)).normalized(); seg = [(0, .013), (.5, .011), (1.1, .008), (1.8, .005), (2.45, .0025)]
 rod = [T("s%d" % i, [tuple(rd * a), tuple(rd * b)], (r + r2) / 2, sides=8, curved=False, mat=M["WoodLoose"]) for i, ((a, r), (b, r2)) in enumerate(zip(seg, seg[1:]))] + [T("gr", [tuple(rd * -.02), tuple(rd * .3)], .019, sides=10, curved=False, mat=M["Dough"])]
 rod += [T("ey%d" % i, [tuple(rd * t + V((.011 * cos(a), 0, -.012 + .011 * sin(a)))) for a in (2 * pi * k / 8 for k in range(8))], .0014, sides=4, closed=True, mat=M["Brass"]) for i, t in enumerate((.8, 1.3, 1.8, 2.44))]
-rod += [C("rl", .034, .03, sides=20, loc=tuple(rd * .36 + V((0, 0, -.045))), rot=(0, 90, 0), mat=M["Brass"], bevel=.004), T("cr", [tuple(rd * .36 + V((.02, 0, -.045))), tuple(rd * .36 + V((.045, 0, -.045))), tuple(rd * .36 + V((.045, 0, -.085)))], .004, sides=6, curved=False, mat=M["Iron"])]
-place("Rod", rod, (-.5, -4.26, .56)); tip = V((-.5, -4.26, .56)) + rd * 2.45
+rod += [C("rl", .034, .03, sides=20, loc=tuple(rd * .2 + V((0, 0, -.045))), rot=(0, 90, 0), mat=M["Brass"], bevel=.004), T("cr", [tuple(rd * .2 + V((.02, 0, -.045))), tuple(rd * .2 + V((.045, 0, -.045))), tuple(rd * .2 + V((.045, 0, -.085)))], .004, sides=6, curved=False, mat=M["Iron"])]
+place("Rod", rod, (-.25, -4.26, .6)); tip = V((-.25, -4.26, .6)) + rd * 2.45
 kit.sphere("RodTip", .003, 6, 4, loc=tuple(tip), mat=M["Brass"])
 place("Bobber", [kit.sphere("a", .032, 16, 10, mat=M["DiceRed"]), kit.lathe("w", [(.0335, -.002), (.0335, .004), (.026, .02), (.0, .034)], sides=16, mat=M["Ivory"]), C("s", .003, .07, sides=6, loc=(0, 0, .05), mat=M["WoodDark"])], (-1.8, -6.0, .008))
 
@@ -202,9 +202,9 @@ def curtain(name, x, y0, along, w, z0, z1, flip=1):
         pinch = 1 - .45 * math.exp(-((v - .42) / .16) ** 2); a = (u * w) * pinch if flip > 0 else w - (1 - u) * w * pinch; dp = .028 * sin(u * 27) * (.6 + .4 * v) + .05; z = z1 - (1 - v) * (z1 - z0)
         return V((x + a, y0 + dp, z)) if along == "x" else V((y0 - dp, x + a, z))
     return sheet(name, 36, 12, f, "Curtain", (w * 5, 4), .006, True)   # faces the room, which is the side the light is baked on
-cur = [curtain("c0", -2.06, .03, "x", .24, 1.45, 2.56), curtain("c1", -1.28, .03, "x", .24, 1.45, 2.56, -1), curtain("c2", 1.04, .03, "x", .24, 1.45, 2.56), curtain("c3", 1.82, .03, "x", .24, 1.45, 2.56, -1), curtain("c4", 1.22, 2.44, "y", .26, 1.52, 2.5), curtain("c5", 2.36, 2.44, "y", .26, 1.52, 2.5, -1)]
+cur = [curtain("c0", -2.06, .08, "x", .24, 1.45, 2.56), curtain("c1", -1.28, .08, "x", .24, 1.45, 2.56, -1), curtain("c2", 1.04, .08, "x", .24, 1.48, 2.56), curtain("c3", 1.82, .08, "x", .24, 1.48, 2.56, -1), curtain("c4", 1.22, 2.44, "y", .26, 1.52, 2.5), curtain("c5", 2.36, 2.44, "y", .26, 1.52, 2.5, -1)]
 soft = [mt, pillow, quilt, rugo, kit.join("Static_Curtains", cur)]
-pin += [T("cr0", [(-2.1, .09, 2.55), (-1.0, .09, 2.55)], .009, sides=8, curved=False, mat=M["Iron"]), T("cr1", [(1.0, .09, 2.55), (2.1, .09, 2.55)], .009, sides=8, curved=False, mat=M["Iron"]), T("cr2", [(2.39, 1.16, 2.49), (2.39, 2.66, 2.49)], .009, sides=8, curved=False, mat=M["Iron"])]
+pin += [T("cr0", [(-2.1, .13, 2.55), (-1.0, .13, 2.55)], .009, sides=8, curved=False, mat=M["Iron"]), T("cr1", [(1.0, .13, 2.55), (2.1, .13, 2.55)], .009, sides=8, curved=False, mat=M["Iron"]), T("cr2", [(2.39, 1.16, 2.49), (2.39, 2.66, 2.49)], .009, sides=8, curved=False, mat=M["Iron"])]
 
 # --- iron stove on a stone hearth, kettle, flue through the roof
 SX, SY = 1.93, 3.4
@@ -230,20 +230,22 @@ def candle(x, y, z, h=.09, r=.016, dish=True):
     kit.lathe("Flame%d" % len(CANDLES), [(.0015, 0), (.0052, .008), (.0038, .02), (0, .036)], sides=10, loc=(x, y, z + h + .001), mat=M["Flame"]); CANDLES.append((x, y - .02 if y > 2 else y + .03, z + h + .05)); return p
 CANDLES = []
 def books(x, y, z, n, along="x", back=1, lean=False):
-    out_ = []
+    out_ = []; ph = 0
     for i in range(n):
         w, h, dp = R.uniform(.022, .05), R.uniform(.19, .27), R.uniform(.13, .17); m = R.choice(("BookRed", "BookBlue", "BookGreen", "BookTan", "Leather")); t = 0 if i < n - 1 or not lean else 9
-        size = (w, dp, h) if along == "x" else (dp, w, h); at = (x + w / 2, y, z + h / 2) if along == "x" else (y, x + w / 2, z + h / 2); out_.append(B("bk", size, at, (0, t, 0), mat=M[m], bevel=.004))
-        for q in (.22, .78): out_.append(B("bd", tuple(s + (.0025 if k != 2 else 0) if k != 2 else .006 for k, s in enumerate(size)), (at[0], at[1], z + h * q), (0, t, 0), mat=M["Brass"]))
-        x += w + .003 + (.02 if t else 0)
+        size = (w, dp, h) if along == "x" else (dp, w, h); at = (x + w / 2, y, z + h / 2) if along == "x" else (y, x + w / 2, z + h / 2); 
+        a = math.radians(t); x += min(h * sin(a), ph * math.tan(a)); turn = lambda px, pz: (x + px * cos(a) - pz * sin(a), y, z + px * sin(a) + pz * cos(a))   # leaning: stands on its near corner, top against the book before it
+        out_.append(B("bk", size, turn(w / 2, h / 2) if t else at, (0, -t, 0), mat=M[m], bevel=.004))
+        for q in (.22, .78): out_.append(B("bd", tuple(s + (.0025 if k != 2 else 0) if k != 2 else .006 for k, s in enumerate(size)), turn(w / 2, h * q) if t else (at[0], at[1], z + h * q), (0, -t, 0), mat=M["Brass"]))
+        x += w + .003 + (.02 if t else 0); ph = h
     return out_
 pin += [tankard(-.72, 3.83, SZ, 200), tankard(-.56, 3.8, SZ, 330, "Tin"), tankard(-.38, 3.84, SZ, 250), tankard(.98, 3.82, SZ, 210)] + candle(.36, 3.8, SZ, .1) + candle(.47, 3.84, SZ, .06, .018) + books(.56, 3.84, SZ, 7, lean=True)
 pin += [tankard(-.55 + i * .26 + .06, 3.84, SZ - .245, 0, m, 1.0, 0) for i, m in ((0, "WoodLoose"), (1, "Tin"), (3, "WoodLoose"), (4, "Tin"), (5, "WoodLoose"))]
 for o in pin[-5:]: o.rotation_euler = (0, math.radians(-78), math.radians(4))
 pin += [kit.lathe("jg", [(.055, 0), (.085, .06), (.08, .14), (.042, .19), (.05, .235), (.043, .235), (.036, .19), (0, .18)], sides=30, loc=(-.13, 3.82, SZ), mat=M["Ceramic"]), T("jh", [(-.09, 3.82, SZ + .21), (-.03, 3.82, SZ + .2), (-.03, 3.82, SZ + .12), (-.055, 3.82, SZ + .08)], .009, sides=8, mat=M["Ceramic"]), kit.lathe("bt", [(.036, 0), (.037, .13), (.014, .17), (.013, .225), (.017, .23), (0, .23)], sides=24, loc=(.12, 3.84, SZ), mat=M["GlassGreen"]), kit.lathe("bt2", [(.03, 0), (.031, .1), (.012, .13), (.011, .18), (.014, .185), (0, .185)], sides=24, loc=(.22, 3.8, SZ), mat=M["Leather"])]
 # --- bookcase, wall cloak and hat, hanging herbs, garlic and pans
-pin += books(QX - .47, .19, FZ + .445, 13, lean=True) + books(QX + .1, .19, FZ + .445, 6) + books(QX - .46, .19, FZ + .075, 9, lean=True) + candle(QX + .3, .19, FZ + .845, .12, .02)
-pin += [kit.lathe("jr%d" % i, [(.045, 0), (.052, .04), (.05, .1), (.036, .12), (.04, .125), (0, .125)], sides=24, loc=(QX - .3 + i * .14, .19, FZ + .845), mat=M[m]) for i, m in enumerate(("Ceramic", "Copper"))] + [B("lb", (.3, .16, .24), (QX + .28, .19, FZ + .2), mat=M["Rope"], bevel=.02)]
+pin += books(QX - .47, .19, FZ + .445, 13, lean=True) + books(QX + .1, .19, FZ + .445, 6) + books(QX - .46, .19, FZ + .075, 9, lean=True) + candle(QX + .12, .19, FZ + .845, .12, .02)
+pin += [kit.lathe("jr%d" % i, [(.045, 0), (.052, .04), (.05, .1), (.036, .12), (.04, .125), (0, .125)], sides=24, loc=(QX - .2 + i * .14, .19, FZ + .845), mat=M[m]) for i, m in enumerate(("Ceramic", "Copper"))] + [B("lb", (.3, .16, .24), (QX + .28, .19, FZ + .2), mat=M["Rope"], bevel=.02)]
 cl = sheet("cloak", 26, 14, lambda u, v: V((-2.44 + .05 + (.02 + .035 * (1 - v)) * (1 + sin(u * 15 + v)) + .05 * sin(u * pi) * (1 - v * .6), 1.3 + (u - .5) * (.13 + .24 * (1 - v) ** .5) - .03 * (1 - v), 1.22 + v * .86 + .05 * (1 - v) * sin(u * 5))), "Wool", (2.6, 5), .01); pin += [cl, B("ph", (.03, .34, .06), (-2.435, 1.3, 2.12), mat=M["WoodLoose"], bevel=.004), T("pg", [(-2.43, 1.3, 2.12), (-2.33, 1.3, 2.15)], .01, sides=8, curved=False, mat=M["WoodLoose"]), kit.lathe("hat", [(.17, 0), (.175, .006), (.09, .014), (.085, .08), (.06, .115), (0, .12)], sides=28, loc=(-2.345, 1.3, 2.1), rot=(8, 62, 0), mat=M["Leather"])]
 def bundle(x, y, z, L, mat="Herb"):
     p = [T("st", [(x, y, z + .14), (x, y, z)], .003, sides=4, curved=False, mat=M["Rope"])]
@@ -256,8 +258,8 @@ pin += [T("gs", [(-.22, 1.7, 2.95), (-.21, 1.7, 2.45)], .005, sides=5, curved=Fa
 def pan(y, z, r, mat): return moved([kit.lathe("p", [(r * .8, 0), (r, .035), (r + .004, .035), (r * .8 + .002, -.004), (0, -.004)][::-1], sides=30, mat=M[mat]), T("h", [(r, 0, .03), (r + .19, 0, .045)], .008, sides=8, curved=False, mat=M["Iron"])], (2.42, y, z), (0, -90, 0))
 pin += [pan(2.82, 1.95, .1, "Copper"), pan(3.02, 1.86, .075, "Copper")]
 # --- counter: basin, jug, loaf and knife, jars on the shelf; a cask on its cradle by the window
-pin += [kit.lathe("bs", [(.09, 0), (.16, .07), (.168, .075), (.155, .072), (.085, .01), (0, .01)], sides=34, loc=(2.24, .92, KZ), mat=M["Ceramic"]), kit.lathe("ju", [(.05, 0), (.07, .06), (.062, .14), (.045, .19), (.054, .22), (.047, .22), (.038, .19), (0, .18)], sides=26, loc=(2.36, .74, KZ), mat=M["Tin"])]
-lf = kit.sphere("lf", .5, 26, 16, loc=(2.17, .66, KZ + .04), rot=(0, 0, 24), scale=(.13, .24, .11), mat=M["Dough"]); [setattr(v.co, "z", v.co.z * (1 + .16 * max(0, sin(v.co.y * 22 + v.co.x * 9)) * (v.co.z > .1))) for v in lf.data.vertices]; pin += [lf, B("cb", (.2, .3, .016), (2.17, .66, KZ + .008), (0, 0, 24), mat=M["WoodLoose"], bevel=.004), B("kb", (.024, .15, .002), (2.06, .69, KZ + .02), (0, 0, 40), mat=M["Steel"]), B("kh", (.022, .085, .014), (2.135, .6, KZ + .024), (0, 0, 40), mat=M["Leather"], bevel=.004)]
+pin += [kit.lathe("bs", [(.072, 0), (.128, .06), (.135, .065), (.123, .062), (.068, .01), (0, .01)], sides=34, loc=(2.2, .965, KZ), mat=M["Ceramic"]), kit.lathe("ju", [(.05, 0), (.07, .06), (.062, .14), (.045, .19), (.054, .22), (.047, .22), (.038, .19), (0, .18)], sides=26, loc=(2.378, .8, KZ), mat=M["Tin"])]
+lf = kit.sphere("lf", .5, 26, 16, loc=(2.15, .675, KZ + .058), rot=(0, 0, 82), scale=(.12, .23, .1), mat=M["Dough"]); [setattr(v.co, "z", v.co.z * (1 + .16 * max(0, sin(v.co.y * 22 + v.co.x * 9)) * (v.co.z > .1))) for v in lf.data.vertices]; pin += [lf, B("cb", (.2, .3, .016), (2.155, .64, KZ + .0085), (0, 0, 82), mat=M["WoodLoose"], bevel=.004), B("kb", (.024, .15, .002), (2.105, .574, KZ + .0235), (0, 0, 88), mat=M["Steel"]), B("kh", (.022, .085, .014), (2.2205, .57, KZ + .0238), (0, 0, 88), mat=M["Leather"], bevel=.004)]
 pin += [kit.lathe("sj%d" % i, [(.04, 0), (.046, .02), (.046, .1), (.036, .12), (.038, .135), (0, .14)], sides=24, loc=(2.35, .74 + i * .13, 1.873), mat=M[m]) for i, m in enumerate(("Ceramic", "GlassGreen", "Copper", "Ceramic"))]
 pin += [barrel((1.52, .16, FZ + .47), (-90, 0, 0), .62, .84), C("tp", .009, .06, sides=10, loc=(1.52, .72, FZ + .36), rot=(90, 0, 0), mat=M["Brass"]), B("tq", (.05, .01, .012), (1.52, .735, FZ + .385), mat=M["Brass"], bevel=.003)]
 cr = Batch("cr", "WoodLoose", .003)
@@ -268,12 +270,7 @@ pin += [kit.lathe("dy", [(.15, 0), (.15, .003), (0, .004)], sides=40, loc=(0, 3.
 pin += [moved([B("r", (.036, .148, .03), (0, 0, .015), mat=M["Ivory"], bevel=.006, segments=3), C("a", .006, .003, sides=14, loc=(0, -.02, .0305), mat=M["PlasticGrey"]), B("dp", (.018, .006, .003), (0, .048, .0305), mat=M["PlasticGrey"]), B("dq", (.006, .018, .003), (0, .048, .0305), mat=M["PlasticGrey"]), T("s", [(0, -.074, .015), (.02, -.12, .006), (.07, -.13, .004), (.09, -.08, .004), (.05, -.06, .004)], .0035, sides=6, mat=M["Leather"])], (.44, 3.42, DECK + .5), (0, 0, -28))]
 
 # ================================================================= the projects
-# Quire: the spellbook on the lectern
-bw, bh = .25, .33; prof = lambda u: .034 * (abs(2 * u - 1) ** .45) * (1 - .72 * abs(2 * u - 1) ** 1.6) + .012
-pg = sheet("pg", 40, 6, lambda u, v: V(((u - .5) * bw * 2, (v - .5) * bh, prof(u))), "Pages"); blk = sheet("bk", 40, 1, lambda u, v: V(((u - .5) * bw * 2, -bh / 2 + .0005, prof(u) * v + .002)), "Paper", (1, .2)); blk2 = sheet("bk2", 40, 1, lambda u, v: V(((.5 - u) * bw * 2, bh / 2 - .0005, prof(1 - u) * v + .002)), "Paper", (1, .2))
-bk = [pg, blk, blk2] + [B("cv%d" % s, (bw + .018, bh + .03, .007), (s * (bw + .012) / 2, 0, -.002), mat=M["BookRed"], bevel=.002) for s in (-1, 1)] + [B("cn%d%d" % (a, b), (.04, .04, .009), (a * (bw - .008), b * (bh / 2 - .008), -.0015), mat=M["Brass"], bevel=.003) for a in (-1, 1) for b in (-1, 1)]
-bk += [sheet("rb", 2, 18, lambda u, v: V((.02 + (u - .5) * .018 + .012 * sin(v * 5), -.02 - v * .27, .03 * (1 - v) ** .4 + (.004 if v < .55 else .004 - (v - .55) * .34))), "Curtain", (.2, 2))]
-q = moved(bk, (LX, LY - .035, FZ + 1.022), (32, 0, 0), "Quire")
+# Quire: the spellbook on the lectern opens, turns and deals its cards, so src/scene/book.ts makes it
 # Wandering: the painted land in the frame
 quad("Wandering", PW, PH, (PX, 3.925, PZ), (90, 0, 0), "Canvas")
 # Second Brain: the chest of books

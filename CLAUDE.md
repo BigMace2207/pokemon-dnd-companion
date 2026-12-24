@@ -71,7 +71,7 @@ for the section or route you need instead of reading them whole.
   only the DM token reads `/api/plans`).
 - `portfolio/` the source of fluxdev.org/portfolio (the one part of the repo with npm: React + Three.js): a swamp hut you walk
   round, with a Wii-style TV menu of projects. Text is in `src/data.ts` and `src/cv.ts` (after editing the CV: `npm run cv`, then
-  `python models/cv_texture.py`), the scene in `src/scene/`, the Blender and texture scripts that make `public/scene/` and `public/models/` in `models/`
+  `python models/cv_texture.py`), the scene in `src/scene/` (`quirebook.ts` the spellbook that opens and deals its cards, `vfx.ts` fireflies, smoke, sparks and dust: `?fx=-air`), the Blender and texture scripts that make `public/scene/` and `public/models/` in `models/`
   (`sh models/build.sh <temp folder>` rebuilds and re-bakes the hut, ~3 min). `src/logos.ts` the project logos, `src/sound.ts` every sound (made in code).
   `?fx=-fog,-bloom,...` switches single effects off, `?q=high|medium|low` fixes the quality. `cd portfolio && npm install && npm run build` writes static files
   into `assets/portfolio/`, which `server.py` serves at `/portfolio`; commit the built files with the source. `portfolio/` itself

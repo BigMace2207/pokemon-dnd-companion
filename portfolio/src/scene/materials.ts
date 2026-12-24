@@ -31,7 +31,7 @@ export type Textures = Record<string, THREE.Texture>;
 const PICTURES: [name: string, srgb: boolean, tile: boolean, half?: boolean][] = [
   ...["wood", "bark", "ground"].flatMap((n): [string, boolean, boolean][] => [[n, true, true], [`${n}_n`, false, true], [`${n}_r`, false, true]]),
   ["plank", true, true, true], ["plank_n", false, true, true], ["plank_r", false, true, true], ["cloth", true, true], ["cloth_n", false, true], ["wear", false, true], ["quilt", true, true],
-  ...["rug", "pages", "canvas", "leaf", "moss", "map", "sheet", "cv"].map((n): [string, boolean, boolean] => [n, true, false]), ["light", true, false, true], ["ao", false, false, true],
+  ...["rug", "pages", "cards", "cover", "canvas", "leaf", "moss", "map", "sheet", "cv"].map((n): [string, boolean, boolean] => [n, true, false]), ["cover_n", false, false], ["cover_r", false, false], ["light", true, false, true], ["ao", false, false, true],
 ];
 export const TEXTURE_COUNT = PICTURES.length;
 export async function loadTextures(base: string, aniso: number, half: boolean, onOne: () => void): Promise<Textures> {
@@ -156,9 +156,21 @@ export function makeMaterials(t: Textures): Record<string, THREE.Material> {
     // cloth. The ones that never move have a second version that takes the baked light
     Linen: cloth("#e2d6bd", 3), LinenBaked: cloth("#e6dac2", 3, { baked: true }), Wool: cloth("#4f5b43", 2), Curtain: cloth("#8a3a30", 3), CurtainBaked: cloth("#96392d", 1, { baked: true, sss: [.35, "#ffa070"] }), Rope: cloth("#a08a60", 7),
     RugBaked: cloth("#fff", 9, { baked: true }, t.rug, 5), QuiltBaked: cloth("#fff", 7, { baked: true }, t.quilt, 5),
-    Pages: paper(t.pages, "#fff", .4), Canvas: std({ map: t.canvas, normalMap: tiled(t.cloth_n, 3), normalScale: new THREE.Vector2(.5, .5), roughness: .55, envMapIntensity: .7 }),
+    ...book(t), Canvas: std({ map: t.canvas, normalMap: tiled(t.cloth_n, 3), normalScale: new THREE.Vector2(.5, .5), roughness: .55, envMapIntensity: .7 }),
     Paper: paper(t.sheet), BlankPaper: paper(null, "#e9dfca"), CVPaper: paper(t.cv), MapPaper: paper(t.map, "#fff", .5),
     WiiSlot: glow("#58c6f0", 3.2), Flame: glow("#ffb45c", 9), Led: glow("#ff4a2a", 3), Dial: glow("#e9a043", 1.1), Ember: embers(), TVGlass: new THREE.MeshBasicMaterial(),
+  };
+}
+
+/** Quire's spellbook: its pages and cards each have a front and a back of their own. */
+function book(t: Textures) {
+  const page = (map: THREE.Texture, side: THREE.Side, k: number, env = .4) => new THREE.MeshStandardMaterial({ map, side, color: new THREE.Color("#fff").multiplyScalar(k), roughness: .8, envMapIntensity: env, vertexColors: map === t.pages, ...(map === t.cards ? { alphaTest: .5, roughness: .42, emissive: "#fff", emissiveMap: map, emissiveIntensity: .05 } : {}) });
+  return {
+    BookPage: page(t.pages, THREE.FrontSide, 2.1), BookPageBack: page(t.pages, THREE.BackSide, 2.1), BookCard: page(t.cards, THREE.FrontSide, 1.35, .8), BookCardBack: page(t.cards, THREE.BackSide, 1.35, .8),
+    BookCover: new THREE.MeshStandardMaterial({ map: t.cover, normalMap: t.cover_n, normalScale: new THREE.Vector2(1, -1), roughnessMap: t.cover_r, metalnessMap: t.cover_r, metalness: 1, envMapIntensity: 1.3 }), BookEdge: new THREE.MeshStandardMaterial({ map: t.cover, roughness: .95, color: "#b9a98c", envMapIntensity: .3 }),
+    // a soft patch of shade that sits under a card and fades as it lifts
+    CardShade: new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, uniforms: { opacity: { value: 0 } }, vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+      fragmentShader: "varying vec2 vUv; uniform float opacity; void main(){ vec2 q = min(vUv, 1. - vUv) * vec2(1., 1.4); gl_FragColor = vec4(0., 0., 0., opacity * smoothstep(0., .16, q.x) * smoothstep(0., .16, q.y)); }" }),
   };
 }
 

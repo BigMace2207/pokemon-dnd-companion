@@ -1,5 +1,5 @@
 """Every picture the scene uses, drawn from noise (no downloads, nothing licensed). Run with a Python that has numpy + Pillow:
-  python models/textures.py [indoors]  -> public/scene/*.webp   (needs public/img/quire-logo.png and ../assets/quire/card-*.png)
+  python models/textures.py [indoors]  -> public/scene/*.webp   (needs the game's art in ../assets/quire)
 Noise is made by filtering random numbers in frequency space, so each texture tiles with no seam."""
 import math, random, sys
 from pathlib import Path
@@ -176,23 +176,44 @@ def quilt():
             for t in range(0, W, 22): q = i * s + off; d.line([(q, t), (q + r.uniform(-1, 1), t + 12)], fill="#e6dabd", width=2); d.line([(t, q), (t + 12, q + r.uniform(-1, 1))], fill="#e6dabd", width=2)
     im.save(OUT / "quilt.webp", quality=86, method=5)
 
+QUIRE = OUT.parents[2] / "assets/quire"   # the game's own art, as its page uses it
+CARDS = ("mage-singing", "owl-shatterwind", "rook-honey", "mage-herd", "owl-across", "rook-slip")
+
 def pages():
-    """The open spellbook: Quire's own emblem on the left page, six real cards from the game on the right (two for each champion)."""
-    f = lambda s, n="georgia": ImageFont.truetype(f"C:/Windows/Fonts/{n}.ttf", s); W, H = 1280, 880; im = Image.fromarray((ramp(noise(4, 4, 2.2) * .6 + noise(90, 90, 1.3) * .35 + .1, "#a98a5c", "#d8c096", "#ecdcb8")[:H, :W] if N >= W else np.tile(ramp(noise(4, 4, 2.2) * .6 + noise(90, 90, 1.3) * .35 + .1, "#a98a5c", "#d8c096", "#ecdcb8"), (1, 2, 1))[:H, :W]).astype("uint8")); d = ImageDraw.Draw(im); ink, red = "#40261a", "#8a2f26"; r = random.Random(6)
-    for x0 in (0, W // 2): d.rectangle([x0 + 44, 44, x0 + W // 2 - 44, H - 44], outline="#8a6a44", width=3); d.rectangle([x0 + 54, 54, x0 + W // 2 - 54, H - 54], outline="#8a6a44", width=1)
-    for i in range(13): y = 372 + i * 30; w = 430 if i % 5 != 4 else r.randint(180, 330); x = 105; [d.line([(a, y + r.uniform(-1, 1)), (a + b, y)], fill="#6d4e38", width=4) for a, b in ((x + q, r.randint(16, 42)) for q in range(0, w, 54))]
-    im = im.resize((W * 2, H * 2), Image.LANCZOS); W, H = W * 2, H * 2   # twice the size, so the cards can be read
-    logo = Image.open(OUT.parent / "img/quire-logo.png").convert("RGBA"); logo = logo.resize((940, round(logo.height * 940 / logo.width)), Image.NEAREST); im.paste(logo, (170, 208), logo)
-    for i, n in enumerate(("mage-singing", "owl-shatterwind", "rook-honey", "mage-herd", "owl-across", "rook-slip")):   # the game's own renders, from its page (assets/quire)
-        c = Image.open(OUT.parents[2] / f"assets/quire/card-{n}.png").convert("RGBA").resize((318, 445), Image.LANCZOS); im.paste(c, (1486 + (i % 3) * 316, 380 + (i // 3) * 490), c)   # clear of the ribbon
-    a = np.asarray(im, float); g = np.abs(np.arange(W) - W / 2); a *= (1 - .55 * np.exp(-(g / 68) ** 2))[None, :, None]; Image.fromarray(a.astype("uint8")).save(OUT / "pages.webp", quality=86, method=5)
+    """The spellbook's pages, from the game: the deck page and the page its cards land on at full size, then the eight that flick past at half size.
+    Places in the picture must match PAGES in src/scene/quirebook.ts."""
+    get = lambda n: Image.open(QUIRE / f"{n}.png").convert("RGB"); W, H = 908, 1028; im = Image.new("RGB", (W * 2, H * 2)); im.paste(get("p4l"), (0, 0))
+    e = get("p4r"); a = np.asarray(e, float); q = np.pad(noise(9, 9, 1.8), ((0, 4), (0, 0)), "wrap")[:, :W, None]; y, x = np.mgrid[:H, :W]   # an empty page: the frame and foot of the real one, plain dark paper inside
+    paper = a[60:100, 200:700].reshape(-1, 3).mean(0) * (.72 + .56 * q) * (1.12 - .5 * np.hypot(x / W - .5, y / H - .5)[..., None]); inside = ((x > 46) & (x < W - 46) & (y > 52) & (y < H - 96))[..., None]; e = Image.fromarray(np.clip(np.where(inside, paper, a), 0, 255).astype("uint8")); d = ImageDraw.Draw(e)
+    for cx in (62, 136, 210):   # where the six cards go: x from the middle of the book and z from the middle of the page in mm, as in quirebook.ts
+        for cz in (-56, 46): X, Y, w, h = cx / 260 * W, (cz / 280 + .5) * H, 33.5 / 260 * W, 46.7 / 280 * H; d.rounded_rectangle([X - w, Y - h, X + w, Y + h], 12, outline="#7d5f2c", width=3, fill="#120d0b")
+    im.paste(e, (W, 0))
+    for i, n in enumerate(("p0r", "p1l", "p1r", "p2l", "p2r", "p3l", "p3r", "p0l")): im.paste(get(n).resize((W // 2, H // 2), Image.LANCZOS), ((i % 4) * W // 2, H + (i // 4) * H // 2))
+    im.save(OUT / "pages.webp", quality=86, method=5)
+    # six real cards, two for each champion, and the pattern on the back of the mage's
+    im = Image.new("RGBA", (1760, 1232)); [im.paste(Image.open(QUIRE / f"card-{n}.png").convert("RGBA"), (i % 4 * 440, i // 4 * 616)) for i, n in enumerate(CARDS)]
+    w, h, gold = 440, 616, "#e3b854"; g = np.linspace(0, 1, h)[:, None, None]; bk = Image.fromarray(np.broadcast_to((np.array([72, 158, 92]) * (1 - g) + np.array([31, 77, 51]) * g), (h, w, 3)).astype("uint8")).convert("RGBA"); lay = Image.new("RGBA", (w, h)); d = ImageDraw.Draw(lay)
+    for gy in range(9):
+        for gx in range(-1, 4):
+            cx, cy = w // 2 + gx * 88 + (gy % 2) * 44 - 44, 60 + gy * 72; [d.rectangle([cx - ((k if k < 5 else 9 - k) * 8 + 4), cy - 36 + k * 8, cx + (k if k < 5 else 9 - k) * 8 + 3, cy - 29 + k * 8], fill=(0, 0, 0, 56)) for k in range(10)]
+    d.ellipse([w / 2 - 108, h / 2 - 108, w / 2 + 108, h / 2 + 108], fill=(255, 255, 255, 41)); bk.alpha_composite(lay); d = ImageDraw.Draw(bk); d.ellipse([w / 2 - 108, h / 2 - 108, w / 2 + 108, h / 2 + 108], outline=gold, width=8); d.rounded_rectangle([24, 24, w - 25, h - 25], 16, outline=gold, width=4); d.rounded_rectangle([0, 0, w - 1, h - 1], 24, outline=gold, width=12)
+    mask = Image.new("L", (w, h)); ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], 24, fill=255); im.paste(bk, (880, 616), mask); im.save(OUT / "cards.webp", quality=88, method=5)
+
+def cover():
+    """The spellbook's binding from the game's pixels: cover, spine, plain hide and page edges side by side, with relief and metal from its own map."""
+    up = lambda n, w, h: np.asarray(Image.open(QUIRE / f"{n}.png").convert("RGB").resize((w, h), Image.NEAREST)); a = np.zeros((1056, 1440, 3), "uint8"); m = np.zeros_like(a)
+    a[:, :960] = up("cover", 960, 1056); a[:, 960:1184] = up("spine", 224, 1056); a[:256, 1184:1440] = up("hide", 256, 256); a[256:, 1184:1440] = up("pages", 256, 800)
+    m[:, :960] = up("cover_map", 960, 1056); lum = a[:, 960:1184].astype(float) @ [.3, .59, .11]; m[:, 960:1184, 1] = np.clip((lum - 95) * 3, 0, 255); m[:, 960:1184, 0] = 90
+    hgt = np.asarray(Image.fromarray(np.clip(m[..., 0] * .45 + m[..., 1] * .3 + m[..., 2] * .45, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1.6)), float) / 255; gy, gx = np.gradient(hgt); n = np.dstack([-gx * 7, gy * 7, np.ones_like(hgt)]); n /= np.linalg.norm(n, axis=2, keepdims=True)   # +y up the picture, as three.js reads it
+    Image.fromarray(a).save(OUT / "cover.webp", quality=88, method=5); Image.fromarray(((n * .5 + .5) * 255).astype("uint8")).save(OUT / "cover_n.webp", quality=90, method=5)
+    gold = m[..., 1] / 255.; Image.fromarray((np.dstack([np.zeros_like(gold), .82 - .46 * gold, .85 * gold]) * 255).astype("uint8")).save(OUT / "cover_r.webp", quality=86, method=5)   # roughness in green, metal in blue
 
 def canvas():
     """The painting over the bed: Wandering's own world, a little darker under old varnish."""
     im = Image.open(OUT.parent / "img/wandering.jpg").convert("RGB"); w, h = im.size; r = .74 / .46; cw, ch = (w, w / r) if w / h < r else (h * r, h); im = im.crop((int((w - cw) / 2), int((h - ch) / 2), int((w + cw) / 2), int((h + ch) / 2))).resize((1024, 636), Image.LANCZOS)
     a = np.asarray(im, float) * np.array([1, .95, .80]) * (.84 + .3 * noise(4, 4, 2.2)[:636, :1024, None]); y, x = np.mgrid[-1:1:636j, -1:1:1024j]; a *= (1 - .32 * np.clip(np.maximum(abs(x), abs(y)), 0, 1) ** 4)[..., None]; Image.fromarray(np.clip(a, 0, 255).astype("uint8")).save(OUT / "canvas.webp", quality=88, method=5)
 
-INDOORS = (plank, cloth, wear, rug, quilt, pages, canvas)
+INDOORS = (plank, cloth, wear, rug, quilt, pages, cover, canvas)
 
 if __name__ == "__main__":
     if "indoors" in sys.argv:   # only the indoor set

@@ -138,6 +138,7 @@ for x, holes in ((-2.5, []), (2.5, RIGHT)):
 
 # floors, deck and jetty
 for a, b in splits(-2.45, 2.45, [], .17): inn.box((b - a - .006, 3.96, .04), ((a + b) / 2, 2, DECK - .02 + R.uniform(-.002, .002)))
+for a, b in splits(-2.45, 2.45, [], .17)[1:]: dark.box((.026, 3.96, .012), (a, 2, DECK - .049))   # a strip under each gap, or the night shows through the floor
 y = -2.2
 while y < -.02:
     w = R.uniform(.13, .17); out.box((6 + R.uniform(-.09, .09), w - .012, .045), (R.uniform(-.03, .03), y + w / 2, DECK - .022 + R.uniform(-.004, .004)), (0, 0, R.uniform(-.25, .25))); y += w
@@ -161,6 +162,8 @@ def frame(axis, c, a, b, lo, hi, t=.07, d=.13):
     for z in (lo, hi):
         if z > DECK: dark.box((b - a + t * 1.8, d + .02, t) if axis == "x" else (d + .02, b - a + t * 1.8, t), ((a + b) / 2, c, z) if axis == "x" else (c, (a + b) / 2, z))
 frame("x", 0, -.55, .55, DECK, 2.65, .09, .17); dark.box((1.1, .2, .03), (0, 0, DECK + .012))
+for s in (-1, 1): dark.box((.045, .03, 2.0), (s * .4835, .022, DECK + 1.03))   # the strip the door shuts against
+dark.box((1.0, .03, .05), (0, .022, 2.583))
 for x0, x1, z0, z1 in FRONT[1:]:
     frame("x", 0, x0, x1, z0, z1)
     for i in (1, 2, 3): dark.box((.022, .03, z1 - z0), (x0 + (x1 - x0) * i / 4, -.012, (z0 + z1) / 2)); dark.box((x1 - x0, .03, .022), ((x0 + x1) / 2, -.012, z0 + (z1 - z0) * i / 4))
@@ -200,7 +203,7 @@ for x in (-.88, -.3, .3, .88): table.box((.035, .56, .47), (x, 3.6, DECK + .235)
 table.box((1.75, .02, .45), (0, 3.87, DECK + .25))
 SHELF = DECK + .85
 top(-2.25, 2.25, .4, 1.0, SHELF, 2)
-for y in (1.9, 2.6): dark.prism([(-2.44, y - .02, SHELF - .035), (-2.1, y - .02, SHELF - .035), (-2.44, y - .02, SHELF - .33)], (0, .04, 0), (1, 0, -1))
+for y in (1.99, 2.6): dark.prism([(-2.44, y - .02, SHELF - .035), (-2.1, y - .02, SHELF - .035), (-2.44, y - .02, SHELF - .33)], (0, .04, 0), (1, 0, -1))
 exec(compile((__import__("pathlib").Path(__file__).parent / "furniture.py").read_text(encoding="utf8"), "furniture.py", "exec"))   # boards for everything new
 static = [b.done() for b in (out, inn, dark, table, furn)]
 roof_o = roof.done()
@@ -250,17 +253,24 @@ kit.tube("WiiCable", [(.6, 3.66, DECK + .54), (.59, 3.76, DECK + .52), (.45, 3.8
 kit.tube("WiiPower", [(.63, 3.66, DECK + .54), (.72, 3.78, DECK + .51), (.8, 3.89, DECK + .51), (.86, 3.93, DECK + .35), (.95, 3.93, DECK + .28)], .005, sides=8, mat=M["Rope"])
 B("Socket", (.09, .012, .09), (.98, 3.94, DECK + .28), mat=M["Cream"], bevel=.004)
 
+def hollow(o):
+    """A lathed ring without the discs kit.lathe closes its ends with, so there is a hole through the middle."""
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if len(f.verts) > 4], context="FACES_ONLY"); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(o.data); bm.free(); return o
+
 # boombox, front -Y
 bb = [B("b", (.62, .15, .27), (0, 0, .15), mat=M["Veneer"], bevel=.018, segments=3), B("fp", (.585, .012, .2), (0, -.073, .135), mat=M["Bakelite"], bevel=.005), B("tp", (.56, .1, .02), (0, .01, .288), mat=M["Leather"], bevel=.005),
-      B("cs", (.17, .012, .1), (0, -.081, .1), mat=M["Brass"], bevel=.004), B("cw", (.125, .006, .055), (0, -.0875, .108), mat=M["Bakelite"], bevel=.003), B("tn", (.17, .008, .035), (0, -.081, .2), mat=M["Dial"], bevel=.002),
-      B("nd", (.003, .004, .032), (.02, -.0865, .2), mat=M["DiceRed"])]
-bb += [C("r%d" % i, .0145, .006, sides=20, loc=(s * .031, -.091, .108), rot=(90, 0, 0), mat=M["Ivory"]) for i, s in enumerate((-1, 1))]
+      B("cs", (.17, .012, .1), (0, -.081, .1), mat=M["Brass"], bevel=.004), B("cw", (.125, .006, .055), (0, -.0875, .108), mat=M["Bakelite"], bevel=.003), B("tn", (.17, .008, .035), (0, -.081, .2), mat=M["Dial"], bevel=.002)]
+for part in bb[:2]: kit.cut(part, *[C("hole", .0775, .06, sides=48, loc=(s * .195, -.075, .135), rot=(90, 0, 0)) for s in (-1, 1)])   # room for the speaker cones to move
+bb += [hollow(kit.lathe("gk%d" % s, [(.069, .0072), (.0775, .0072), (.0775, .0084), (.069, .0084), (.069, .0072)], sides=40, loc=(s * .195, -.076, .135), rot=(90, 0, 0), mat=M["Bakelite"])) for s in (-1, 1)]
 bb += [B("k%d" % i, (.024, .03, .012), (-.075 + i * .03, -.03, .302), mat=M["Brass"], bevel=.002) for i in range(6)] + [C("v%d" % i, .013, .016, sides=16, loc=(.14 + i * .045, -.03, .305), mat=M["Brass"], bevel=.002) for i in range(3)]
-for s in (-1, 1): bb += [kit.lathe("ring%d" % s, [(.083, 0), (.09, .004), (.09, .012), (.081, .016), (.077, .01)], loc=(s * .195, -.074, .135), rot=(90, 0, 0), mat=M["Brass"]), B("ha%d" % s, (.014, .03, .1), (s * .27, .02, .33), mat=M["Brass"], bevel=.003)]
+for s in (-1, 1): bb += [hollow(kit.lathe("ring%d" % s, [(.083, 0), (.09, .004), (.09, .012), (.081, .016), (.0775, .01), (.0775, 0), (.083, 0)], loc=(s * .195, -.074, .135), rot=(90, 0, 0), mat=M["Brass"])), B("ha%d" % s, (.014, .03, .1), (s * .27, .02, .33), mat=M["Brass"], bevel=.003)]
 bb += [B("h", (.555, .03, .024), (0, .02, .385), mat=M["Leather"], bevel=.008), T("an", [(.26, .06, .29), (.34, .09, .68)], .0025, sides=6, curved=False, mat=M["Brass"])] + [C("ft%d" % i, .015, .02, sides=12, loc=(x, 0, .01), mat=M["Bakelite"]) for i, x in enumerate((-.24, .24))]
 box = place("Boombox", bb, (-2.24, 2.25, SHELF), 90)
 for n, x in (("SpeakerL", -.195), ("SpeakerR", .195)):
-    c = kit.lathe(n, [(.077, .009), (.066, .013), (.058, .003), (.026, -.018), (.024, -.008), (.012, .0), (0, .002)], rot=(90, 0, 0), mat=M["Speaker"]); c.location = (x, -.076, .135); c.parent = box
+    c = kit.lathe(n, [(0, -.023), (.024, -.023), (.056, -.004), (.0725, .003), (.073, .009), (.063, .009), (.055, .002), (.025, -.018), (.023, -.008), (.011, .0), (0, .002)], rot=(90, 0, 0), mat=M["Speaker"]); c.location = (x, -.0695, .135); c.parent = box
+for n, x in (("ReelL", -.031), ("ReelR", .031)):   # the cassette's reels, each round its own middle
+    c = kit.join(n, [C("r", .0145, .006, sides=20, loc=(0, 0, 0), rot=(90, 0, 0), mat=M["Ivory"])] + [B("t", (.0022, .002, .009), (.0075 * math.sin(a), -.0036, .0075 * math.cos(a)), (0, math.degrees(a), 0), mat=M["Bakelite"]) for a in (0, 2 * math.pi / 3, 4 * math.pi / 3)]); c.location = (x, -.0942, .108); c.parent = box
+c = kit.join("Needle", [B("nd", (.003, .003, .03), (0, 0, 0), mat=M["DiceRed"])]); c.location = (.02, -.0868, .2); c.parent = box
 quad("Led", .007, .007, (-2.24 + .0885, 2.25 + .11, SHELF + .2), (90, 0, 90), "Led")
 
 # wall phone, front -Y, back at y 0
@@ -297,7 +307,9 @@ def mini(x, y, mat, rz, staff):
     o = kit.join("m", p); o.scale = (1.5,) * 3; o.location = (x, y, .004); o.rotation_euler = (0, 0, math.radians(rz)); return o
 minis = [mini(-.2, -.05, "MiniRed", 60, False), mini(-.1, .1, "MiniBlue", 100, True), mini(.05, -.09, "MiniGreen", 200, False), mini(.2, .06, "MiniDark", -70, True)]
 panels = [B("p0", (.24, .004, .2), (0, .37, .1), mat=M["ScreenRed"])] + [B("p%d" % s, (.2, .004, .2), (s * .212, .342, .1), (0, 0, s * -17), mat=M["ScreenRed"]) for s in (-1, 1)]
-place("DnD", dice + minis + panels, (tx, ty, TZ), 0)
+place("DnD", dice[1:4] + minis + panels, (tx, ty, TZ), 0)
+for n, o in (("D20", dice[0]), ("D20b", dice[4])):
+    at = o.location.copy(); o = kit.join(n, [o]); o.data.transform(Matrix.Translation(-at)); o.location = at + V((tx, ty, TZ))
 quad("CharSheet", .15, .21, (tx + .46, ty + .0, TZ + .0022), (0, 0, -9), "Paper", .003, 6, 6)
 
 # the CV on the porch table

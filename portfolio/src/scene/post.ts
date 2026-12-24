@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import type { Vfx } from "./vfx";
 
-/* Picture order: scene (HDR, with depth) -> volumetric fog marched at reduced size -> fog laid over the scene -> bloom on whatever is
+/* Picture order: scene (HDR, with depth) -> volumetric fog marched at reduced size -> fog laid over the scene -> floating specks -> bloom on whatever is
    brighter than white -> tone mapping, vignette and grain on screen. */
 const VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 1., 1.); }`;
 
@@ -24,7 +25,7 @@ export class Post {
   scene: THREE.WebGLRenderTarget; private mixed: THREE.WebGLRenderTarget; private fogRT: THREE.WebGLRenderTarget;
   private quad = new FullScreenQuad(); private bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .5, .62, 1);
   private fog: THREE.ShaderMaterial; private lay: THREE.ShaderMaterial; private out: THREE.ShaderMaterial;
-  fogOn = true; bloomOn = true;
+  fogOn = true; bloomOn = true; air: Vfx | null = null;
 
   constructor(private r: THREE.WebGLRenderer, private tier: Tier, private light: THREE.DirectionalLight, fogColor: THREE.Color, glows: Glow[]) {
     const opt = { type: THREE.HalfFloatType, depthBuffer: false };
@@ -92,6 +93,7 @@ export class Post {
       f.uMoonDir.value.copy(this.light.position).sub(this.light.target.position).normalize(); f.uTime.value = time; pass(this.fog, this.fogRT);
     }
     this.lay.uniforms.uOn.value = fogOn ? 1 : 0; this.lay.uniforms.uNF.value.set(cam.near, cam.far); pass(this.lay, this.mixed);
+    this.air?.draw(r, cam, this.scene.depthTexture, this.mixed.width, this.mixed.height);
     if (this.bloomOn) { this.bloom.strength = look.bloom; this.bloom.render(r, null as never, this.mixed, 0, false); }
     const o = this.out.uniforms; o.uTime.value = time; o.uVig.value = look.vignette; o.uFade.value = look.fade; pass(this.out, null);
   }

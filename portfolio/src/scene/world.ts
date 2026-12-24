@@ -5,6 +5,8 @@ import { makeWater } from "./water";
 import { plant } from "./nature";
 import { Post, type Glow, type Tier } from "./post";
 import { TVMenu } from "./tvmenu";
+import { QuireBook } from "./quirebook";
+import { Vfx } from "./vfx";
 import { sound, type Sound } from "../sound";
 
 /** Projects with an object of their own in the hut, by their id in data.ts. */
@@ -68,6 +70,10 @@ export const HOTSPOTS: Hotspot[] = [
 ];
 
 export type WorldEvents = { onProgress(p: number): void; onReady(): void; onView(v: View): void; onArrive(v: View): void; onMenu(a: import("./tvmenu").TVAction): void; onChannel(open: boolean): void; onHover(id: Spot | null): void; onPick(id: Spot): void; onLost(): void };
+/** How far the chair's lowest point of its curved rockers is above its origin when it is tipped by a: it is held at that height, so it rolls on the boards (the proudest of which stand 6 mm above the rest). */
+const rocker = (a: number) => .033 * Math.cos(a) - Math.sin(a) ** 2 / (1.12 * Math.cos(a));
+/** A swing that can't be pushed past `most`, however often it is knocked. */
+const capped = (a: number, most: number) => most * Math.tanh(a / most);
 const ease = (t: number) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
 export class World {
@@ -82,7 +88,8 @@ export class World {
   private playing = false; private beat = 0; private lift = 0; private slow = 0; private frames = 0; private q: Quality; private fade = 0; private raise = 0; private aside = 0; private wall = 0; private size = new THREE.Vector2(1, 1);
   // moving parts: each has a resting pose and a value the frame loop eases or swings
   private parts = new Map<string, { o: THREE.Object3D; q: THREE.Quaternion; p: THREE.Vector3 }>(); private door = 0; private doorTo = 0; private lid = 0; private cab = 0; private stoveTo = 0; private stove = 0; private sheet = 0;
-  private swings: Record<"bell" | "chair", { a: number; v: number }> = { bell: { a: 0, v: 0 }, chair: { a: 0, v: 0 } }; private cast = 9; private from = v(0, 0, 0); private ring!: THREE.Mesh; private string!: THREE.Line; private fire?: THREE.PointLight; private spin = 0;
+  private swings: Record<"bell" | "chair", { a: number; v: number }> = { bell: { a: 0, v: 0 }, chair: { a: 0, v: 0 } }; private cast = 9; private from = v(0, 0, 0); private rings: { m: THREE.Mesh; t: number; size: number }[] = []; private string!: THREE.Line; private fire?: THREE.PointLight; private spin = 0;
+  private book!: QuireBook; private air!: Vfx; private reels: THREE.Object3D[] = []; private needle?: THREE.Object3D; private needle0 = 0; private cone0 = 0; private wind = 0; private drops = 3; private roll = 9; private rolled = false; private hung: { o: THREE.Object3D[]; hook: THREE.Vector3; from: THREE.Vector3[]; k: number; lamp: number }[] = []; private fish!: THREE.Group; private leap = 0; private next = 6;
   paused = false;   // the phone's own television screen is covering the scene
   private glows: Glow[] = []; private tier; private fx: Set<string>; private hoverId: Spot | null = null; private down: { x: number; y: number; yaw: number; pitch: number; moved: boolean; id: number } | null = null; private off: (() => void)[] = [];
 
@@ -113,17 +120,24 @@ export class World {
       const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const n = (mesh.material as THREE.Material).name;
       mesh.material = n === "TVGlass" ? tv : ((mesh.name.startsWith("Static_") || mesh.parent?.name.startsWith("Static_")) && mats[`${n}Baked`]) || (mats[n] ?? mesh.material); const lit = /^(TVGlass|Glass|Flame|Ember|Led|WiiSlot|Dial)/.test(n); mesh.castShadow = !lit; mesh.receiveShadow = !lit;
     });
-    for (const n of ["CVUnder0", "CVUnder1"]) (hut.getObjectByName(n) as THREE.Mesh).material = mats.BlankPaper; for (const n of ["CV", "CVStone"]) hut.getObjectByName(n)!.position.y += .006;   // clear of the sheets below
+    for (const n of ["CVUnder0", "CVUnder1"]) (hut.getObjectByName(n) as THREE.Mesh).material = mats.BlankPaper; for (const [n, up] of [["CV", .006], ["CVStone", .0098], ["D20", .0014], ["D20b", .0014]] as const) hut.getObjectByName(n)!.position.y += up;   // clear of the sheets below
     this.screen = hut.getObjectByName("TVScreen") as THREE.Mesh; this.speakers = ["SpeakerL", "SpeakerR"].map((n) => hut.getObjectByName(n)!); this.handset = hut.getObjectByName("Handset"); if (this.handset) this.rest.copy(this.handset.position);
-    for (const n of ["Door", "ChestLid", "CabinetDoor", "StoveDoor", "RockingChair", "Bell", "Boat", "Rod", "Bobber", "Orb0", "Orb1", "Orb2", "CV", "CVStone"]) { const o = hut.getObjectByName(n); if (o) this.parts.set(n, { o, q: o.quaternion.clone(), p: o.position.clone() }); }
+    for (const n of ["Door", "ChestLid", "CabinetDoor", "StoveDoor", "RockingChair", "Bell", "Boat", "Rod", "Bobber", "Orb0", "Orb1", "Orb2", "CV", "CVStone", "D20", "D20b"]) { const o = hut.getObjectByName(n); if (o) this.parts.set(n, { o, q: o.quaternion.clone(), p: o.position.clone() }); }
     hut.updateMatrixWorld(true); const tip = hut.getObjectByName("RodTip"); if (tip) this.parts.get("Rod")?.o.attach(tip);
     this.string = new THREE.Line(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(17 * 3), 3)), new THREE.LineBasicMaterial({ color: "#aebdb8", transparent: true, opacity: .26 })); this.string.frustumCulled = false; s.add(this.string);
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(.82, 1, 40), new THREE.MeshBasicMaterial({ color: "#a9cdd2", transparent: true, opacity: 0, depthWrite: false })); this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = .014; s.add(this.ring);
+    for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(.88, 1, 48), new THREE.MeshBasicMaterial({ color: "#a9cdd2", transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; m.userData.nocollide = true; s.add(m); this.rings.push({ m, t: 9, size: 1 }); }
+    this.book = new QuireBook(mats); s.add(this.book.group); this.air = new Vfx(this.q === "low", this.opt.reduced); this.book.spark = this.air.sparks; this.cone0 = this.speakers[0]?.position.z ?? 0;
+    this.reels = ["ReelL", "ReelR"].map((n) => hut.getObjectByName(n)!).filter(Boolean); this.needle = hut.getObjectByName("Needle"); this.needle0 = this.needle?.position.x ?? 0;
+    this.fish = new THREE.Group(); this.fish.name = "Fish"; const skin = new THREE.MeshStandardMaterial({ color: "#8b9b96", roughness: .3, metalness: .35, side: THREE.DoubleSide }), body = new THREE.Mesh(new THREE.LatheGeometry([[0, -.15], [.011, -.14], [.024, -.09], [.040, -.03], [.045, .03], [.036, .085], [.018, .125], [0, .14]].map(([r, y]) => new THREE.Vector2(r, y)), 16).rotateZ(-Math.PI / 2).scale(1, 1, .55), skin);
+    const fin = (p: number[][]) => { const g = new THREE.ShapeGeometry(new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x, y)))), n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, .8, .6); return new THREE.Mesh(g, skin); };   // lit from above like the back, or a flat fin is black at night
+    this.fish.add(body, fin([[-.13, 0], [-.215, .06], [-.185, 0], [-.21, -.055]]), fin([[.03, .04], [-.035, .072], [-.055, .03]])); this.fish.visible = false; s.add(this.fish);
     s.add(hut, plant(kit, mats, this.tier.plants)); if (this.fx.has("shadow")) s.traverse((o) => { o.receiveShadow = false; });
 
     for (const [name, x, y, z, p] of [["LanternIn", 1.2, 2.5, -1.7, 3.4], ["LanternOut", .86, 2.28, .36, 3.8], ["LanternBed", -1.95, 2.55, -2.42, 2.6], ["LanternPorch", -2.62, 1.555, .5, 2.2]].slice(0, this.q === "low" ? 3 : 4) as [string, number, number, number, number][]) {
       const light = new THREE.PointLight("#ff9c4a", p, 9, 2); light.position.set(x, y, z); s.add(light); this.lamps.push({ light, flame: hut.getObjectByName(`Flame_${name}`)!, base: p, seed: x * 9, out: name === "LanternOut" || name === "LanternPorch" });
     }
+    // three of the lanterns hang, so they stir a little in the draught, each with its light
+    for (const [name, drop, k] of [["LanternIn", .45, 1], ["LanternOut", .32, 1.6], ["LanternBed", .9, .5]] as const) { const a = hut.getObjectByName(name), f = hut.getObjectByName(`Flame_${name}`), i = ["LanternIn", "LanternOut", "LanternBed"].indexOf(name); if (a && f) this.hung.push({ o: [a, f], hook: a.position.clone().add(v(0, drop, 0)), from: [a.position.clone(), f.position.clone()], k, lamp: i }); }
     const glow = new THREE.PointLight("#9fd8f2", .8, 4, 2); glow.position.set(0, 1.55, -3.0); s.add(glow);   // the television, for the props (the walls have it baked in)
     if (this.q !== "low") { this.fire = new THREE.PointLight("#ff6a24", .8, 3, 2); this.fire.position.set(1.93, .98, -3.02); s.add(this.fire); }
 
@@ -135,7 +149,7 @@ export class World {
 
     const warm = (k: number) => new THREE.Color("#ff8a35").multiplyScalar(k);
     this.glows = [{ at: v(.86, 2.28, .36), color: warm(.55) }, { at: v(-1.55, 2.0, .3), color: warm(.16) }, { at: v(1.55, 2.0, .3), color: warm(.13) }, { at: v(-2.62, 1.55, .5), color: warm(.22) }, { at: v(2.8, 1.95, -1.9), color: warm(.12) }];
-    this.post = new Post(this.r, this.tier, m, this.fogColor, this.glows);
+    this.post = new Post(this.r, this.tier, m, this.fogColor, this.glows); this.post.air = this.fx.has("air") ? null : this.air;
     this.post.fogOn = !this.fx.has("fog"); this.post.bloomOn = !this.fx.has("bloom"); this.resize(true);
     this.menu.update(0); s.updateMatrixWorld(true); this.r.shadowMap.needsUpdate = true; 
     // compiled for the picture the scene is really drawn into: for the screen itself they'd be different programs, and the right ones would then hold up the first frame
@@ -173,7 +187,7 @@ export class World {
     if (id === "bell") { this.swings.bell.v += this.opt.reduced ? .8 : 4.6; sound("shipbell"); }
     else if (id === "chair") { this.swings.chair.v += this.opt.reduced ? .15 : .62; sound("rock"); }
     else if (id === "stove") { this.stoveTo = this.stoveTo ? 0 : 1; sound(this.stoveTo ? "stove" : "shut"); }
-    else if (this.cast > 2.2) { this.cast = 0; const b = this.parts.get("Bobber"); if (b) { this.from.copy(b.o.position); b.p.set(-1.45 - Math.random() * .9, b.p.y, 5.6 + Math.random() * .8); } sound("cast"); }
+    else if (this.cast > 2.2) { this.cast = 0; const b = this.parts.get("Bobber"); if (b) { this.from.copy(b.o.position); b.p.set(-1.5 - Math.random() * .6, b.p.y, 5.7 + Math.random() * .6); } sound("cast"); }
   }
   /** Where the camera really is, drag included, so a glide starts from what is on screen. */
   private eye() { const d = new THREE.Vector3(0, 0, -1).applyQuaternion(this.cam.quaternion), k = Math.max(.6, this.pos.distanceTo(this.look)); return { pos: this.cam.position.clone(), look: this.cam.position.clone().addScaledVector(d, k) }; }
@@ -203,10 +217,15 @@ export class World {
     if (this.view === "tv") { const h = this.ray.intersectObject(this.screen, false)[0]; if (h?.uv) { this.menu.point(h.uv.x, h.uv.y); } else this.menu.leave(); return null; }
     const h = this.ray.intersectObjects(this.boxes.filter((b) => HOTSPOTS.find((s) => s.id === b.userData.id)!.from.includes(this.view) || b.userData.id === this.view), false)[0]; return (h?.object.userData.id as Spot) ?? null;
   }
+  /** Tells the spellbook which of its cards is under the pointer. */
+  private touchCard(on: boolean) { const h = on && this.view === "quire" && this.book.open ? this.ray.intersectObjects(this.book.cards, false)[0] : undefined; this.book.point(h ? (h.object.userData.card as number) : -1, h?.uv); return !!h; }
+  private throwDice() { if (this.roll > 1.5 && !this.opt.reduced) { this.roll = 0; sound("dice"); } }
+  /** A ring spreading on the water. */
+  private ripple(x: number, z: number, size = 1) { const r = this.rings.reduce((a, b) => (b.t > a.t ? b : a)); r.t = 0; r.size = size; r.m.position.set(x, .014, z); }
   private setHover(id: Spot | null) { if (id !== this.hoverId) { this.hoverId = id; this.ev.onHover(id); } }
   private listen() {
     const c = this.canvas, on = <K extends keyof HTMLElementEventMap>(t: EventTarget, n: K | string, f: (e: never) => void, o?: AddEventListenerOptions) => { t.addEventListener(n, f as EventListener, o); this.off.push(() => t.removeEventListener(n, f as EventListener, o)); };
-    on(c, "pointerdown", (e: PointerEvent) => { if (!this.ready || this.down) return; try { c.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } this.down = { x: e.clientX, y: e.clientY, yaw: this.yawTo, pitch: this.pitchTo, moved: false, id: e.pointerId }; if (this.view === "tv") this.under(this.uv(e)); });
+    on(c, "pointerdown", (e: PointerEvent) => { if (!this.ready || this.down) return; try { c.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } if (e.pointerType !== "mouse") { this.ray.setFromCamera(this.uv(e), this.cam); this.touchCard(!this.glide); } this.down = { x: e.clientX, y: e.clientY, yaw: this.yawTo, pitch: this.pitchTo, moved: false, id: e.pointerId }; if (this.view === "tv") this.under(this.uv(e)); });
     on(c, "pointermove", (e: PointerEvent) => {
       if (!this.ready) return; const p = this.uv(e), d = this.down; if (e.pointerType === "mouse") this.swayTo.copy(p);
       if (d && d.id === e.pointerId) {
@@ -214,9 +233,9 @@ export class World {
         if (d.moved && !this.glide && shot.drag !== "none") { const k = (shot.drag === "turn" ? 2.1 : 1.5) / Math.min(900, c.clientWidth), s = shot.drag === "turn" ? -1 : 1; this.yawTo = THREE.MathUtils.clamp(d.yaw + dx * k * s, ...shot.yaw); this.pitchTo = THREE.MathUtils.clamp(d.pitch + dy * k * (shot.drag === "turn" ? 1 : 1) * .8, ...shot.pitch); c.style.cursor = "grabbing"; }
         return;
       }
-      const id = this.glide ? null : this.under(p); if (this.view !== "tv") c.style.cursor = id ? "pointer" : "grab"; this.setHover(id === this.view ? null : id);
+      const id = this.glide ? null : this.under(p), onCard = this.touchCard(!this.glide && e.pointerType === "mouse"); if (this.view !== "tv") c.style.cursor = (id && id !== "quire") || onCard || (id && this.view !== "quire") ? "pointer" : "grab"; this.setHover(id === this.view ? null : id);
     });
-    const up = (e: PointerEvent) => { const d = this.down; if (!d || d.id !== e.pointerId) return; this.down = null; if (d.moved || e.type === "pointercancel" || !this.ready) return; const id = this.under(this.uv(e)); if (this.view === "tv") { if (!this.glide) this.menu.press(); if (e.pointerType !== "mouse") this.menu.leave(); } else if (id) this.ev.onPick(id); };
+    const up = (e: PointerEvent) => { const d = this.down; if (!d || d.id !== e.pointerId) return; this.down = null; if (d.moved || e.type === "pointercancel" || !this.ready) return; const id = this.under(this.uv(e)); if (id === "dnd" && this.view === "dnd") { this.throwDice(); return; } if (this.view === "tv") { if (!this.glide) this.menu.press(); if (e.pointerType !== "mouse") this.menu.leave(); } else if (id) this.ev.onPick(id); };
     on(c, "pointerup", up); on(c, "pointercancel", up); on(c, "pointerleave", () => { this.setHover(null); this.menu.leave(); this.swayTo.set(0, 0); });
     on(c, "webglcontextlost", (e: Event) => { e.preventDefault(); cancelAnimationFrame(this.raf); this.ready = false; this.ev.onLost(); });
     on(document, "visibilitychange", () => { cancelAnimationFrame(this.raf); if (!document.hidden && this.ready) { this.last = performance.now(); this.slow = this.frames = 0; this.raf = requestAnimationFrame(this.tick); } });
@@ -239,7 +258,7 @@ export class World {
     this.wall += dt; if (this.q === "low" || this.wall < 2.5 || this.fx.has("auto")) return; this.frames++; this.slow += dt; if (this.slow < 2) return;
     const fps = this.frames / this.slow; this.slow = this.frames = 0; if (fps >= 34) return;
     this.q = this.q === "high" && fps > 14 ? "medium" : "low"; const old = this.post; this.tier = { ...TIERS[this.q], shadow: this.tier.shadow, plants: this.tier.plants };
-    this.post = new Post(this.r, this.tier, this.moon, this.fogColor, this.glows); this.post.fogOn = old.fogOn; this.post.bloomOn = old.bloomOn; old.dispose(); this.resize(true);
+    this.post = new Post(this.r, this.tier, this.moon, this.fogColor, this.glows); this.post.fogOn = old.fogOn; this.post.bloomOn = old.bloomOn; this.post.air = old.air; old.dispose(); this.resize(true);
   }
 
   private tick = (now: number) => {
@@ -250,9 +269,10 @@ export class World {
     this.menu.update(dt); this.place(dt);
     this.porch += ((this.cam.position.z < 0 && this.door < .3 ? 0 : 1) - this.porch) * (1 - Math.exp(-dt * 7));   // lamps outside would shine through the shut door
     for (const l of this.lamps) { const f = this.opt.reduced ? 1 : 1 + .07 * Math.sin(t * 9.1 + l.seed) * Math.sin(t * 3.3 + l.seed) + .04 * Math.sin(t * 21 + l.seed); l.light.intensity = l.base * f * (l.out ? this.porch : 1); l.flame?.scale.set(1, .92 + f * .1, 1); }
-    this.beat = this.playing && !this.opt.reduced ? this.beat + dt : 0; const pulse = this.beat ? Math.max(0, Math.sin(this.beat * Math.PI * 4)) ** 3 : 0; for (const s of this.speakers) s?.scale.set(1 + pulse * .07, 1 + pulse * .07, 1 + pulse * .5);
+    this.beat = this.playing && !this.opt.reduced ? this.beat + dt : 0; const pulse = this.beat ? Math.max(0, Math.sin(this.beat * Math.PI * 4)) ** 3 : 0; for (const s of this.speakers) if (s) s.position.z = this.cone0 + pulse * .0034;   // in and out, as a speaker moves
+    if (this.beat) { for (const r of this.reels) r.rotation.z -= dt * 2.4; if (this.needle) this.needle.position.x = this.needle0 + .012 * Math.sin(this.beat * .5) * Math.sin(this.beat * .17); }
     const up = this.view === "phone" ? 1 : 0; this.lift += (up - this.lift) * (1 - Math.exp(-dt * 6)); if (this.handset) { this.handset.position.set(this.rest.x, this.rest.y + this.lift * .055, this.rest.z + this.lift * .05); this.handset.rotation.z = this.lift * .35; }
-    this.move(dt, t);
+    this.move(dt, t); this.stir(dt, t);
     const inside = SHOTS[this.view].room === "in" && this.cam.position.z < .1; this.water.visible = !(inside && this.door < .02 && DRY.includes(this.view));
     this.post.render(this.scene, this.cam, t, { bloom: this.view === "tv" ? .16 : .5, vignette: this.view === "tv" ? .5 : 1, fade: this.fade }); this.tagsMove();
   }
@@ -264,25 +284,46 @@ export class World {
     // the door opens as you come up to it and shuts behind you; pointing at it leaves it ajar
     const g = this.glide, z = this.pos.z, going = !!g?.mid && (SHOTS[g.to].room === "in" ? z < 8.5 && z > .2 : z < 3.4), to = going ? 1 : this.hoverId === "inside" ? .13 : 0;
     if (to !== this.doorTo) { const s: Sound | null = to === 1 ? "open" : this.doorTo === 1 ? "shut" : null; if (s && !calm) sound(s); this.doorTo = to; }
-    const was = this.door; this.door = near(this.door, to, to === 1 ? 3.6 : 5); if (Math.abs(this.door - to) < .001) this.door = to; turn("Door", Y, this.door * -1.78); if (this.door === to && was !== to) this.r.shadowMap.needsUpdate = true;
-    this.lid = near(this.lid, this.view === "brain" && (!g || g.t > .45) ? 1 : 0, 4); turn("ChestLid", X, this.lid * -1.25); this.cab = near(this.cab, this.view === "xr" && (!g || g.t > .45) ? 1 : 0, 4); turn("CabinetDoor", Y, this.cab * -1.9);
-    this.stove = near(this.stove, this.stoveTo, 5); turn("StoveDoor", Y, this.stove * -1.7); if (this.fire) this.fire.intensity = (.7 + this.stove * 3.2) * (calm ? 1 : .86 + .14 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1));
+    const was = this.door; this.door = near(this.door, to, to === 1 ? 3.6 : 5); if (Math.abs(this.door - to) < .001) this.door = to; turn("Door", Y, this.door * -1.72); if (this.door === to && was !== to) this.r.shadowMap.needsUpdate = true;
+    const there = (n: View) => (this.view === n && (!g || g.t > .45) ? 1 : this.hoverId === n ? .1 : 0);   // pointing at a lid or a door leaves it ajar
+    this.lid = near(this.lid, there("brain"), 4); turn("ChestLid", X, this.lid * -1.12); this.cab = near(this.cab, there("xr"), 4); turn("CabinetDoor", Y, this.cab * 1.6);
+    this.book.update(dt, this.view === "quire" && (!g || g.t > .45), this.hoverId === "quire", calm);
+    this.stove = near(this.stove, this.stoveTo || (this.hoverId === "stove" ? .1 : 0), 5); turn("StoveDoor", Y, this.stove * -1.7); if (this.fire) this.fire.intensity = (.7 + this.stove * 3.2) * (calm ? 1 : .86 + .14 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1));
     for (const [n, k, damp] of [["bell", 95, 1.5], ["chair", 9.5, .42]] as const) { const s = this.swings[n]; s.v += (-k * s.a - damp * s.v) * dt; s.a += s.v * dt; }
-    turn("Bell", X, this.swings.bell.a); turn("RockingChair", X, this.swings.chair.a + (calm ? 0 : .012 * Math.sin(t * .8)));
+    turn("Bell", X, capped(this.swings.bell.a, .3)); const tip0 = capped(this.swings.chair.a + (calm ? 0 : .012 * Math.sin(t * .8)), .16), chair = this.parts.get("RockingChair"); turn("RockingChair", X, tip0); if (chair) chair.o.position.y = chair.p.y - rocker(tip0) + .0072;
     this.spin += dt * (calm ? 0 : this.view === "nova" ? .9 : .28); [1.6, 1, .62].forEach((k, i) => turn(`Orb${i}`, Y, this.spin * k));
     const boat = this.parts.get("Boat"); if (boat && !calm) { boat.o.position.y = boat.p.y + .012 * Math.sin(t * .9); boat.o.quaternion.copy(boat.q).multiply(Q.setFromEuler(new THREE.Euler(.008 * Math.sin(t * .7), 0, .018 * Math.sin(t * .83 + 1)))); }
     // the CV comes up off the table to be read
-    this.sheet = near(this.sheet, this.view === "cv" && (!g || g.t > .55) ? 1 : 0, 5); const cv = this.parts.get("CV"), stone = this.parts.get("CVStone"), k = this.sheet;
-    if (cv && stone) { cv.o.position.set(cv.p.x - .04 * k, cv.p.y + .26 * k, cv.p.z + .16 * k); turn("CV", X, .75 * k); stone.o.position.set(stone.p.x + .24 * Math.min(1, k * 1.6), stone.p.y, stone.p.z); }
+    // first the stone that holds it down is set aside, then the sheet is free to rise; the other way about when it is put back
+    const read = this.view === "cv" && (!g || g.t > .5); this.sheet = calm ? (read ? 1 : 0) : THREE.MathUtils.clamp(this.sheet + (read ? dt : -dt) / 1.05, 0, 1); const cv = this.parts.get("CV"), stone = this.parts.get("CVStone"), k = THREE.MathUtils.smootherstep(this.sheet, .38, 1), off = THREE.MathUtils.smootherstep(this.sheet, 0, .46);
+    if (cv && stone) { cv.o.position.set(cv.p.x - .04 * k, cv.p.y + .26 * k, cv.p.z + .16 * k); turn("CV", X, .75 * k); stone.o.position.set(stone.p.x + .24 * off, stone.p.y + .07 * Math.sin(off * Math.PI), stone.p.z); }
     // the line: a flick of the rod, the float's arc through the air, then rings on the water
     const rod = this.parts.get("Rod"), bob = this.parts.get("Bobber"), tip = rod?.o.getObjectByName("RodTip"); if (!rod || !bob || !tip) return;
     const c0 = this.cast; if (c0 < 9) this.cast = c0 + dt * (calm ? 6 : 1); const c = this.cast, fly = THREE.MathUtils.smoothstep(c, .45, 1.15);
-    turn("Rod", X, (c < .4 ? -Math.sin((c / .4) * Math.PI / 2) * .62 : -.62 * Math.exp(-(c - .4) * 7) * Math.cos((c - .4) * 13)) + (calm ? 0 : .006 * Math.sin(t * 1.3)));
-    const dip = c > 1.15 && c < 2.4 ? -.05 * Math.exp(-(c - 1.15) * 3.4) * Math.cos((c - 1.15) * 11) : 0; rod.o.updateMatrixWorld(true); const a = tip.getWorldPosition(v(0, 0, 0));
-    if (c < .45) bob.o.position.copy(this.from).lerp(v(a.x, a.y - .35, a.z), THREE.MathUtils.smoothstep(c, .05, .42)); else if (c < 1.15) { bob.o.position.copy(v(a.x, a.y - .35, a.z)).lerp(bob.p, fly); bob.o.position.y += Math.sin(fly * Math.PI) * .9; } else bob.o.position.set(bob.p.x, bob.p.y + dip + (calm ? 0 : .008 * Math.sin(t * 1.7)), bob.p.z);
-    if (c0 < 1.15 && c >= 1.15) { sound("splash"); this.ring.position.set(bob.p.x, .014, bob.p.z); }
-    const w = (c - 1.15) / 1.5, ring = this.ring.material as THREE.MeshBasicMaterial; ring.opacity = w > 0 && w < 1 ? .4 * (1 - w) ** 2 : 0; this.ring.visible = ring.opacity > 0; if (w > 0) this.ring.scale.setScalar(.06 + w * .62);
+    turn("Rod", X, (c < .4 ? -Math.sin((c / .4) * Math.PI / 2) * .5 : -.5 * Math.exp(-(c - .4) * 7) * Math.abs(Math.cos((c - .4) * 13))) + (calm ? 0 : .004 * (Math.sin(t * 1.3) - 1)));   // it drops back into its rest and bounces there
+    const dip = c > 1.15 && c < 2.4 ? -.05 * Math.exp(-(c - 1.15) * 3.4) * Math.cos((c - 1.15) * 11) : 0; rod.o.updateMatrixWorld(true); const a = tip.getWorldPosition(v(0, 0, 0)), hang = v(a.x - .11, a.y - .35, a.z + .17);   // it swings clear of the rod
+    if (c < .45) bob.o.position.copy(this.from).lerp(hang, THREE.MathUtils.smoothstep(c, .05, .42)); else if (c < 1.15) { bob.o.position.copy(hang).lerp(bob.p, fly); bob.o.position.y += Math.sin(fly * Math.PI) * .9; } else bob.o.position.set(bob.p.x, bob.p.y + dip + (calm ? 0 : .008 * Math.sin(t * 1.7)), bob.p.z);
+    if (c0 < 1.15 && c >= 1.15) { sound("splash"); this.ripple(bob.p.x, bob.p.z); this.air.splash(v(bob.p.x, .02, bob.p.z), 9); }
     const pos = this.string.geometry.attributes.position as THREE.BufferAttribute, e = bob.o.position, sag = c > .1 && c < 1.15 ? .1 : .34; for (let i = 0; i <= 16; i++) { const u = i / 16; pos.setXYZ(i, a.x + (e.x - a.x) * u, a.y + (e.y + .06 - a.y) * u - sag * 4 * u * (1 - u) * .5, a.z + (e.z - a.z) * u); } pos.needsUpdate = true;
+  }
+
+  /** What the draught, the water and the visitor stir up. */
+  private stir(dt: number, t: number) {
+    const calm = this.opt.reduced, outside = this.cam.position.z > .1, q = new THREE.Quaternion(), e = new THREE.Euler();
+    for (const r of this.rings) { r.t += dt / 1.6; const m = r.m.material as THREE.MeshBasicMaterial, w = r.t; m.opacity = w < 1 ? .3 * (1 - w) ** 2 * Math.min(1, r.size) : 0; r.m.visible = m.opacity > 0; r.m.scale.setScalar((.06 + w * .62) * r.size); }
+    this.wind += ((this.door > .3 ? 1 : 0) - this.wind) * (1 - Math.exp(-dt * 1.2)); if (!calm) for (const h of this.hung) { const a = (.012 + .022 * this.wind) * h.k; q.setFromEuler(e.set(a * Math.sin(t * 1.3 + h.k * 5), 0, a * .8 * Math.sin(t * 1.07 + h.k * 9))); h.o.forEach((o, i) => { o.position.copy(h.from[i]).sub(h.hook).applyQuaternion(q).add(h.hook); o.quaternion.copy(q); }); this.lamps[h.lamp]?.light.position.copy(h.o[1].position); }
+    // two dice across the table: up, over, a small second bounce, and down on the same face
+    if (this.view === "dnd" && !this.rolled && (!this.glide || this.glide.t > .72)) { this.rolled = true; this.throwDice(); } else if (this.view !== "dnd") this.rolled = false;
+    this.roll += dt; ["D20", "D20b"].forEach((n, i) => { const p = this.parts.get(n); if (!p) return; const s = THREE.MathUtils.clamp((this.roll - i * .13) / 1.05, 0, 1), hop = s < .62 ? .15 * 4 * (s / .62) * (1 - s / .62) : .03 * 4 * ((s - .62) / .38) * (1 - (s - .62) / .38), left = (1 - s) ** 1.7 * Math.PI * (i ? 6 : 8) * (this.roll < 9 ? 1 : 0), on = s > 0 && s < 1; p.o.position.y = p.p.y + (on ? hop + .012 * Math.min(1, left * 1.4) * Math.min(1, s * 14) : 0); p.o.quaternion.copy(p.q); if (on) p.o.quaternion.premultiply(q.setFromAxisAngle(v(.8, .25, i ? -.55 : .55).normalize(), left)); });
+    if (!calm && outside) {
+      this.drops -= dt; if (this.drops < 0) { this.drops = 1.2 + Math.random() * 2.6; const side = Math.random() < .5 ? -1 : 1; this.ripple(side * (1.5 + Math.random() * 3.4), 5.4 + Math.random() * 3.4, .3 + Math.random() * .3); }
+      // now and then a fish clears the water off the end of the jetty
+      const was = this.leap; this.next -= dt; if (this.next < 0 && !was) { this.leap = .0001; this.next = 9 + Math.random() * 9; } if (this.leap) this.leap += dt / .92;
+      const u = this.leap, x = (k: number) => -.15 + k; if (was && was < .13 && u >= .13) { this.ripple(x(.13), 5.7, .9); this.air.splash(v(x(.13), .02, 5.7), 8); } if (was < .87 && u >= .87) { this.ripple(x(.87), 5.7, 1.2); this.air.splash(v(x(.87), .02, 5.7), 13); sound("plop"); }
+      if (u >= 1) this.leap = 0; this.fish.visible = this.leap > 0; if (this.leap) { this.fish.position.set(x(u), -.2 + 4 * .62 * u * (1 - u), 5.7); this.fish.rotation.set(.35, 0, Math.atan2(4 * .62 * (1 - 2 * u), 1) + .12 * Math.sin(t * 34)); }
+    } else { this.leap = 0; this.fish.visible = false; }
+    const orbs = [[.075, .013], [.115, .017], [.15, .015]].map(([r], i) => { const p = this.parts.get(`Orb${i}`); return p ? p.o.localToWorld(v(r * Math.cos(i * 2.2), .262, -r * Math.sin(i * 2.2))) : v(0, -9, 0); });
+    this.air.step(dt, t, { outside, view: this.view, stove: this.stove, lid: this.lid, playing: this.beat > 0, orbs, lamp: this.lamps[1]?.light.position ?? v(0, 9, 0), cam: this.cam });
   }
 
   /** Labels follow their objects; ones out of sight wait at the edge of the screen, pointing the way. */
@@ -297,5 +338,5 @@ export class World {
     }
   }
 
-  dispose() { cancelAnimationFrame(this.raf); this.off.forEach((f) => f()); this.post?.dispose(); this.water?.dispose(); this.scene.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); }); this.r.dispose(); }
+  dispose() { cancelAnimationFrame(this.raf); this.off.forEach((f) => f()); this.post?.dispose(); this.air?.dispose(); this.water?.dispose(); this.scene.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); }); this.r.dispose(); }
 }

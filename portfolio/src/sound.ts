@@ -44,6 +44,14 @@ const SOUNDS = {
   shut: () => { creak(.22, .06, 260); noise({ at: .24, len: .13, vol: .5, f: 170, q: 1 }); noise({ at: .28, len: .03, vol: .22, f: 2400, q: 4 }); },
   lid: () => creak(.42, .07, 330),
   paper: () => { noise({ len: .16, vol: .09, f: 2600, to: 5200, q: .7, attack: .05 }); noise({ at: .13, len: .22, vol: .06, f: 4200, to: 1900, q: .7, attack: .05 }); },
+  // Quire's spellbook
+  cover: () => { creak(.3, .03, 190); noise({ at: .05, len: .5, vol: .07, f: 420, to: 1500, q: .8, attack: .2 }); noise({ at: .72, len: .12, vol: .3, f: 150, q: 1 }); },
+  flick: () => noise({ len: .17, vol: .08, f: 1700, to: 4600, q: .8, attack: .07 }),
+  deal: () => { noise({ len: .07, vol: .10, f: 3200, to: 1800, q: 1.2, attack: .004 }); noise({ at: .3, len: .035, vol: .09, f: 900, q: 1.4, attack: .002 }); },
+  clap: () => { noise({ len: .13, vol: .38, f: 190, q: 1 }); noise({ len: .05, vol: .10, f: 1500, q: 1 }); },
+  // Two dice on a table
+  dice: () => { for (const [at, vol] of [[.62, .22], [.75, .18], [1.02, .10], [1.15, .08]]) { noise({ at, len: .03, vol, f: 2600, q: 3, attack: .001 }); tone({ f: 420, to: 300, at, len: .04, vol: vol * .5, type: "triangle", attack: .001 }); } },
+  plop: () => { noise({ len: .22, vol: .10, f: 1100, to: 340, q: .8 }); tone({ f: 230, to: 520, at: .04, len: .09, vol: .06 }); },
   shipbell: () => { for (const [k, v, l] of [[1, .30, 2.6], [2.02, .16, 1.9], [2.76, .13, 1.3], [5.4, .06, .6]]) { tone({ f: 620 * k, len: l, vol: v, attack: .002, wet: true }); tone({ f: 620 * k, at: .32, len: l, vol: v * .7, attack: .002, wet: true }); } },
   cast: () => { noise({ len: .32, vol: .16, f: 500, to: 2600, q: 2, attack: .12 }); for (let i = 0; i < 12; i++) noise({ at: .28 + i * .035, len: .014, vol: .07, f: 3400, q: 8 }); },
   splash: () => { noise({ len: .35, vol: .22, f: 1400, to: 380, q: .8 }); tone({ f: 260, to: 640, at: .06, len: .11, vol: .12 }); tone({ f: 340, to: 820, at: .19, len: .08, vol: .06 }); },
