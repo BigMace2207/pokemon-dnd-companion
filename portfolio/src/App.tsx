@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { HOTSPOTS, isToy, World, type Quality, type Spot, type View } from "./scene/world";
 import type { TVAction, TVMenu } from "./scene/tvmenu";
 import { CVSheet, ContactCard, DndCard, PlainList, ProjectCard, Show } from "./Panels";
+import Loader from "./Loader";
 import { Hand, TVScreen } from "./Television";
 import { setSound, soundOn } from "./sound";
 import BoomboxPanel, { type SongControls } from "./Song";
@@ -76,27 +77,15 @@ export default function App() {
       <header className="top"><p className="name">Mason Allen</p><div className="top-right">
         <button type="button" className="btn plain square" aria-pressed={noise} aria-label="Sound" title={noise ? "Turn sound off" : "Turn sound on"} onClick={() => { setSound(!noise); setNoise(!noise); }}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.500L11 19z" />{noise ? <path d="M15 9.500a4 4 0 0 1 0 5M17.5 7a7.5 7.5 0 0 1 0 10" /> : <path d="m15.5 9.5 5 5M20.5 9.500l-5 5" />}</svg></button>
+        <button type="button" className="btn plain" onClick={() => world.current?.goto("phone")}>Contact<span className="wide"> me</span></button>
         <button type="button" className="btn plain" onClick={() => setList(true)}>All links</button></div></header>
       {view !== "outside" && <button type="button" className="btn plain back" onClick={back}>{onTV && channel ? "Back to channels" : view === "inside" ? "Go outside" : "Step back"}</button>}
       {ready && !moved && <p className="hint">Drag to look around. {matchMedia("(pointer: coarse)").matches ? "Tap" : "Click"} the hut to go in.</p>}
       <Show when={view === "phone"}><ContactCard /></Show><Show when={view === "dnd"}><DndCard /></Show><Show when={view === "cv"} ms={420}><CVSheet onClose={back} /></Show><Show when={!!project}>{project && <ProjectCard key={project.id} of={project} />}</Show>
       <BoomboxPanel open={view === "boombox"} controls={song} onPlaying={playing} />
-      <Show when={!ready} ms={900}><Lantern load={load} onSkip={() => setList(true)} /></Show>
+      <Show when={!ready} ms={900}><Loader load={load} onSkip={() => setList(true)} /></Show>
       <Show when={list} ms={320}><PlainList onClose={() => setList(false)} /></Show>
       {onTV && !list && matchMedia("(hover: hover) and (pointer: fine)").matches && <Hand />}
     </main>
-  );
-}
-
-/** The loader: a lantern whose flame grows as the hut arrives. */
-function Lantern({ load, onSkip }: { load: number; onSkip: () => void }) {
-  return (
-    <div className="loading" style={{ "--load": load } as CSSProperties}>
-      <div role="status"><span className="sr">Loading the hut</span>
-        <svg className="lantern" viewBox="0 0 120 190" width="120" height="190" aria-hidden="true">
-          <circle className="glow" cx="60" cy="112" r="58" /><path className="iron" d="M60 6v22M42 48c0-13 8-20 18-20s18 7 18 20M34 60l10-12h32l10 12zM36 60v92M84 60v92M60 60v18M28 152h64l6 14H22z" />
-          <path className="flame" d="M60 142c-13 0-19-9-19-19 0-14 14-22 19-41 5 19 19 27 19 41 0 10-6 19-19 19z" /><path className="heart" d="M60 141c-6 0-9-4-9-9 0-7 6-11 9-20 3 9 9 13 9 20 0 5-3 9-9 9z" /></svg></div>
-      <p>Mason Allen</p><button type="button" className="quiet" onClick={onSkip}>Skip to the plain list</button>
-    </div>
   );
 }

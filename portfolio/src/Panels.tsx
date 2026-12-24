@@ -26,23 +26,23 @@ function Panel({ label, className, children }: { label: string; className: strin
 export function ContactCard() {
   return (
     <Panel label="Contact me" className="card">
-      <h2>Contact me</h2><p>Open for remote coding commissions. Tell me what you need and I'll reply with a scope, a fixed price and a delivery date.</p>
-      <a className="btn" href={MAILTO}>Email me</a><p className="fine address">{CONTACT.email}</p>
+      <div className="card-body"><h2>Contact me</h2><p>Open for remote coding commissions. Tell me what you need and I'll reply with a scope, a fixed price and a delivery date.</p>
       <ul className="services">{CONTACT.services.map((s) => <li key={s}>{s}</li>)}</ul>
-      <p className="pair"><a className="quiet" href={CONTACT.linkedin} {...ext}>LinkedIn</a><a className="quiet" href={CONTACT.github} {...ext}>GitHub</a></p>
+      <p className="pair"><a className="quiet" href={CONTACT.linkedin} {...ext}>LinkedIn</a><a className="quiet" href={CONTACT.github} {...ext}>GitHub</a></p></div>
+      <a className="btn" href={MAILTO}>Email me</a><p className="fine address">{CONTACT.email}</p>
     </Panel>
   );
 }
 export function DndCard() {
-  return <Panel label="FluxDev D&D" className="card"><div className="card-head"><Logo id="hub" size={56} /><h2>FluxDev D&D</h2></div><p>A live tabletop companion for D&D 5e and Pokémon campaigns, built solo from the server to the interface.</p><a className="btn" href={DND} {...ext}>Open FluxDev D&D</a></Panel>;
+  return <Panel label="FluxDev D&D" className="card"><div className="card-body"><div className="card-head"><Logo id="hub" size={56} /><h2>FluxDev D&D</h2></div><p>A live tabletop companion for D&D 5e and Pokémon campaigns, built solo from the server to the interface.</p></div><a className="btn" href={DND} {...ext}>Open FluxDev D&D</a></Panel>;
 }
 /** The card for a project that has an object of its own in the hut. */
 export function ProjectCard({ of: p }: { of: Project }) {
   return (
     <Panel label={p.title} className="card">
-      <div className="card-head"><Logo id={p.id} size={56} /><div><h2>{p.title}</h2><p className="fine">{p.kicker}, {p.year}</p></div></div>
+      <div className="card-body"><div className="card-head"><Logo id={p.id} size={56} /><div><h2>{p.title}</h2><p className="fine">{p.kicker}, {p.year}</p></div></div>
       {p.img && <img className="shot" src={p.img} alt={`${p.title}, a screenshot`} />}
-      <p>{p.desc}</p>{p.link && <a className="btn" href={p.link} {...ext}>Open {p.title}</a>}
+      <p>{p.desc}</p></div>{p.link && <a className="btn" href={p.link} {...ext}>Open {p.title}</a>}
     </Panel>
   );
 }

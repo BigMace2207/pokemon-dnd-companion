@@ -135,6 +135,7 @@ export function makeMaterials(t: Textures): Record<string, THREE.Material> {
   const glow = (color: string, k: number) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), fog: false });
   const paper = (map: THREE.Texture | null, color = "#fff", sss = .8) => std({ map, color, roughness: .92, side: THREE.DoubleSide, envMapIntensity: .4 }, { sss: [sss, "#ffdcae"] });
   const leafy = (map: THREE.Texture, color: string, sway: "leaf" | "moss", k: number) => std({ map, color, alphaTest: .42, side: THREE.DoubleSide, roughness: .8, envMapIntensity: .3, alphaToCoverage: true }, { sway, sss: [k, "#d6dcb4"] });
+  const painted = (roughness: number, metalness: number) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness, envMapIntensity: 1.3 });   // the miniatures carry their own paint
   return {
     WoodOut: wood("#a89e92", .8, 1.1, { moss: .75, wet: 1, baked: true }, {}, 5), WoodIn: plank("#cbc4bb", 1.15, .8, { baked: true, tint: .22 }, {}, 3.9),
     WoodDark: wood("#6f5c4b", .8, 1, { moss: .8, wet: .3, baked: true }), WoodTable: plank("#d8bfa2", 1.4, .7, { baked: true, tint: .14 }, { envMapIntensity: .9 }, 3.6), WoodFurn: plank("#c4a27e", 1.4, .7, { baked: true, tint: .18 }, { envMapIntensity: .8 }, 3.6),
@@ -149,16 +150,16 @@ export function makeMaterials(t: Textures): Record<string, THREE.Material> {
     Bakelite: worn("#33190f", .34, 0, 1.1, .3), PlasticBlack: worn("#1b1512", .42), PlasticWhite: worn("#dccfae", .34), Ivory: worn("#dccca2", .36, 0, 1, .7), PlasticGrey: worn("#7d7466", .5), Brass: worn("#a9803c", .34, .95, 1.5, .75), Copper: worn("#a8562f", .32, .95, 1.5, .6),
     Tin: worn("#8b8f88", .42, .9, 1.2, .6), Chrome: worn("#b9b09c", .4, 1, 1.3), Silver: worn("#8d8674", .5, .5), Iron: worn("#24201d", .5, .75, 1, .5), Steel: worn("#a7adb3", .34, .95, 1.2, .5), Speaker: worn("#1b1714", .7), Mesh: worn("#3a3026", .6, .4),
     PhoneRed: worn("#86201a", .26, 0, 1.2, .5), PhoneDark: worn("#43110e", .32), Cream: worn("#d9c8a2", .5, 0, .8, .7), ScreenRed: worn("#5f1f1f", .7), Leather: worn("#6b3f25", .55, 0, .7, .7), Ceramic: worn("#cfc2a6", .3, 0, .9, .45), PaintGreen: worn("#40604f", .6, 0, .7, .85), CanalBlue: plain("#2f7391", .12),
-    DiceRed: plain("#a8332a", .2, 0, 1.2), DiceBlue: plain("#2b508f", .2, 0, 1.2), MiniRed: worn("#a83a36", .6), MiniBlue: worn("#3a5da8", .6), MiniGreen: worn("#478a4b", .6), MiniDark: worn("#59468a", .6), Stone: worn("#6f7270", .75, 0, .6, .8), Fish: worn("#8b9b96", .3, .3, 1.2, .4),
+    DiceRed: plain("#a8332a", .2, 0, 1.2), DiceBlue: plain("#2b508f", .2, 0, 1.2), MiniPaint: painted(.55, 0), MiniMetal: painted(.36, .85), Stone: worn("#6f7270", .75, 0, .6, .8), Fish: worn("#8b9b96", .3, .3, 1.2, .4),
     BookRed: worn("#6f2820", .6, 0, .6, .8), BookBlue: worn("#2c4056", .6, 0, .6, .8), BookGreen: worn("#3d4d31", .6, 0, .6, .8), BookTan: worn("#97743f", .6, 0, .6, .8),
     Dough: std({ color: "#b4783c", roughness: .8, envMapIntensity: .4 }, { mottle: true }), IcingPink: plain("#d48796", .28, 0, 1.1), IcingDark: plain("#3a1d12", .22, 0, 1.2), Wax: std({ color: "#e6d5a8", roughness: .5 }, { sss: [1.2, "#ffc878"] }), Ash: plain("#77736c", 1), Herb: std({ color: "#5a6840", roughness: .9, side: THREE.DoubleSide, envMapIntensity: .3 }, { sss: [.4, "#cfd89a"] }),
-    Glass: glass("#cfe0dc", .10), GlassGreen: glass("#58775a", .5),
+    Glass: glass("#cfe0dc", .10), GlassGreen: glass("#58775a", .5), CanalGlass: glass("#3f86a0", .5),
     // cloth. The ones that never move have a second version that takes the baked light
     Linen: cloth("#e2d6bd", 3), LinenBaked: cloth("#e6dac2", 3, { baked: true }), Wool: cloth("#4f5b43", 2), Curtain: cloth("#8a3a30", 3), CurtainBaked: cloth("#96392d", 1, { baked: true, sss: [.35, "#ffa070"] }), Rope: cloth("#a08a60", 7),
     RugBaked: cloth("#fff", 9, { baked: true }, t.rug, 5), QuiltBaked: cloth("#fff", 7, { baked: true }, t.quilt, 5),
     ...book(t), Canvas: std({ map: t.canvas, normalMap: tiled(t.cloth_n, 3), normalScale: new THREE.Vector2(.5, .5), roughness: .55, envMapIntensity: .7 }),
     Paper: paper(t.sheet), BlankPaper: paper(null, "#e9dfca"), CVPaper: paper(t.cv), MapPaper: paper(t.map, "#fff", .5),
-    WiiSlot: glow("#58c6f0", 3.2), Flame: glow("#ffb45c", 9), Led: glow("#ff4a2a", 3), Dial: glow("#e9a043", 1.1), Ember: embers(), TVGlass: new THREE.MeshBasicMaterial(),
+    WiiSlot: glow("#58c6f0", 3.2), Flame: glow("#ffb45c", 9), Led: glow("#ff4a2a", 3), Dial: glow("#e9a043", 1.1), Fairy: glow("#ffb95e", 3.4), Ember: embers(), TVGlass: new THREE.MeshBasicMaterial(),
   };
 }
 

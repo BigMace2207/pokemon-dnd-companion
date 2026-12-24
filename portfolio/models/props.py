@@ -310,5 +310,6 @@ gl = kit.lathe("gl", [(0, -.2), (.066, -.198), (.074, -.185), (.075, .1), (.06, 
 cd = [kit.prism("cd%d" % i, [(-.09, 0), (.09, 0), (.075, .05), (.05, .025), (0, .014), (-.05, .025), (-.075, .05)], .02, loc=(0, y + .01, -.09), rot=(90, 0, 0), mat=M["WoodLoose"], bevel=.003) for i, y in enumerate((-.1, .12))]
 place("Canal", town + [gl] + cd, (2.35, 1.86, 1.496 + .09), 180)
 for i, o in enumerate(slab): kit.smooth(o, 50)
+exec(compile((__import__("pathlib").Path(__file__).parent / "decor.py").read_text(encoding="utf8"), "decor.py", "exec"))
 static += soft
 kit.join("PropsIn", pin); kit.join("PropsOut", pout)

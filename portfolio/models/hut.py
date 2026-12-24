@@ -2,7 +2,8 @@
   python <second brain>/scripts/blender_gen.py build models/hut.py --out public/models/hut.glb --origin keep --force --param bake=true --param bakedir=<a temp folder>
 Writes hut.glb plus ao.png and light.png (baked onto the second UV set of every Static_* mesh).
 Blender axes: x right, y back, z up, water at z 0, deck at 0.6. Material names are what src/scene/materials.ts dresses.
-furniture.py (boards, run before the board meshes are closed) and props.py (everything loose) are parts of this script.
+furniture.py (boards, run before the board meshes are closed), figures.py (the miniatures), props.py (everything loose) and decor.py (the
+room's decorations) are parts of this script.
 """
 import math
 import random
@@ -21,14 +22,13 @@ M = {n: kit.mat(n, c, metallic=m, roughness=r) for n, c, m, r in [
     ("PlasticGrey", "#8d979c", 0, .5), ("Chrome", "#c9ccd1", .9, .25), ("Silver", "#a9adb3", .5, .38), ("PhoneRed", "#a3201b", 0, .25),
     ("PhoneDark", "#5e1512", 0, .3), ("Cream", "#efe2c8", 0, .5), ("Paper", "#f2ead8", 0, .9), ("CVPaper", "#f7f3ea", 0, .9),
     ("MapPaper", "#d9c594", 0, .9), ("ScreenRed", "#6f2626", 0, .7), ("DiceRed", "#c0392f", 0, .2), ("DiceBlue", "#2f58b0", 0, .2),
-    ("MiniRed", "#a83a36", 0, .6), ("MiniBlue", "#3a5da8", 0, .6), ("MiniGreen", "#478a4b", 0, .6), ("MiniDark", "#44355f", 0, .6),
     ("Steel", "#9aa0a6", .9, .35), ("Iron", "#24221f", .7, .55), ("Stone", "#7d8386", 0, .8), ("Speaker", "#1b1b1e", .1, .6),
     ("Mesh", "#2a2a2e", .4, .6), ("WoodFurn", "#7d5632", 0, .6), ("WoodLoose", "#6d4c30", 0, .65), ("WoodWorn", "#6b5a47", 0, .8), ("Bakelite", "#2a1a12", 0, .4), ("Brass", "#8a6a34", .9, .4),
     ("Copper", "#8a4a2c", .9, .35), ("Tin", "#7d8078", .9, .5), ("Ivory", "#d8cba8", 0, .4), ("Ceramic", "#cdbfa2", 0, .35), ("Rope", "#8f7a55", 0, .95), ("Leather", "#5a3520", 0, .6), ("Linen", "#d8ccb4", 0, .95),
     ("Wool", "#4a5340", 0, .95), ("Curtain", "#6d2a22", 0, .95), ("Rug", "#7c2a20", 0, .95), ("Quilt", "#8a6a34", 0, .95), ("Pages", "#ecdcb8", 0, .9), ("Canvas", "#888888", 0, .8), ("Glass", "#c8dcd8", 0, .05),
-    ("GlassGreen", "#4d6b4a", 0, .08), ("Dough", "#b87a3c", 0, .7), ("IcingPink", "#d98a9a", 0, .3), ("IcingDark", "#3c2014", 0, .25), ("Herb", "#4c5a34", 0, .9), ("Wax", "#e8d9b0", 0, .5), ("Ash", "#77736c", 0, 1),
+    ("GlassGreen", "#4d6b4a", 0, .08), ("CanalGlass", "#4f8fa6", 0, .08), ("Dough", "#b87a3c", 0, .7), ("IcingPink", "#d98a9a", 0, .3), ("IcingDark", "#3c2014", 0, .25), ("Herb", "#4c5a34", 0, .9), ("Wax", "#e8d9b0", 0, .5), ("Ash", "#77736c", 0, 1),
     ("BookRed", "#6b2620", 0, .7), ("BookBlue", "#2a3b50", 0, .7), ("BookGreen", "#39482f", 0, .7), ("BookTan", "#94713f", 0, .7), ("CanalBlue", "#3a7590", 0, .15), ("PaintGreen", "#3c5a4c", 0, .7), ("Fish", "#7c8a86", .3, .4)]}
-for n, c, e in [("TVGlass", "#bfe6f5", 1), ("WiiSlot", "#58c6f0", 6), ("Ember", "#ff6a22", 5), ("Flame", "#ffb45c", 12), ("Led", "#ff4a2a", 4), ("Dial", "#f0b45a", 1.5)]:
+for n, c, e in [("TVGlass", "#bfe6f5", 1), ("WiiSlot", "#58c6f0", 6), ("Ember", "#ff6a22", 5), ("Flame", "#ffb45c", 12), ("Led", "#ff4a2a", 4), ("Dial", "#f0b45a", 1.5), ("Fairy", "#ffc46b", 3)]:
     M[n] = kit.mat(n, c, emit=e)
 
 
@@ -299,13 +299,8 @@ def die(name, solid, r, loc, rot, mat):
     else: bmesh.ops.create_cube(bm, size=r * 1.3)
     kit._box_uv(bm); return kit.apply(kit.bevel(kit._object(name, bm, loc, rot, M[mat]), r * .06, 1))
 dice = [die("d20", 20, .019, (-.44, -.24, .0155), (12, 20, 30), "DiceRed"), die("d6", 6, .014, (-.4, -.32, .0092), (0, 0, 25), "DiceBlue"), die("d8", 8, .015, (-.49, -.33, .0095), (55, 0, 40), "DiceRed"), die("d4", 4, .016, (.45, -.3, .0108), (0, 0, 12), "DiceBlue"), die("d20b", 20, .017, (.42, -.36, .014), (40, 10, 0), "DiceBlue")]
-def mini(x, y, mat, rz, staff):
-    p = [kit.lathe("b", [(.0165, 0), (.0165, .003), (.014, .005)], sides=20, mat=M["PlasticBlack"]), kit.lathe("r", [(.0125, .005), (.0095, .018), (.0075, .031), (.009, .037), (.004, .042)], sides=12, mat=M[mat]), kit.sphere("h", .0062, 12, 8, loc=(0, -.001, .046), mat=M["Cream"]),
-         kit.cylinder("c", .0075, .014, r2=.0005, sides=12, loc=(0, .0008, .052), rot=(-12, 0, 0), mat=M[mat]), B("a", (.004, .016, .0045), (.0095, -.006, .032), (20, 0, 0), mat=M[mat])]
-    p.append(C("s", .0009, .06, sides=6, loc=(.0105, -.0135, .035), mat=M["WoodDark"]) if staff else B("s", (.0028, .0012, .036), (.0105, -.0135, .047), mat=M["Steel"]))
-    if not staff: p.append(kit.prism("sh", [(-.007, .008), (.007, .008), (.006, -.003), (0, -.01), (-.006, -.003)], .002, loc=(-.0095, -.008, .028), rot=(90, 0, -20), mat=M["Steel"]))
-    o = kit.join("m", p); o.scale = (1.5,) * 3; o.location = (x, y, .004); o.rotation_euler = (0, 0, math.radians(rz)); return o
-minis = [mini(-.2, -.05, "MiniRed", 60, False), mini(-.1, .1, "MiniBlue", 100, True), mini(.05, -.09, "MiniGreen", 200, False), mini(.2, .06, "MiniDark", -70, True)]
+exec(compile((__import__("pathlib").Path(__file__).parent / "figures.py").read_text(encoding="utf8"), "figures.py", "exec"))   # the four painted miniatures
+minis = [mini(knight, -.2, -.05, 38), mini(wizard, -.1, .1, 14), mini(ranger, .05, -.09, -96), mini(warlock, .2, .06, -58)]
 panels = [B("p0", (.24, .004, .2), (0, .37, .1), mat=M["ScreenRed"])] + [B("p%d" % s, (.2, .004, .2), (s * .212, .342, .1), (0, 0, s * -17), mat=M["ScreenRed"]) for s in (-1, 1)]
 place("DnD", dice[1:4] + minis + panels, (tx, ty, TZ), 0)
 for n, o in (("D20", dice[0]), ("D20b", dice[4])):
@@ -370,7 +365,7 @@ if params.get("bake"):
     for i, x in enumerate((-1.55, 1.55)): a = light("AREA", "wg%d" % i, (x, -.06, 2.05), 2.5, warm, shape="RECTANGLE", size=.75, size_y=.75); a.rotation_euler = (math.radians(90), 0, 0); tmp.append(a)
     a = light("AREA", "stove", (1.93, 3.0, DECK + .36), 9, (1, .42, .12), shape="RECTANGLE", size=.24, size_y=.18); a.rotation_euler = (math.radians(90), 0, 0); tmp.append(a)
     tmp += [light("POINT", "l3", L3, 24, warm, shadow_soft_size=.03), light("POINT", "l4", L4, 13, warm, shadow_soft_size=.03)] + [light("POINT", "c%d" % i, c, 2.2, warm, shadow_soft_size=.02) for i, c in enumerate(CANDLES)]
-    for n in ("WiiSlot", "Ember", "Flame", "Led", "Dial", "TVGlass"): next(x for x in M[n].node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Emission Strength"].default_value = 0
+    for n in ("WiiSlot", "Ember", "Flame", "Led", "Dial", "Fairy", "TVGlass"): next(x for x in M[n].node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Emission Strength"].default_value = 0
     hide = [o for o in bpy.data.objects if o.name.startswith(("Flame", "Lantern", "Glass"))]
     for o in hide: o.visible_shadow = o.visible_diffuse = False
     for name, kind, samples, isfloat in (("ao", "AO", 96, False), ("light", "DIFFUSE", 384, True)):

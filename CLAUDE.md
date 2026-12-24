@@ -72,7 +72,8 @@ for the section or route you need instead of reading them whole.
 - `portfolio/` the source of fluxdev.org/portfolio (the one part of the repo with npm: React + Three.js): a swamp hut you walk
   round, with a Wii-style TV menu of projects. Text is in `src/data.ts` and `src/cv.ts` (after editing the CV: `npm run cv`, then
   `python models/cv_texture.py`), the scene in `src/scene/` (`quirebook.ts` the spellbook that opens and deals its cards, `vfx.ts` fireflies, smoke, sparks and dust: `?fx=-air`), the Blender and texture scripts that make `public/scene/` and `public/models/` in `models/`
-  (`sh models/build.sh <temp folder>` rebuilds and re-bakes the hut, ~3 min). `src/logos.ts` the project logos, `src/sound.ts` every sound (made in code).
+  (`sh models/build.sh <temp folder>` rebuilds and re-bakes the hut, ~3 min). `src/logos.ts` the project logos, `src/sound.ts` every sound (made in code),
+  `src/Loader.tsx` the loading screen (dusk over the swamp, drawn in code). In `models/`: `figures.py` the D&D miniatures, `decor.py` the room's decorations, `ui_textures.py` the wood and parchment of the page's buttons and cards.
   `?fx=-fog,-bloom,...` switches single effects off, `?q=high|medium|low` fixes the quality. `cd portfolio && npm install && npm run build` writes static files
   into `assets/portfolio/`, which `server.py` serves at `/portfolio`; commit the built files with the source. `portfolio/` itself
   is never served. Run the scripts with `npm run`, not `npx`: the `&` in this folder's path breaks the `.bin` shims.

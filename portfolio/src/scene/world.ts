@@ -43,6 +43,7 @@ const SHOTS: Record<View, Shot> = {
   donuts: { pos: v(1.66, 1.98, -.8), look: v(2.18, 1.5, -.4), fov: 38, wide: .5, room: "in", drag: "orbit", back: "inside", yaw: [-.4, .4], pitch: [-.15, .2] },
   canal: { pos: v(1.62, 1.84, -2.02), look: v(2.36, 1.6, -1.88), fov: 42, wide: .66, room: "in", drag: "orbit", back: "inside", yaw: [-.45, .45], pitch: [-.15, .2] },
 };
+const TV_FULL = .92, TV_IDLE = .58;   // how bright the television is when you're at it, and from across the room
 const DRY: View[] = ["tv", "boombox", "quire", "wandering", "brain", "nova"];   // no window in the picture, so the water needn't be drawn
 const ARRIVE = v(-4.6, 3.5, 20.5);   // where the first glide starts
 const DOOR = [v(0, 1.98, 2.6), v(0, 2.0, .5)];
@@ -89,7 +90,7 @@ export class World {
   // moving parts: each has a resting pose and a value the frame loop eases or swings
   private parts = new Map<string, { o: THREE.Object3D; q: THREE.Quaternion; p: THREE.Vector3 }>(); private door = 0; private doorTo = 0; private lid = 0; private cab = 0; private stoveTo = 0; private stove = 0; private sheet = 0;
   private swings: Record<"bell" | "chair", { a: number; v: number }> = { bell: { a: 0, v: 0 }, chair: { a: 0, v: 0 } }; private cast = 9; private from = v(0, 0, 0); private rings: { m: THREE.Mesh; t: number; size: number }[] = []; private string!: THREE.Line; private fire?: THREE.PointLight; private spin = 0;
-  private book!: QuireBook; private air!: Vfx; private reels: THREE.Object3D[] = []; private needle?: THREE.Object3D; private needle0 = 0; private cone0 = 0; private wind = 0; private drops = 3; private roll = 9; private rolled = false; private hung: { o: THREE.Object3D[]; hook: THREE.Vector3; from: THREE.Vector3[]; k: number; lamp: number }[] = []; private fish!: THREE.Group; private leap = 0; private next = 6;
+  private book!: QuireBook; private air!: Vfx; private reels: THREE.Object3D[] = []; private needle?: THREE.Object3D; private needle0 = 0; private cone0 = 0; private wind = 0; private tube?: THREE.MeshBasicMaterial; private drops = 3; private roll = 9; private rolled = false; private hung: { o: THREE.Object3D[]; hook: THREE.Vector3; from: THREE.Vector3[]; k: number; lamp: number }[] = []; private fish!: THREE.Group; private leap = 0; private next = 6;
   paused = false;   // the phone's own television screen is covering the scene
   private glows: Glow[] = []; private tier; private fx: Set<string>; private hoverId: Spot | null = null; private down: { x: number; y: number; yaw: number; pitch: number; moved: boolean; id: number } | null = null; private off: (() => void)[] = [];
 
@@ -112,17 +113,17 @@ export class World {
     const m = this.moon; m.position.set(-14, 14.5, 5.5); m.target.position.set(0, .5, 0); m.castShadow = true; m.shadow.mapSize.setScalar(this.tier.shadow); m.shadow.radius = 3; m.shadow.bias = -.0014; m.shadow.normalBias = .06;
     Object.assign(m.shadow.camera, { left: -17, right: 17, top: 15, bottom: -15, near: 2, far: 46 }); s.add(m, m.target);
 
-    const tv = new THREE.MeshBasicMaterial({ map: this.menu.texture, fog: false }); tv.color.setScalar(.92);
+    const tv = new THREE.MeshBasicMaterial({ map: this.menu.texture, fog: false }); tv.color.setScalar(TV_IDLE); this.tube = tv;
     tv.onBeforeCompile = (sh) => { sh.uniforms.uTime = FX.time; sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\nuniform float uTime;\n${NOISE}`).replace("#include <map_fragment>", `#include <map_fragment>
       { vec2 e = vMapUv - .5; diffuseColor.rgb *= (.965 + .035 * sin(vMapUv.y * 960. * 1.5708)) * (1. - dot(e, e) * .55) * (.99 + .01 * sin(uTime * 47.)); diffuseColor.rgb += .008 * vec3(.6, .8, 1.);
         vec2 q = abs(e) * vec2(2., 1.5) - vec2(1., .75) + .25; diffuseColor.rgb *= smoothstep(.006, -.006, length(max(q, 0.)) - .245); }   // the tube's round corners`); };
     hut.traverse((o) => {
       const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const n = (mesh.material as THREE.Material).name;
-      mesh.material = n === "TVGlass" ? tv : ((mesh.name.startsWith("Static_") || mesh.parent?.name.startsWith("Static_")) && mats[`${n}Baked`]) || (mats[n] ?? mesh.material); const lit = /^(TVGlass|Glass|Flame|Ember|Led|WiiSlot|Dial)/.test(n); mesh.castShadow = !lit; mesh.receiveShadow = !lit;
+      mesh.material = n === "TVGlass" ? tv : ((mesh.name.startsWith("Static_") || mesh.parent?.name.startsWith("Static_")) && mats[`${n}Baked`]) || (mats[n] ?? mesh.material); const lit = /^(TVGlass|Glass|Flame|Ember|Led|WiiSlot|Dial|Fairy|CanalGlass)/.test(n); mesh.castShadow = !lit; mesh.receiveShadow = !lit;
     });
     for (const n of ["CVUnder0", "CVUnder1"]) (hut.getObjectByName(n) as THREE.Mesh).material = mats.BlankPaper; for (const [n, up] of [["CV", .006], ["CVStone", .0098], ["D20", .0014], ["D20b", .0014]] as const) hut.getObjectByName(n)!.position.y += up;   // clear of the sheets below
     this.screen = hut.getObjectByName("TVScreen") as THREE.Mesh; this.speakers = ["SpeakerL", "SpeakerR"].map((n) => hut.getObjectByName(n)!); this.handset = hut.getObjectByName("Handset"); if (this.handset) this.rest.copy(this.handset.position);
-    for (const n of ["Door", "ChestLid", "CabinetDoor", "StoveDoor", "RockingChair", "Bell", "Boat", "Rod", "Bobber", "Orb0", "Orb1", "Orb2", "CV", "CVStone", "D20", "D20b"]) { const o = hut.getObjectByName(n); if (o) this.parts.set(n, { o, q: o.quaternion.clone(), p: o.position.clone() }); }
+    for (const n of ["Door", "ChestLid", "CabinetDoor", "StoveDoor", "RockingChair", "Bell", "Boat", "Rod", "Bobber", "Orb0", "Orb1", "Orb2", "Pendulum", "CV", "CVStone", "D20", "D20b"]) { const o = hut.getObjectByName(n); if (o) this.parts.set(n, { o, q: o.quaternion.clone(), p: o.position.clone() }); }
     hut.updateMatrixWorld(true); const tip = hut.getObjectByName("RodTip"); if (tip) this.parts.get("Rod")?.o.attach(tip);
     this.string = new THREE.Line(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(17 * 3), 3)), new THREE.LineBasicMaterial({ color: "#aebdb8", transparent: true, opacity: .26 })); this.string.frustumCulled = false; s.add(this.string);
     for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(.88, 1, 48), new THREE.MeshBasicMaterial({ color: "#a9cdd2", transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; m.userData.nocollide = true; s.add(m); this.rings.push({ m, t: 9, size: 1 }); }
@@ -267,6 +268,7 @@ export class World {
   private step(dt: number) {
     this.time += dt; const t = this.time; FX.time.value = t; this.water.material.uniforms.uTime.value = this.opt.reduced ? 0 : t; this.fade = Math.min(1, this.fade + dt * (this.opt.reduced ? 4 : .8));
     this.menu.update(dt); this.place(dt);
+    if (this.tube) { const to = this.view === "tv" ? TV_FULL : TV_IDLE, c = this.tube.color.r; this.tube.color.setScalar(this.opt.reduced ? to : c + (to - c) * (1 - Math.exp(-dt * 3))); }
     this.porch += ((this.cam.position.z < 0 && this.door < .3 ? 0 : 1) - this.porch) * (1 - Math.exp(-dt * 7));   // lamps outside would shine through the shut door
     for (const l of this.lamps) { const f = this.opt.reduced ? 1 : 1 + .07 * Math.sin(t * 9.1 + l.seed) * Math.sin(t * 3.3 + l.seed) + .04 * Math.sin(t * 21 + l.seed); l.light.intensity = l.base * f * (l.out ? this.porch : 1); l.flame?.scale.set(1, .92 + f * .1, 1); }
     this.beat = this.playing && !this.opt.reduced ? this.beat + dt : 0; const pulse = this.beat ? Math.max(0, Math.sin(this.beat * Math.PI * 4)) ** 3 : 0; for (const s of this.speakers) if (s) s.position.z = this.cone0 + pulse * .0034;   // in and out, as a speaker moves
@@ -290,8 +292,8 @@ export class World {
     this.book.update(dt, this.view === "quire" && (!g || g.t > .45), this.hoverId === "quire", calm);
     this.stove = near(this.stove, this.stoveTo || (this.hoverId === "stove" ? .1 : 0), 5); turn("StoveDoor", Y, this.stove * -1.7); if (this.fire) this.fire.intensity = (.7 + this.stove * 3.2) * (calm ? 1 : .86 + .14 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1));
     for (const [n, k, damp] of [["bell", 95, 1.5], ["chair", 9.5, .42]] as const) { const s = this.swings[n]; s.v += (-k * s.a - damp * s.v) * dt; s.a += s.v * dt; }
-    turn("Bell", X, capped(this.swings.bell.a, .3)); const tip0 = capped(this.swings.chair.a + (calm ? 0 : .012 * Math.sin(t * .8)), .16), chair = this.parts.get("RockingChair"); turn("RockingChair", X, tip0); if (chair) chair.o.position.y = chair.p.y - rocker(tip0) + .0072;
-    this.spin += dt * (calm ? 0 : this.view === "nova" ? .9 : .28); [1.6, 1, .62].forEach((k, i) => turn(`Orb${i}`, Y, this.spin * k));
+    turn("Bell", X, capped(this.swings.bell.a, .3)); const tip0 = capped(this.swings.chair.a + (calm ? 0 : .012 * Math.sin(t * .8)), .16), chair = this.parts.get("RockingChair"); turn("RockingChair", X, tip0); if (chair) chair.o.position.y = chair.p.y - rocker(tip0) + .0072 + .056 * Math.abs(tip0);
+    this.spin += dt * (calm ? 0 : this.view === "nova" ? .9 : .28); [1.6, 1, .62].forEach((k, i) => turn(`Orb${i}`, Y, this.spin * k)); if (!calm) turn("Pendulum", v(0, 0, 1), .15 * Math.sin(t * 5.4));
     const boat = this.parts.get("Boat"); if (boat && !calm) { boat.o.position.y = boat.p.y + .012 * Math.sin(t * .9); boat.o.quaternion.copy(boat.q).multiply(Q.setFromEuler(new THREE.Euler(.008 * Math.sin(t * .7), 0, .018 * Math.sin(t * .83 + 1)))); }
     // the CV comes up off the table to be read
     // first the stone that holds it down is set aside, then the sheet is free to rise; the other way about when it is put back
@@ -326,14 +328,15 @@ export class World {
     this.air.step(dt, t, { outside, view: this.view, stove: this.stove, lid: this.lid, playing: this.beat > 0, orbs, lamp: this.lamps[1]?.light.position ?? v(0, 9, 0), cam: this.cam });
   }
 
-  /** Labels follow their objects; ones out of sight wait at the edge of the screen, pointing the way. */
+  /** Labels follow their objects. On a big screen, ones out of sight wait at the edge, pointing the way; a small one has no room for that, so there they leave with their object. */
   private tagsMove() {
-    const { x: W, y: H } = this.size, p = v(0, 0, 0), stacked: [string, number][] = [], placed: [number, number, number][] = [];
+    const { x: W, y: H } = this.size, little = W < 1000 || H < 600, p = v(0, 0, 0), stacked: [string, number][] = [], placed: [number, number, number][] = [];
     for (const h of HOTSPOTS) {
-      const el = this.tags.get(h.id); if (!el) continue; const show = !this.glide && h.from.includes(this.view); if (el.dataset.on !== String(show)) el.dataset.on = String(show); if (!show) continue;
-      if (h.minor) { p.copy(h.at).project(this.cam); const seen = p.z < 1 && Math.abs(p.x) < .97 && Math.abs(p.y) < .92; if (el.dataset.on !== String(seen)) el.dataset.on = String(seen); if (seen) { const hw = (el.firstElementChild as HTMLElement).offsetWidth / 2 + 10, x = (p.x * .5 + .5) * W; el.style.setProperty("--shift", `${(Math.max(0, hw - x) - Math.max(0, x + hw - W)).toFixed(0)}px`); el.style.transform = `translate(${x.toFixed(1)}px, ${((-p.y * .5 + .5) * H).toFixed(1)}px) translate(-50%, -50%)`; } continue; }
+      const el = this.tags.get(h.id); if (!el) continue; const lit = (on: boolean) => { if (el.dataset.on !== String(on)) el.dataset.on = String(on); }; if (this.glide || !h.from.includes(this.view)) { lit(false); continue; }
+      if (h.minor) { p.copy(h.at).project(this.cam); const seen = p.z < 1 && Math.abs(p.x) < Math.min(.97, 1 - 52 / W) && Math.abs(p.y) < .92; lit(seen); if (seen) { const hw = (el.firstElementChild as HTMLElement).offsetWidth / 2 + 10, x = (p.x * .5 + .5) * W; el.style.setProperty("--shift", `${(Math.max(0, hw - x) - Math.max(0, x + hw - W)).toFixed(0)}px`); el.style.transform = `translate(${x.toFixed(1)}px, ${((-p.y * .5 + .5) * H).toFixed(1)}px) translate(-50%, -50%)`; } continue; }
       p.copy(h.at); p.y += h.id === "inside" ? .1 : h.size.y / 2 + .06; p.applyMatrix4(this.cam.matrixWorldInverse); const behind = p.z > -.05, sx = behind ? Math.sign(p.x || 1) * 9 : 0; p.applyMatrix4(this.cam.projectionMatrix);
-      const half = el.offsetWidth / 2 + 14, X = behind ? (sx > 0 ? W : 0) : (p.x * .5 + .5) * W, Y = behind ? H * .5 : (-p.y * .5 + .5) * H, x = Math.min(W - half, Math.max(half, X)), edge = X < half || X > W - half; let y = Math.min(H - 96, Math.max(edge ? 128 : 84, Y));
+      const half = el.offsetWidth / 2 + 14, X = behind ? (sx > 0 ? W : 0) : (p.x * .5 + .5) * W, Y = behind ? H * .5 : (-p.y * .5 + .5) * H, x = Math.min(W - half, Math.max(half, X)), edge = X < half || X > W - half; let y = Math.min(H - 96, Math.max(edge && !little ? 128 : 84, Y));
+      if (little) { const seen = !behind && Math.abs(X - x) < 24 && Math.abs(Y - y) < 24; lit(seen); if (!seen) { if (!behind) el.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) translate(-50%, -100%)`; continue; } } else lit(true);
       const side = X < half - 30 ? "left" : X > W - half + 30 ? "right" : "none"; if (el.dataset.side !== side) el.dataset.side = side; if (side !== "none") { for (const [x0, y0, w0] of placed) if (Math.abs(x0 - x) < (w0 + half * 2) / 2 - 16 && Math.abs(y0 - 20 - y) < 40) y = y0 + 24; for (const [s, Y0] of stacked) if (s === side && Math.abs(Y0 - y) < 46) y = Y0 + 46; stacked.push([side, y]); } else { for (const [x0, y0, w0] of placed) if (Math.abs(x0 - x) < (w0 + half * 2) / 2 - 16 && Math.abs(y0 - y) < 40) y = y0 + (y < y0 ? -40 : 40); } placed.push([x, y, half * 2]); el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
   }
