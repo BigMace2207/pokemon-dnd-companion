@@ -170,7 +170,8 @@ export class World {
   // ------------------------------------------------------------ moving about
   private fit(shot: Shot) {   // widen first, then step back, until `wide` metres fit across
     const a = this.size.x / this.size.y, d = shot.pos.distanceTo(shot.look), need = 2 * Math.atan(shot.wide / 2 / d / a) * THREE.MathUtils.RAD2DEG, fov = Math.max(shot.fov, Math.min(need, shot.drag === "none" ? shot.fov : 74)), across = 2 * d * Math.tan((fov / 2) * THREE.MathUtils.DEG2RAD) * a;
-    const k = Math.max(1, Math.min(shot.room === "in" ? 2.4 : 1.6, shot.wide / across)); const pos = shot.look.clone().lerp(shot.pos, k), look = shot.look.clone(); if (shot === SHOTS.tv && a > 1.35) { pos.x += .1; look.x += .1; }   // room for the Wii beside the set
+    const inside = shot.room === "in", room = (c: "x" | "z", lo: number, hi: number) => { const s = shot.pos[c] - shot.look[c]; return Math.abs(s) < .01 ? 9 : ((s > 0 ? hi : lo) - shot.look[c]) / s; };   // how far back the walls and the shut door allow
+    const k = Math.max(1, Math.min(inside ? Math.min(2.4, room("x", -2.2, 2.2), room("z", -3.7, -.16)) : 1.6, shot.wide / across)); const pos = shot.look.clone().lerp(shot.pos, k), look = shot.look.clone(); if (shot === SHOTS.tv && a > 1.35) { pos.x += .1; look.x += .1; }   // room for the Wii beside the set
     return { fov, pos, look };
   }
   goto(to: View) {
