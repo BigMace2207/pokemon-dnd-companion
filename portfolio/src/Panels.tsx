@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ABOUT, CONTACT, DND, WORK, type Project } from "./data";
-import { logoOf, logoSrc } from "./logos";
 import { CV, CV_PDF, type Entry } from "./cv";
 
 export const MAILTO = `mailto:${CONTACT.email}?subject=${encodeURIComponent(CONTACT.subject)}&body=${encodeURIComponent(CONTACT.body)}`;
@@ -12,11 +11,6 @@ export function Show({ when, ms = 260, children }: { when: boolean; ms?: number;
   useEffect(() => { if (when) { setUp(true); return; } const t = setTimeout(() => setUp(false), ms); return () => clearTimeout(t); }, [when, ms]);
   return when || up ? <div className="show" data-leaving={!when} inert={!when}>{when ? children : last.current}</div> : null;
 }
-export function Logo({ id, size }: { id: string; size: number }) {
-  const l = logoOf(id), src = logoSrc(id); if (!l || !src) return null;
-  return <span className="logo" style={{ "--logo": `${size}px`, background: `radial-gradient(circle at 50% 42%, ${l.bg[0]}, ${l.bg[1]})` } as CSSProperties}><img src={src} alt="" /></span>;
-}
-
 /** Moves keyboard focus into a panel when it opens. */
 function Panel({ label, className, children }: { label: string; className: string; children: ReactNode }) {
   const el = useRef<HTMLElement>(null); useEffect(() => { el.current?.focus({ preventScroll: true }); }, []);
@@ -33,16 +27,13 @@ export function ContactCard() {
     </Panel>
   );
 }
-export function DndCard() {
-  return <Panel label="FluxDev D&D" className="card"><div className="card-body"><div className="card-head"><Logo id="hub" size={56} /><h2>FluxDev D&D</h2></div><p>A live tabletop companion for D&D 5e and Pokémon campaigns, built solo from the server to the interface.</p></div><a className="btn" href={DND} {...ext}>Open FluxDev D&D</a></Panel>;
-}
 /** The card for a project that has an object of its own in the hut. */
 export function ProjectCard({ of: p }: { of: Project }) {
   return (
     <Panel label={p.title} className="card">
-      <div className="card-body"><div className="card-head"><Logo id={p.id} size={56} /><div><h2>{p.title}</h2><p className="fine">{p.kicker}, {p.year}</p></div></div>
-      {p.img && <img className="shot" src={p.img} alt={`${p.title}, a screenshot`} />}
-      <p>{p.desc}</p></div>{p.link && <a className="btn" href={p.link} {...ext}>Open {p.title}</a>}
+      <div className="card-body">{p.img && <img className="shot" src={p.img} width="1280" height="720" alt={`${p.title}, a screenshot`} />}
+        <h2>{p.title}</h2><p className="fine">{p.kicker}, {p.year}</p><p className="about">{p.desc}</p></div>
+      {p.link && <a className="btn" href={p.link} {...ext}>Open {p.title}</a>}
     </Panel>
   );
 }
@@ -67,7 +58,7 @@ export function PlainList({ note, onClose }: { note?: string; onClose?: () => vo
         <h2>Mason Allen</h2>{note && <p>{note}</p>}<p>{ABOUT.projects[0].desc}</p>
         <p className="pair"><a className="btn" href={MAILTO}>Email me</a><a className="btn plain" href={pdf} download>CV (PDF)</a><a className="btn plain" href={DND} {...ext}>FluxDev D&D</a></p>
         <p className="pair"><a className="quiet" href={CONTACT.linkedin} {...ext}>LinkedIn</a><a className="quiet" href={CONTACT.github} {...ext}>GitHub</a></p>
-        {WORK.map((g) => <section key={g.id}><h3>{g.name}</h3>{g.projects.map((p) => <div key={p.id} className="item with-logo"><Logo id={p.id} size={48} /><div><h4>{p.link ? <a href={p.link} {...ext}>{p.title}</a> : p.title}</h4><p className="fine">{p.kicker}, {p.year}</p><p>{p.desc}</p></div></div>)}</section>)}
+        {WORK.map((g) => <section key={g.id}><h3>{g.name}</h3>{g.projects.map((p) => <div key={p.id} className="item with-shot">{p.tile ? <img className="thumb" src={p.tile} width="640" height="496" loading="lazy" alt="" /> : <i className="thumb" />}<div><h4>{p.link ? <a href={p.link} {...ext}>{p.title}</a> : p.title}</h4><p className="fine">{p.kicker}, {p.year}</p><p>{p.desc}</p></div></div>)}</section>)}
         <section><h3>About me</h3>{ABOUT.projects.slice(1).map((p) => <div key={p.id} className="item"><h4>{p.title}</h4><p>{p.desc}</p></div>)}</section>
       </div>
     </Panel>

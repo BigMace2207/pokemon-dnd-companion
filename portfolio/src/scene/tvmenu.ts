@@ -1,43 +1,47 @@
 import * as THREE from "three";
 import { CHANNELS, type Project } from "../data";
-import { logoOf, logoSrc } from "../logos";
 import { sound } from "../sound";
 
-/* The project browser on the television: a console-style home screen drawn on a canvas. Drawn from scratch: no console maker's logo, icons,
-   font or sounds. It comes in two forms: "set" is the picture on the television in the hut (1280 x 960, mapped onto the glass), and "screen"
-   fills a phone at the phone's own resolution (TVScreen.tsx). Positions are in drawing units; `scale` turns them into pixels. */
-const BLUE = "#35b3e3", INK = "#43515a", SOFT = "#7c8a93";
+/* The project browser on the television, after the Wii's home screen: rounded channels filled with each project's own art, a name bubble under the
+   pointer, a clock in the dip of the bar. Drawn from scratch: no console maker's logo, icons, font or sounds. It comes in two forms: "set" is the
+   picture on the television in the hut (1280 x 960, mapped onto the glass), and "screen" fills a phone at the phone's own resolution
+   (Television.tsx). Positions are in drawing units; `scale` turns them into pixels. */
+const BLUE = "#35b3e3", INK = "#3f4c55", SOFT = "#5f6d76", LINK = "#0d6f96";
 const FONT = `"M PLUS Rounded 1c", "Segoe UI", system-ui, sans-serif`;
 export type TVAction = { type: "link"; href: string } | { type: "cv" } | { type: "mail" };
 type Rect = { x: number; y: number; w: number; h: number };
-type Shape = { cols: number; rows: number; x0: number; y0: number; gap: number; cap: number; label: number; bar: number; tall: boolean };
+type Shape = { cols: number; rows: number; x0: number; y0: number; gap: number; bar: number; tall: boolean };
 
 export class TVMenu {
   readonly canvas = Object.assign(document.createElement("canvas"), { width: 1280, height: 960 });
   readonly texture = new THREE.CanvasTexture(this.canvas);
-  private W = 1280; private H = 960; private scale = 1; private s: Shape = { cols: 4, rows: 3, x0: 92, y0: 54, gap: 24, cap: 40, label: 23, bar: 200, tall: false };
-  private g = this.canvas.getContext("2d")!; private pics = new Map<string, HTMLImageElement>(); private logos = new Map<string, HTMLImageElement>();
+  private W = 1280; private H = 960; private scale = 1; private s: Shape = { cols: 4, rows: 3, x0: 92, y0: 54, gap: 24, bar: 200, tall: false };
+  private g = this.canvas.getContext("2d")!; private pics = new Map<string, HTMLImageElement>();
   private page = 0; private at = 0; private drag = 0; private hover = ""; private open: Project | null = null; private last: Project | null = null; private hits: (Rect & { id: string })[] = [];
   private t = 1; private start: Rect = { x: 0, y: 0, w: 1280, h: 960 }; private lift = new Map<string, number>(); private minute = -1; private dirty = true; active = false;
   onAction: (a: TVAction) => void = () => {}; onChange: (open: Project | null) => void = () => {};
 
   constructor(private reduced: boolean, private form: "set" | "screen" = "set", aniso = 1) {
     this.texture.colorSpace = THREE.SRGBColorSpace; this.texture.flipY = false; this.texture.anisotropy = aniso;
-    const get = (src: string) => { const i = new Image(); let tries = 0; i.onload = () => { this.dirty = true; }; i.onerror = () => { if (++tries < 4) setTimeout(() => { i.src = src; }, 500 * tries); }; i.src = src; return i; };   // a dropped request is asked for again
-    for (const p of CHANNELS) { if (p.img) this.pics.set(p.id, get(p.img)); const l = logoSrc(p.id); if (l) this.logos.set(p.id, get(l)); }
-    void Promise.all(["500", "800"].map((w) => document.fonts.load(`${w} 24px "M PLUS Rounded 1c"`))).then(() => { this.dirty = true; });
+    for (const p of CHANNELS) if (p.tile) this.pic(p.tile);
+    void Promise.all(["500", "700"].map((w) => document.fonts.load(`${w} 24px "M PLUS Rounded 1c"`))).then(() => { this.dirty = true; });
+  }
+  /** A picture by its address, fetched the first time it is wanted. A dropped request is asked for again. */
+  private pic(src: string) {
+    let i = this.pics.get(src); if (i) return i; const im = i = new Image(); let tries = 0; this.pics.set(src, im);
+    im.onload = () => { this.dirty = true; }; im.onerror = () => { if (++tries < 4) setTimeout(() => { im.src = src; }, 500 * tries); }; im.src = src; return im;
   }
   /** Fits the "screen" form to the phone: two columns upright, four across on its side. */
   fit(w: number, h: number, ratio: number) {
     const tall = h > w; this.W = tall ? 900 : (720 * w) / h; this.H = tall ? (900 * h) / w : 720; this.scale = (w * ratio) / this.W; this.canvas.width = Math.round(w * ratio); this.canvas.height = Math.round(h * ratio);
-    const bar = tall ? 250 : 168, area = this.H - bar - 62, tile = (900 - 88 - 28) / 2;
-    this.s = tall ? { cols: 2, rows: Math.max(2, Math.min(5, Math.round((area - 50) / (tile * .74 + 28)))), x0: 44, y0: 50, gap: 28, cap: 62, label: 34, bar, tall } : { cols: 4, rows: 2, x0: 96, y0: 34, gap: 24, cap: 46, label: 28, bar, tall };
+    const bar = tall ? 250 : 168, area = this.H - bar - 62, tile = (900 - 88 - 24) / 2;
+    this.s = tall ? { cols: 2, rows: Math.max(2, Math.min(6, Math.round((area - 50) / (tile * .62 + 24)))), x0: 44, y0: 50, gap: 24, bar, tall } : { cols: 4, rows: 2, x0: 96, y0: 34, gap: 24, bar, tall };
     this.page = Math.min(this.page, this.pages - 1); this.at = this.page; this.dirty = true;
   }
   private get per() { return this.s.cols * this.s.rows; }
   private get pages() { return Math.ceil(CHANNELS.length / this.per); }
   private shown() { return CHANNELS.slice(this.page * this.per, (this.page + 1) * this.per); }
-  private point_(id: string) { if (id === this.hover) return; this.hover = id; this.dirty = true; if (id && this.form === "set") sound("hover"); }
+  private point_(id: string) { if (id === this.hover) return; this.hover = id; this.dirty = true; const big = CHANNELS.find((c) => c.id === id)?.img; if (big) this.pic(big); if (id && this.form === "set") sound("hover"); }
 
   /** Where the pointer is, 0..1 from the top left. True if something clickable is under it. */
   point(u: number, v: number): boolean {
@@ -56,7 +60,7 @@ export class TVMenu {
     else { const p = CHANNELS.find((c) => c.id === id); if (p) this.show(p); }
   }
   private show(p: Project | null) {
-    if (p) { const h = this.hits.find((b) => b.id === p.id); if (h) this.start = { x: h.x, y: h.y, w: h.w, h: h.h }; }
+    if (p) { const h = this.hits.find((b) => b.id === p.id); if (h) this.start = { x: h.x, y: h.y, w: h.w, h: h.h }; if (p.img) this.pic(p.img); }
     sound(p ? "select" : "back"); this.open = p; this.hover = p && this.form === "set" ? (p.link ? "start" : "back") : ""; this.t = this.reduced ? 1 : 0; this.dirty = true; this.onChange(p);
   }
   private turn(d: number) { const n = Math.max(0, Math.min(this.pages - 1, this.page + d)); if (n === this.page) return; this.page = n; if (this.reduced) this.at = n; this.hover = ""; this.dirty = true; sound("page"); }
@@ -104,11 +108,11 @@ export class TVMenu {
     for (const t of l) { this.text(t, x, y + (k * lead) / 2, k, weight, color); y += k * lead; } return y;
   }
   private cover(i: HTMLImageElement, x: number, y: number, w: number, h: number) { const k = Math.max(w / i.naturalWidth, h / i.naturalHeight), sw = w / k, sh = h / k; this.g.drawImage(i, (i.naturalWidth - sw) / 2, (i.naturalHeight - sh) * .35, sw, sh, x, y, w, h); }
-  /** A project's logo on its own colour. */
-  private logo(p: Project, x: number, y: number, w: number, h: number, fill = .74) {
-    const g = this.g, l = logoOf(p.id), i = this.logos.get(p.id), bg = l?.bg ?? ["#7f98a5", "#4d626d"], c = g.createRadialGradient(x + w / 2, y + h * .42, 0, x + w / 2, y + h * .42, Math.max(w, h) * .72); c.addColorStop(0, bg[0]); c.addColorStop(1, bg[1]); g.fillStyle = c; g.fillRect(x, y, w, h);
-    if (!i?.complete || !i.naturalWidth) return; const r = i.naturalWidth / i.naturalHeight, k = Math.min((h * fill) / i.naturalHeight, (w * Math.min(.86, fill * (r > 1.4 ? 1.2 : 1))) / i.naturalWidth), W = i.naturalWidth * k, H = i.naturalHeight * k;
-    if (/\.png$/.test(l?.src ?? "")) g.imageSmoothingEnabled = k * this.scale < 1; g.drawImage(i, x + (w - W) / 2, y + (h - H) / 2, W, H); g.imageSmoothingEnabled = true;
+  /** A project's own art, filling a box; one without any gets its name on a plain card. */
+  private art(p: Project, x: number, y: number, w: number, h: number, big = false) {
+    const g = this.g, ready = (src?: string) => { const i = src ? this.pic(src) : null; return i?.complete && i.naturalWidth ? i : null; }, i = (big && ready(p.img)) || ready(p.tile);
+    if (i) { this.cover(i, x, y, w, h); if (big || p.named) return; const l = g.createLinearGradient(0, y + h * .5, 0, y + h); l.addColorStop(0, "rgb(10 16 20 / 0)"); l.addColorStop(1, "rgb(10 16 20 / .82)"); g.fillStyle = l; g.fillRect(x, y + h * .5, w, h * .5); this.text(p.title, x + w / 2, y + h - h * .13, h * .13, 500, "#fff", "center", w * .88); return; }
+    g.fillStyle = "#dbe4e9"; g.fillRect(x, y, w, h); if (p.tile) return; const s = Math.min(h * .16, 64); this.text(p.title, x + w / 2, y + h / 2 - s * .4, s, 500, INK, "center", w * .84); this.text(p.kicker, x + w / 2, y + h / 2 + s * .75, s * .62, 500, SOFT, "center", w * .84);
   }
 
   private draw(now: Date) {
@@ -117,42 +121,37 @@ export class TVMenu {
   }
 
   private grid() {
-    const g = this.g, { W, H } = this, { cols, rows, x0, y0, gap, cap, label, bar } = this.s, per = this.per, area = H - bar - 62;
+    const g = this.g, { W, H } = this, { cols, rows, x0, y0, gap, bar } = this.s, per = this.per, area = H - bar - 62; let bubble: (() => void) | null = null;
     const w = (W - x0 * 2 - gap * (cols - 1)) / cols, h = (area - y0 - gap * (rows - 1)) / rows, r = Math.min(34, h * .16), pos = this.at - this.drag;
     for (let pg = Math.floor(pos); pg <= Math.ceil(pos); pg++) {
       if (pg < 0 || pg >= this.pages || Math.abs(pg - pos) >= 1) continue; const off = (pg - pos) * W, up_ = (i: number) => this.lift.get(CHANNELS[pg * per + i]?.id) ?? 0;
       for (const i of Array.from({ length: per }, (_, n) => n).sort((a, b) => up_(a) - up_(b))) {
-        const p = CHANNELS[pg * per + i], up = up_(i), k = 1 + up * .055, cx = x0 + (i % cols) * (w + gap) + w / 2 + off, cy = y0 + Math.floor(i / cols) * (h + gap) + h / 2, ww = w * k, hh = h * k, x = cx - ww / 2, y = cy - hh / 2;
-        if (!p) { this.rr(x, y, ww, hh, r); g.fillStyle = "#dde3e6"; g.fill(); g.strokeStyle = "#cbd3d8"; g.lineWidth = 4; g.stroke(); continue; }
-        g.save(); g.shadowColor = `rgb(30 60 80 / ${.16 + up * .22})`; g.shadowBlur = (12 + up * 22) * this.scale; g.shadowOffsetY = (4 + up * 7) * this.scale; this.rr(x, y, ww, hh, r); g.fillStyle = "#fff"; g.fill(); g.restore();
-        g.save(); this.rr(x, y, ww, hh, r); g.clip(); this.logo(p, x, y, ww, hh - cap); g.fillStyle = "#fff"; g.fillRect(x, y + hh - cap, ww, cap); this.name(p.title.replace(/ \(.*\)$/, ""), cx, y + hh - cap / 2 + 1, label, ww - 26); g.restore();
-        this.rr(x, y, ww, hh, r); g.strokeStyle = up > .02 ? BLUE : "#b4c0c7"; g.lineWidth = 4 + up * 5; g.stroke();
+        const p = CHANNELS[pg * per + i], up = up_(i), k = 1 + up * .05, cx = x0 + (i % cols) * (w + gap) + w / 2 + off, cy = y0 + Math.floor(i / cols) * (h + gap) + h / 2, ww = w * k, hh = h * k, x = cx - ww / 2, y = cy - hh / 2;
+        if (!p) { this.rr(x, y, ww, hh, r); g.fillStyle = "#dfe5e8"; g.fill(); g.strokeStyle = "#cdd5da"; g.lineWidth = 4; g.stroke(); continue; }   // a channel with nothing in it
+        g.save(); g.shadowColor = `rgb(30 60 80 / ${.16 + up * .2})`; g.shadowBlur = (12 + up * 18) * this.scale; g.shadowOffsetY = (4 + up * 6) * this.scale; this.rr(x, y, ww, hh, r); g.fillStyle = "#fff"; g.fill(); g.restore();
+        g.save(); this.rr(x, y, ww, hh, r); g.clip(); this.art(p, x, y, ww, hh); g.restore();
+        this.rr(x, y, ww, hh, r); g.strokeStyle = up > .02 ? BLUE : "#aebbc3"; g.lineWidth = 5 + up * 5; g.stroke();
         if (pg === this.page && !this.open) this.hits.push({ x: cx - w / 2, y: cy - h / 2, w, h, id: p.id });
+        if (up > .02 && this.form === "set") bubble = () => { g.font = `500 32px ${FONT}`; const bw = g.measureText(p.title).width + 64, bx = Math.max(20, Math.min(W - 20 - bw, cx - bw / 2)), by = y + hh - 20; g.save(); g.globalAlpha = up; g.shadowColor = "rgb(30 60 80 / .3)"; g.shadowBlur = 12 * this.scale; g.shadowOffsetY = 4 * this.scale; this.rr(bx, by, bw, 60, 30); g.fillStyle = "#fff"; g.fill(); g.restore(); g.save(); g.globalAlpha = up; this.rr(bx, by, bw, 60, 30); g.strokeStyle = BLUE; g.lineWidth = 4; g.stroke(); this.text(p.title, bx + bw / 2, by + 32, 32, 500, INK, "center"); g.restore(); };
       }
     }
+    (bubble as (() => void) | null)?.();
     const tall = this.s.tall, dots = area + (tall ? 24 : 14);
     for (const [id, d] of [["prev", -1], ["next", 1]] as const) {
       if (this.page + d < 0 || this.page + d >= this.pages) continue; const on = this.hover === id, x = tall ? W / 2 + d * 150 : d < 0 ? 44 : W - 44, y = tall ? dots : (area + 34) / 2, s = (on ? 27 : 22) * (tall ? .8 : 1);
       g.beginPath(); g.moveTo(x + d * s * .8, y); g.lineTo(x - d * s * .6, y - s); g.lineTo(x - d * s * .6, y + s); g.closePath(); g.lineJoin = "round"; g.lineWidth = 9; g.fillStyle = g.strokeStyle = on ? "#1590c4" : BLUE; g.fill(); g.stroke();
       if (!this.open) this.hits.push(tall ? { x: x - 70, y: y - 50, w: 140, h: 100, id } : { x: x - 44, y: y - 130, w: 88, h: 260, id });
     }
-    for (let i = 0; i < this.pages; i++) { g.beginPath(); g.arc(W / 2 + (i - (this.pages - 1) / 2) * 26, dots, i === this.page ? 8 : 6, 0, 7); g.fillStyle = i === this.page ? BLUE : "#b4c0c7"; g.fill(); }
+    if (this.pages > 1) for (let i = 0; i < this.pages; i++) { g.beginPath(); g.arc(W / 2 + (i - (this.pages - 1) / 2) * 26, dots, i === this.page ? 8 : 6, 0, 7); g.fillStyle = i === this.page ? BLUE : "#b4c0c7"; g.fill(); }
   }
-  /** A channel's name: one line, or two smaller ones when it is long. */
-  private name(s: string, x: number, y: number, size: number, max: number) {
-    this.g.font = `800 ${size * .8}px ${FONT}`; if (this.g.measureText(s).width <= max) return this.text(s, x, y, size, 800, INK, "center", max);
-    const words = s.split(" "); let i = 1; while (i < words.length - 1 && words.slice(0, i).join(" ").length < s.length / 2 - 2) i++;
-    this.text(words.slice(0, i).join(" "), x, y - size * .4, size * .72, 800, INK, "center", max); this.text(words.slice(i).join(" "), x, y + size * .4, size * .72, 800, INK, "center", max);
-  }
-
   private bar(now: Date) {
     const g = this.g, { W, H } = this, b = this.s.bar, y = H - b, k = b / 200, screen = this.form === "screen", side = Math.min(230, W * .24), dip = Math.min(400, W * .37), low = 84 * Math.min(k, 1);
     const path = () => { g.beginPath(); g.moveTo(0, y); g.lineTo(side, y); g.bezierCurveTo(side + 80, y, dip - 90, y + low, dip, y + low); g.lineTo(W - dip, y + low); g.bezierCurveTo(W - dip + 90, y + low, W - side - 80, y, W - side, y); g.lineTo(W, y); };
     path(); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); const l = g.createLinearGradient(0, y, 0, H); l.addColorStop(0, "#d3dade"); l.addColorStop(1, "#bcc6cc"); g.fillStyle = l; g.fill(); path(); g.strokeStyle = BLUE; g.lineWidth = 6; g.stroke();
-    this.text(now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), W / 2, y + low * .5, 56 * Math.min(1, k), 500, SOFT, "center"); if (!screen) this.text(now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }), W / 2, y + 138, 38, 500, "#6b7981", "center");
+    this.text(now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), W / 2, y + low * .5, 56 * Math.min(1, k), 500, SOFT, "center"); if (!screen) this.text(now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }), W / 2, y + 138, 38, 500, SOFT, "center");
     for (const [id, x] of [["cv", 124], ["mail", W - 124]] as const) {
       const on = this.hover === id, cy = y + b * .49, r = (on ? 76 : 71) * Math.min(1.1, k), z = r / 71; g.save(); g.shadowColor = "rgb(30 60 80 / .3)"; g.shadowBlur = 14 * this.scale; g.shadowOffsetY = 4 * this.scale; g.beginPath(); g.arc(x, cy, r, 0, 7); g.fillStyle = "#f7f9fa"; g.fill(); g.restore(); g.beginPath(); g.arc(x, cy, r, 0, 7); g.strokeStyle = BLUE; g.lineWidth = on ? 9 : 6; g.stroke();
-      if (id === "cv") this.text("CV", x, cy + 2, 46 * z, 800, "#5d6c75", "center"); else { g.save(); g.translate(x, cy); g.scale(z, z); g.strokeStyle = "#5d6c75"; g.lineWidth = 6; g.lineJoin = "round"; this.rr(-34, -23, 68, 46, 7); g.stroke(); g.beginPath(); g.moveTo(-31, -18); g.lineTo(0, 7); g.lineTo(31, -18); g.stroke(); g.restore(); }
+      if (id === "cv") this.text("CV", x, cy + 2, 46 * z, 700, SOFT, "center"); else { g.save(); g.translate(x, cy); g.scale(z, z); g.strokeStyle = SOFT; g.lineWidth = 6; g.lineJoin = "round"; this.rr(-34, -23, 68, 46, 7); g.stroke(); g.beginPath(); g.moveTo(-31, -18); g.lineTo(0, 7); g.lineTo(31, -18); g.stroke(); g.restore(); }
       if (!this.open) this.hits.push({ x: x - 84, y: cy - 84, w: 168, h: 168, id });
     }
   }
@@ -163,24 +162,26 @@ export class TVMenu {
     const s = this.start, x = s.x * (1 - a), y = s.y * (1 - a), w = s.w + (W - s.w) * a, h = s.h + (H - s.h) * a; g.fillStyle = `rgb(233 237 240 / ${a * .9})`; g.fillRect(0, 0, W, H);
     g.save(); g.globalAlpha = Math.min(1, a * 3); this.rr(x, y, w, h, 34 * (1 - a)); g.clip(); g.translate(x, y); g.scale(w / W, h / H); g.fillStyle = "#f3f6f7"; g.fillRect(0, 0, W, H); if (this.s.tall) this.tall(q); else this.wide(q); this.buttons(q, !!p && this.t > .4); g.restore();
   }
-  private frame(q: Project, x: number, y: number, w: number, h: number) {
-    const g = this.g, i = this.pics.get(q.id), has = !!i?.complete && i.naturalWidth > 0; g.save(); this.rr(x, y, w, h, 22); g.clip(); if (has) this.cover(i!, x, y, w, h); else this.logo(q, x, y, w, h, .7); g.restore(); this.rr(x, y, w, h, 22); g.strokeStyle = "#b4c0c7"; g.lineWidth = 4; g.stroke();
-    if (has) { const s = Math.min(116, h * .4), X = x + 18, Y = y + h - s - 18; g.save(); g.shadowColor = "rgb(20 40 50 / .45)"; g.shadowBlur = 16 * this.scale; this.rr(X, Y, s, s, 20); g.fillStyle = "#fff"; g.fill(); g.restore(); g.save(); this.rr(X, Y, s, s, 20); g.clip(); this.logo(q, X, Y, s, s, .78); g.restore(); this.rr(X, Y, s, s, 20); g.strokeStyle = "#fff"; g.lineWidth = 6; g.stroke(); }
-  }
-  private chips(q: Project, x: number, y: number, right: number, size: number) { const g = this.g; let X = x; for (const t of q.tags) { g.font = `500 ${size}px ${FONT}`; const w = g.measureText(t).width + size * 1.5; if (X + w > right) { X = x; y += size * 2.3; } this.rr(X, y, w, size * 1.85, 9); g.fillStyle = "#dfe7eb"; g.fill(); this.text(t, X + w / 2, y + size * .97, size, 500, INK, "center"); X += w + 12; } return y + size * 1.85; }
   private get foot() { return this.H - (this.s.tall ? 188 : this.s.bar * .88); }
+  /** The banner: the picture runs off the top of the screen, a hairline under it. */
+  private banner(q: Project, w: number, h: number) { const g = this.g; g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); this.art(q, 0, 0, w, h, true); g.restore(); }
   private wide(q: Project) {
-    const { W } = this, m = W * .066, set = this.form === "set", iw = set ? 540 : Math.min(470, W * .34), ih = set ? 304 : 264, top = set ? 66 : 40, tx = m + iw + 44, tw = W - tx - m;
-    this.frame(q, m, top, iw, ih); let y = this.block(q.title, tx, top - 4, tw, 52, 800, "#36434b", 130, 1.16); y = this.block(q.kicker, tx, y + 8, tw, 29, 500, "#11789f", 90, 1.3); this.text(q.year, tx, y + 22, 26, 500, SOFT); if (set) { this.chips(q, tx, y + 54, W - m, 22); this.block(q.desc, m, top + ih + 40, W - m * 2, 32, 500, INK, this.foot - top - ih - 70); } else this.block(q.desc, tx, y + 48, tw, 29, 500, INK, this.foot - y - 70);
+    const g = this.g, { W } = this, m = 64;
+    if (!q.img) { let y = this.block(q.title, m, 72, W - m * 2, 56, 500, INK, 140, 1.16); y = this.block(q.kicker, m, y + 12, W - m * 2, 30, 500, LINK, 90, 1.3); this.text(q.year, m, y + 28, 28, 500, SOFT); y = this.block(q.desc, m, y + 76, W - m * 2, 32, 500, INK, this.foot - y - 140); this.text(q.tags.join(", "), m, y + 36, 26, 500, SOFT); return; }
+    if (this.form === "set") {
+      const iw = 768, ih = 432, tx = iw + 48, tw = W - tx - 48; this.banner(q, iw, ih); g.fillStyle = "#cdd5da"; g.fillRect(0, ih, W, 2); g.fillRect(iw, 0, 2, ih);
+      let y = this.block(q.title, tx, 56, tw, 56, 500, INK, 140, 1.16); y = this.block(q.kicker, tx, y + 12, tw, 30, 500, LINK, 90, 1.3); this.text(q.year, tx, y + 28, 28, 500, SOFT);
+      const end = this.block(q.desc, m, ih + 36, W - m * 2, 32, 500, INK, this.foot - ih - 108, 1.42); this.text(q.tags.join(", "), m, Math.min(end + 36, this.foot - 36), 26, 500, SOFT, "left", W - m * 2);
+    } else { const iw = W * .44, tx = iw + 44, tw = W - tx - 60; this.banner(q, iw, this.foot); let y = this.block(q.title, tx, 40, tw, 50, 500, INK, 120, 1.16); y = this.block(q.kicker, tx, y + 8, tw, 29, 500, LINK, 80, 1.3); this.text(q.year, tx, y + 22, 26, 500, SOFT); this.block(q.desc, tx, y + 48, tw, 29, 500, INK, this.foot - y - 68); }
   }
   private tall(q: Project) {
-    const { W } = this, m = 44, w = W - m * 2, ih = Math.min(w * .5625, this.H * .27); this.frame(q, m, 44, w, ih); let y = this.block(q.title, m, ih + 76, w, 62, 800, "#36434b", 150, 1.16); y = this.block(q.kicker, m, y + 6, w, 36, 500, "#11789f", 100, 1.3); this.text(q.year, m, y + 24, 32, 500, SOFT); y += 62;
-    const end = this.block(q.desc, m, y, w, 38, 500, INK, this.foot - y - 24); if (end + 90 < this.foot) this.chips(q, m, end + 24, W - m, 28);
+    const { W } = this, m = 44, w = W - m * 2, ih = q.img ? Math.min(W * .5625, this.H * .3) : 20; if (q.img) this.banner(q, W, ih); let y = this.block(q.title, m, ih + 36, w, 62, 500, INK, 150, 1.16); y = this.block(q.kicker, m, y + 8, w, 36, 500, LINK, 100, 1.3); this.text(q.year, m, y + 28, 32, 500, SOFT); y += 72;
+    const end = this.block(q.desc, m, y, w, 38, 500, INK, this.foot - y - 24); if (end + 70 < this.foot) this.text(q.tags.join(", "), m, end + 40, 32, 500, SOFT, "left", w);
   }
   private buttons(q: Project, live: boolean) {
     const g = this.g, { W, H } = this, y = this.foot, tall = this.s.tall, bw = tall ? 380 : 360, bh = tall ? 112 : Math.min(98, (H - y) * .62), gap = tall ? 52 : 50, by = tall ? y + 38 : y + (H - y - bh) / 2 + 4; g.fillStyle = "#d3dade"; g.fillRect(0, y, W, H - y); g.fillStyle = BLUE; g.fillRect(0, y - 3, W, 6);
     const list: [string, string][] = q.link ? [["back", "Back"], ["start", "Start"]] : [["back", "Back"]];
-    list.forEach(([id, label], i) => { const x = W / 2 - (list.length * bw + (list.length - 1) * gap) / 2 + i * (bw + gap), on = this.hover === id; this.rr(x, by, bw, bh, 49); g.fillStyle = on ? "#e3f6fd" : "#fff"; g.fill(); g.strokeStyle = BLUE; g.lineWidth = on ? 9 : 5; g.stroke(); this.text(label, x + bw / 2, by + bh / 2 + 2, 42, 800, INK, "center"); if (live) this.hits.push({ x, y: by - 10, w: bw, h: bh + 20, id }); });
+    list.forEach(([id, label], i) => { const x = W / 2 - (list.length * bw + (list.length - 1) * gap) / 2 + i * (bw + gap), on = this.hover === id; this.rr(x, by, bw, bh, 49); g.fillStyle = on ? "#e3f6fd" : "#fff"; g.fill(); g.strokeStyle = BLUE; g.lineWidth = on ? 9 : 5; g.stroke(); this.text(label, x + bw / 2, by + bh / 2 + 2, 42, 500, INK, "center"); if (live) this.hits.push({ x, y: by - 10, w: bw, h: bh + 20, id }); });
   }
   dispose() { this.texture.dispose(); }
 }

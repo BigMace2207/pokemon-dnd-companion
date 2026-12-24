@@ -45,8 +45,8 @@ export default function Loader({ load, onSkip }: { load: number; onSkip: () => v
             <div className="flame"><svg viewBox="0 0 38 60" width="38" height="60"><path fill="#f08a2c" d="M19 60C6 60 0 51 0 41 0 27 14 19 19 0c5 19 19 27 19 41 0 10-6 19-19 19z" /><path fill="#ffe9b4" d="M19 59c-6 0-9-4-9-9 0-7 6-11 9-20 3 9 9 13 9 20 0 5-3 9-9 9z" /></svg></div>
             <svg className="iron" viewBox="0 0 120 172" width="120" height="172"><path d="M60 0v10M42 30c0-13 8-20 18-20s18 7 18 20M34 42l10-12h32l10 12zM36 42v92M84 42v92M60 42v14M28 134h64l6 14H22z" /></svg></div>
         </div>
-        <p className="board">Mason Allen</p>
       </div>
+      <p className="board">Mason Allen</p>
       <button type="button" className="quiet" onClick={onSkip}>Skip to the plain list</button>
     </div>
   );

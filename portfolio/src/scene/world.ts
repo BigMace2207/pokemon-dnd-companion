@@ -10,7 +10,7 @@ import { Vfx } from "./vfx";
 import { sound, type Sound } from "../sound";
 
 /** Projects with an object of their own in the hut, by their id in data.ts. */
-export type Prop = "quire" | "wandering" | "brain" | "nova" | "xr" | "donuts" | "canal";
+export type Prop = "quire" | "wandering" | "brain" | "nova" | "xr" | "canal";
 export type View = "outside" | "inside" | "tv" | "dnd" | "boombox" | "phone" | "cv" | Prop;
 /** Things that just do something when you touch them. */
 export type Toy = "rod" | "bell" | "chair" | "stove";
@@ -40,7 +40,6 @@ const SHOTS: Record<View, Shot> = {
   brain: { pos: v(-1.02, 1.95, -.72), look: v(-1.92, .98, -1.66), fov: 42, wide: .95, room: "in", drag: "orbit", back: "inside", yaw: [-.4, .4], pitch: [-.15, .2] },
   nova: { pos: v(-.42, 1.68, -2.78), look: v(-.62, 1.3, -3.55), fov: 36, wide: .5, room: "in", drag: "orbit", back: "inside", yaw: [-.5, .5], pitch: [-.2, .3] },
   xr: { pos: v(1.32, 2.02, -.72), look: v(2.34, 1.9, -.46), fov: 42, wide: .66, room: "in", drag: "orbit", back: "inside", yaw: [-.35, .35], pitch: [-.2, .2] },
-  donuts: { pos: v(1.66, 1.98, -.8), look: v(2.18, 1.5, -.4), fov: 38, wide: .5, room: "in", drag: "orbit", back: "inside", yaw: [-.4, .4], pitch: [-.15, .2] },
   canal: { pos: v(1.62, 1.84, -2.02), look: v(2.36, 1.6, -1.88), fov: 42, wide: .66, room: "in", drag: "orbit", back: "inside", yaw: [-.45, .45], pitch: [-.15, .2] },
 };
 const TV_FULL = .92, TV_IDLE = .58;   // how bright the television is when you're at it, and from across the room
@@ -65,7 +64,6 @@ export const HOTSPOTS: Hotspot[] = [
   { id: "brain", label: "Second Brain", at: v(-2.0, .9, -1.66), size: v(.88, .66, .52), from: ["inside"], minor: true },
   { id: "nova", label: "Fluxdev Nova", at: v(-.66, 1.28, -3.55), size: v(.38, .38, .38), from: ["inside"], minor: true },
   { id: "xr", label: "Medical Assets", at: v(2.36, 1.93, -.42), size: v(.24, .52, .44), from: ["inside"], minor: true },
-  { id: "donuts", label: "Donuts", at: v(2.2, 1.52, -.36), size: v(.28, .16, .28), from: ["inside"], minor: true },
   { id: "canal", label: "Canal Town", at: v(2.35, 1.59, -1.86), size: v(.22, .22, .58), from: ["inside"], minor: true },
   { id: "stove", label: "Open the stove", at: v(1.93, 1.0, -3.4), size: v(.62, .8, .56), from: ["inside"], minor: true },
 ];

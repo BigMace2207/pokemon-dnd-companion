@@ -59,3 +59,10 @@ First-person walking, any `server.py` change.
 - Interface (unslop): paper tags on string for the main things and brass tacks for the small ones, Instrument Sans with Newsreader headings,
   one lamp-coloured accent. A lantern fills while loading; the list, the cards and the CV open and close with a short movement.
 - Claude's call: a sound on/off button, because the page now makes sounds.
+
+## Professional look and real artwork (asked for by Mason on 2026-12-24; replaces the older lines above where they differ)
+- Page: smooth cream paper and flat dark oak, one amber main button, a small brass pin on the labels. In the television view the page's own buttons turn white and blue too.
+- Channels show each project's real artwork or a real screenshot (`public/img/<id>-tile.webp`, `<id>.webp`); the drawn logos are gone. Canal Town has no picture, so its channel is plain.
+- FluxDev D&D is three channels: the hub, Cosmos Dungeons and Cosmos Pokémon.
+- Taken out: Mega Slime Factory, Donuts (its plate stays in the hut, no longer clickable), Pong, PyGame & PyOpenGL, Unreal Practice Tasks, Quake-style Prototype,
+  Fry Me to the Moon, Characters & Scene, UI Kit, Chat Tycoon, Cute Kitchen, Blender Library.

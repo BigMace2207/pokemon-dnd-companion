@@ -36,7 +36,7 @@ export default function BoomboxPanel({ open, controls, onPlaying }: { open: bool
       {has && <iframe ref={frame} className="engine" title="Spotify player (controlled by the boombox)" src={embedSrc(song!.spotify)} width="300" height="80" allow="autoplay; encrypted-media" tabIndex={-1} aria-hidden="true" />}
       <Show when={open}>
         <section className="card song" aria-label="A song I like">
-          {song && !has ? <p>No song in the boombox yet.</p> : (
+          {song && !has ? <p>No song in the boombox yet</p> : (
             <>
               <div className="song-row">
                 <button type="button" className="play" onClick={toggle} disabled={!deck.ready} aria-label={deck.playing ? `Pause ${title}` : `Play ${title}`}>

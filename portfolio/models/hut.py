@@ -23,7 +23,7 @@ M = {n: kit.mat(n, c, metallic=m, roughness=r) for n, c, m, r in [
     ("PhoneDark", "#5e1512", 0, .3), ("Cream", "#efe2c8", 0, .5), ("Paper", "#f2ead8", 0, .9), ("CVPaper", "#f7f3ea", 0, .9),
     ("MapPaper", "#d9c594", 0, .9), ("ScreenRed", "#6f2626", 0, .7), ("DiceRed", "#c0392f", 0, .2), ("DiceBlue", "#2f58b0", 0, .2),
     ("Steel", "#9aa0a6", .9, .35), ("Iron", "#24221f", .7, .55), ("Stone", "#7d8386", 0, .8), ("Speaker", "#1b1b1e", .1, .6),
-    ("Mesh", "#2a2a2e", .4, .6), ("WoodFurn", "#7d5632", 0, .6), ("WoodLoose", "#6d4c30", 0, .65), ("WoodWorn", "#6b5a47", 0, .8), ("Bakelite", "#2a1a12", 0, .4), ("Brass", "#8a6a34", .9, .4),
+    ("Mesh", "#2a2a2e", .4, .6), ("WoodFurn", "#7d5632", 0, .6), ("WoodLoose", "#6d4c30", 0, .65), ("WoodWorn", "#6b5a47", 0, .8), ("Bakelite", "#2a1a12", 0, .4), ("Brass", "#8a6a34", .9, .4), ("BrassOld", "#5f4a28", .8, .6), ("Crust", "#8a5526", 0, .8), ("Crumb", "#d8b27c", 0, .95), ("Sun", "#e9a043", 0, .4),
     ("Copper", "#8a4a2c", .9, .35), ("Tin", "#7d8078", .9, .5), ("Ivory", "#d8cba8", 0, .4), ("Ceramic", "#cdbfa2", 0, .35), ("Rope", "#8f7a55", 0, .95), ("Leather", "#5a3520", 0, .6), ("Linen", "#d8ccb4", 0, .95),
     ("Wool", "#4a5340", 0, .95), ("Curtain", "#6d2a22", 0, .95), ("Rug", "#7c2a20", 0, .95), ("Quilt", "#8a6a34", 0, .95), ("Pages", "#ecdcb8", 0, .9), ("Canvas", "#888888", 0, .8), ("Glass", "#c8dcd8", 0, .05),
     ("GlassGreen", "#4d6b4a", 0, .08), ("CanalGlass", "#4f8fa6", 0, .08), ("Dough", "#b87a3c", 0, .7), ("IcingPink", "#d98a9a", 0, .3), ("IcingDark", "#3c2014", 0, .25), ("Herb", "#4c5a34", 0, .9), ("Wax", "#e8d9b0", 0, .5), ("Ash", "#77736c", 0, 1),
@@ -238,9 +238,13 @@ tv += [C("d%d" % i, .021, .022, sides=20, loc=(x, -.208, .145), rot=(90, 0, 0), 
 tv += [B("s%d" % i, (.012, .012, .035), (.02 + i * .022, -.2, .145), mat=M["Brass"]) for i in range(11)]
 tv += [B("f%d" % i, (.05, .05, .04), (x, y, .02), mat=M["Bakelite"]) for i, (x, y) in enumerate(((-.3, -.12), (.3, -.12), (-.3, .14), (.3, .14)))]
 tv += [C("ab", .045, .035, r2=.03, sides=20, loc=(0, .08, .675), mat=M["Bakelite"])] + [T("a%d" % i, [(s * .01, .08, .69), (s * .2, .1, 1.02)], .003, sides=6, curved=False, mat=M["Brass"]) for i, s in enumerate((-1, 1))]
-tv += [B("fr%d" % i, a, b, mat=M["Brass"], bevel=.003) for i, (a, b) in enumerate((((.7, .012, .012), (0, -.196, .665)), ((.7, .012, .012), (0, -.196, .108)), ((.012, .012, .56), (-.347, -.196, .387)), ((.012, .012, .56), (.347, -.196, .387))))]
+tv += [B("fr%d" % i, a, b, mat=M["BrassOld"], bevel=.003) for i, (a, b) in enumerate((((.7, .012, .012), (0, -.196, .665)), ((.7, .012, .012), (0, -.196, .108)), ((.012, .012, .56), (-.347, -.196, .387)), ((.012, .012, .56), (.347, -.196, .387))))]
 place("TV", tv, (0, 3.62, DECK + .5)); quad("TVScreen", .6, .45, (0, 3.62 - .178, DECK + .5 + .41), (90, 0, 0), "TVGlass", .022, 24, 18)
-led = quad("TVLed", .008, .008, (.29, 3.62 - .202, DECK + .645), (90, 0, 0), "Led")
+def lamp(name, loc, rotz=0):
+    """A little pilot light: a round lens in a metal rim. The name's own mesh glows; the rim is a part of its own."""
+    kit.lathe(name + "Rim", [(.0034, .0012), (.0044, .0016), (.0056, .001), (.006, 0), (.0034, 0), (.0034, .0012)], sides=24, loc=loc, rot=(90, 0, rotz), mat=M["BrassOld"])
+    return kit.sphere(name, .0036, 18, 10, loc=loc, rot=(90, 0, rotz), scale=(1, 1, .55), mat=M["Led"])
+led = lamp("TVLed", (.29, 3.62 - .2, DECK + .645))
 
 # the Wii, 44 x 157 x 215 mm, standing in its tilted grey cradle
 w = [B("b", (.044, .2, .157), (0, 0, .094), mat=M["Ivory"], bevel=.0035, segments=3), B("g", (.0405, .017, .153), (0, -.1, .094), mat=M["Ivory"], bevel=.003),
@@ -271,7 +275,7 @@ for n, x in (("SpeakerL", -.195), ("SpeakerR", .195)):
 for n, x in (("ReelL", -.031), ("ReelR", .031)):   # the cassette's reels, each round its own middle
     c = kit.join(n, [C("r", .0145, .006, sides=20, loc=(0, 0, 0), rot=(90, 0, 0), mat=M["Ivory"])] + [B("t", (.0022, .002, .009), (.0075 * math.sin(a), -.0036, .0075 * math.cos(a)), (0, math.degrees(a), 0), mat=M["Bakelite"]) for a in (0, 2 * math.pi / 3, 4 * math.pi / 3)]); c.location = (x, -.0942, .108); c.parent = box
 c = kit.join("Needle", [B("nd", (.003, .003, .03), (0, 0, 0), mat=M["DiceRed"])]); c.location = (.02, -.0868, .2); c.parent = box
-quad("Led", .007, .007, (-2.24 + .0885, 2.25 + .11, SHELF + .2), (90, 0, 90), "Led")
+lamp("Led", (-2.24 + .0885, 2.25 + .11, SHELF + .2), 90)
 
 # wall phone, front -Y, back at y 0
 ph = [B("p", (.16, .05, .235), (0, -.03, 0), mat=M["PhoneRed"], bevel=.016, segments=4), B("q", (.13, .03, .16), (0, -.062, -.022), mat=M["PhoneRed"], bevel=.012, segments=3),

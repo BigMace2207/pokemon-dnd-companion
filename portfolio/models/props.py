@@ -95,10 +95,10 @@ def bucket(x, y, z, rz=0, tilt=0, lying=False):
     h = T("h", [(-.145, 0, .235), (-.12, .03, .31), (0, .05, .365), (.12, .03, .31), (.145, 0, .235)] if not lying else [(-.145, 0, .235), (-.13, .1, .25), (0, .17, .255), (.13, .1, .25), (.145, 0, .235)], .009, sides=8, mat=M["Rope"])
     return moved([staves("b", [(.105, 0), (.145, .25)], 14, "WoodWorn", thick=.014), hoop(.111, .03, .022, r2=.1145), hoop(.136, .19, .022, r2=.1395), h], (x, y, z), (tilt, 0, rz))
 def coil(x, y, z, r0, turns, layers, thick=.014):
-    pts = []; n = turns * layers * 16
-    for i in range(n): t = i / n * layers; k = t % 1; k = k if int(t) % 2 == 0 else 1 - k; a = 2 * pi * i / 16; r = r0 + k * thick * 2.05 * turns + R.uniform(-.004, .004); pts.append((x + cos(a) * r, y + sin(a) * r, z + thick * (1 + int(t) * 1.7) + R.uniform(-.002, .003)))
+    pts = []; n = turns * layers * 24
+    for i in range(n): t = i / n * layers; k = t % 1; k = k if int(t) % 2 == 0 else 1 - k; a = 2 * pi * i / 24; r = r0 + k * thick * 2.05 * turns + R.uniform(-.004, .004); pts.append((x + cos(a) * r, y + sin(a) * r, z + thick * (1 + int(t) * 1.7) + R.uniform(-.002, .003)))
     e = pts[-1]; pts += [(e[0] + .06, e[1] - .08, z + thick * 1.6), (e[0] + .05, e[1] - .2, z + thick), (e[0] - .06, e[1] - .27, z + thick)]
-    return T("coil", pts, thick, sides=6, curved=False, mat=M["Rope"])
+    return T("coil", pts, thick, sides=9, curved=False, mat=M["Rope"])
 def swag(a, b, drop, r=.015, n=14): a, b = V(a), V(b); return T("sw", [tuple(a.lerp(b, i / n) - V((0, 0, drop * (1 - (2 * i / n - 1) ** 2)))) for i in range(n + 1)], r, sides=7, mat=M["Rope"])
 def wraps(x, y, z, r, n=4, t=.014): return T("wr", [(x + cos(a) * r, y + sin(a) * r, z + a / (2 * pi) * t * 1.9) for a in (2 * pi * i / 14 for i in range(n * 14 + 1))], t, sides=6, curved=False, mat=M["Rope"])
 
@@ -208,7 +208,12 @@ pin += [T("cr0", [(-2.1, .13, 2.55), (-1.0, .13, 2.55)], .009, sides=8, curved=F
 
 # --- iron stove on a stone hearth, kettle, flue through the roof
 SX, SY = 1.93, 3.4
-slab = [kit.rock("hs%d" % i, .2, 2, .12, i, (SX - .27 + (i % 3) * .27, SY - .28 + (i // 3) * .28, IZ + .012), scale=(.86, .86, .16), mat=M["Stone"]) for i in range(9)]; pin += slab
+flag = {(a, b): ((a - 1.5) * .29 + (R.uniform(-.03, .03) if 0 < a < 3 else R.uniform(-.008, .008)), (b - 1.5) * .3 + (R.uniform(-.03, .03) if 0 < b < 3 else R.uniform(-.008, .008))) for a in range(4) for b in range(4)}   # nine flagstones cut to fit one another, a joint between them
+def stone(a, b):
+    c = [flag[a, b], flag[a + 1, b], flag[a + 1, b + 1], flag[a, b + 1]]; m = (sum(q[0] for q in c) / 4, sum(q[1] for q in c) / 4); s = [(q[0] - m[0], q[1] - m[1]) for q in c]; cut = []
+    for i, q in enumerate(s): p_, n_ = s[i - 1], s[(i + 1) % 4]; e = R.uniform(.07, .16); cut += [tuple((q[j] + (o[j] - q[j]) * e) * .955 for j in (0, 1)) for o in (p_, n_)]   # each corner knocked off
+    return kit.prism("hs%d%d" % (a, b), cut, .044 + R.uniform(-.003, .003), loc=(SX + m[0], SY + m[1], IZ - .004), mat=M["Stone"], bevel=.009)
+slab = [stone(a, b) for a in range(3) for b in range(3)]; pin += slab
 body = B("sb", (.5, .42, .46), (SX, SY, IZ + .38), mat=M["Iron"], bevel=.02, segments=3); kit.cut(body, kit.apply(B("h", (.3, .3, .24), (SX, SY - .15, IZ + .38))))
 pin += [body, B("st", (.58, .5, .03), (SX, SY, IZ + .625), mat=M["Iron"], bevel=.008), B("sp", (.54, .46, .025), (SX, SY, IZ + .16), mat=M["Iron"], bevel=.006), C("h1", .09, .008, sides=28, loc=(SX - .12, SY - .02, IZ + .643), mat=M["Iron"], bevel=.002)]
 pin += [kit.lathe("lg%d" % i, [(.026, 0), (.014, .05), (.022, .12), (.034, .15)], sides=12, loc=(SX + a * .21, SY + b * .17, IZ + .02), mat=M["Iron"]) for i, (a, b) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))]
@@ -240,8 +245,8 @@ def books(x, y, z, n, along="x", back=1, lean=False):
         x += w + .003 + (.02 if t else 0); ph = h
     return out_
 pin += [tankard(-.72, 3.83, SZ, 200), tankard(-.56, 3.8, SZ, 330, "Tin"), tankard(-.38, 3.84, SZ, 250), tankard(.98, 3.82, SZ, 210)] + candle(.36, 3.8, SZ, .1) + candle(.47, 3.84, SZ, .06, .018) + books(.56, 3.84, SZ, 7, lean=True)
-pin += [tankard(-.55 + i * .26 + .06, 3.84, SZ - .245, 0, m, 1.0, 0) for i, m in ((0, "WoodLoose"), (1, "Tin"), (3, "WoodLoose"), (4, "Tin"), (5, "WoodLoose"))]
-for o in pin[-5:]: o.rotation_euler = (0, math.radians(-78), math.radians(4))
+pin += [tankard(-.55 + i * .26 + .043, 3.87, SZ - .1955, 0, m, 1.0, 0) for i, m in ((0, "WoodLoose"), (1, "Tin"), (3, "WoodLoose"), (4, "Tin"), (5, "WoodLoose"))]
+for o in pin[-5:]: o.rotation_euler = (0, math.radians(-78), math.radians(4))   # hung by the handle on the pegs under the shelf (furniture.py)
 pin += [kit.lathe("jg", [(.055, 0), (.085, .06), (.08, .14), (.042, .19), (.05, .235), (.043, .235), (.036, .19), (0, .18)], sides=30, loc=(-.13, 3.82, SZ), mat=M["Ceramic"]), T("jh", [(-.09, 3.82, SZ + .21), (-.03, 3.82, SZ + .2), (-.03, 3.82, SZ + .12), (-.055, 3.82, SZ + .08)], .009, sides=8, mat=M["Ceramic"]), kit.lathe("bt", [(.036, 0), (.037, .13), (.014, .17), (.013, .225), (.017, .23), (0, .23)], sides=24, loc=(.12, 3.84, SZ), mat=M["GlassGreen"]), kit.lathe("bt2", [(.03, 0), (.031, .1), (.012, .13), (.011, .18), (.014, .185), (0, .185)], sides=24, loc=(.22, 3.8, SZ), mat=M["Leather"])]
 # --- bookcase, wall cloak and hat, hanging herbs, garlic and pans
 pin += books(QX - .47, .19, FZ + .445, 13, lean=True) + books(QX + .1, .19, FZ + .445, 6) + books(QX - .46, .19, FZ + .075, 9, lean=True) + candle(QX + .12, .19, FZ + .845, .12, .02)
@@ -259,7 +264,17 @@ def pan(y, z, r, mat): return moved([kit.lathe("p", [(r * .8, 0), (r, .035), (r 
 pin += [pan(2.82, 1.95, .1, "Copper"), pan(3.02, 1.86, .075, "Copper")]
 # --- counter: basin, jug, loaf and knife, jars on the shelf; a cask on its cradle by the window
 pin += [kit.lathe("bs", [(.072, 0), (.128, .06), (.135, .065), (.123, .062), (.068, .01), (0, .01)], sides=34, loc=(2.2, .965, KZ), mat=M["Ceramic"]), kit.lathe("ju", [(.05, 0), (.07, .06), (.062, .14), (.045, .19), (.054, .22), (.047, .22), (.038, .19), (0, .18)], sides=26, loc=(2.378, .8, KZ), mat=M["Tin"])]
-lf = kit.sphere("lf", .5, 26, 16, loc=(2.15, .675, KZ + .058), rot=(0, 0, 82), scale=(.12, .23, .1), mat=M["Dough"]); [setattr(v.co, "z", v.co.z * (1 + .16 * max(0, sin(v.co.y * 22 + v.co.x * 9)) * (v.co.z > .1))) for v in lf.data.vertices]; pin += [lf, B("cb", (.2, .3, .016), (2.155, .64, KZ + .0085), (0, 0, 82), mat=M["WoodLoose"], bevel=.004), B("kb", (.024, .15, .002), (2.105, .574, KZ + .0235), (0, 0, 88), mat=M["Steel"]), B("kh", (.022, .085, .014), (2.2205, .57, KZ + .0238), (0, 0, 88), mat=M["Leather"], bevel=.004)]
+lf = kit.sphere("lf", 1, 72, 44, mat=M["Crust"]); lf.data.materials.append(M["Crumb"])   # a hand-shaped loaf, flat underneath. Its rings run across it and are laid along three slashes, so the cuts have clean edges
+cuts = (-.46, 0, .46); ends = (.64, .7, .76, .82, .88, .93, .97, .99); rings_ = sorted([s * e for e in ends for s in (-1, 1)] + [c + d for c in cuts for d in (-.14, -.1, -.06, -.035, 0, .035, .06, .1, .14)])
+zs = sorted({round(v_.co.z, 5) for v_ in lf.data.vertices}); ring_y = dict(zip(zs, [-1] + rings_ + [1])); assert len(zs) == len(rings_) + 2; open_ = set()
+for v_ in lf.data.vertices:
+    x0, y0, z0 = v_.co; y = ring_y[round(z0, 5)]; q = math.hypot(x0, y0) or 1; r_ = (1 - abs(y) ** 2.5) ** .5; x, up = x0 / q * r_, -y0 / q * r_; c = min(cuts, key=lambda k: abs(y - k)); s = y - c; top_ = max(0, min(1, up * 2.5)); lens = max(.1, 1 - (x / .7) ** 2) ** .6
+    if up > .2 and abs(x) < .68 and abs(s) < .061: open_.add(v_.index)
+    up = max(up, -.5) + top_ * lens * (-.13 * math.exp(-(s / .045) ** 2) + .07 * math.exp(-((abs(s) - .1) / .035) ** 2)); y += top_ * .3 * x * (1 - y * y) + (top_ * s * (lens - 1) if abs(s) < .061 else 0)
+    v_.co = (x * .06 + .001 * noise_(y * 4, up * 4), y * .112, up * .052)
+for f in lf.data.polygons: f.material_index = int(all(i in open_ for i in f.vertices))
+kit.smooth(lf, 80); lf.location = (2.15, .675, KZ + .0165 + .52 * .052); lf.rotation_euler = (0, 0, math.radians(82))
+pin += [lf, B("cb", (.2, .3, .016), (2.155, .64, KZ + .0085), (0, 0, 82), mat=M["WoodLoose"], bevel=.004), B("kb", (.024, .15, .002), (2.105, .574, KZ + .0235), (0, 0, 88), mat=M["Steel"]), B("kh", (.022, .085, .014), (2.2205, .57, KZ + .0238), (0, 0, 88), mat=M["Leather"], bevel=.004)]
 pin += [kit.lathe("sj%d" % i, [(.04, 0), (.046, .02), (.046, .1), (.036, .12), (.038, .135), (0, .14)], sides=24, loc=(2.35, .74 + i * .13, 1.873), mat=M[m]) for i, m in enumerate(("Ceramic", "GlassGreen", "Copper", "Ceramic"))]
 pin += [barrel((1.52, .16, FZ + .47), (-90, 0, 0), .62, .84), C("tp", .009, .06, sides=10, loc=(1.52, .72, FZ + .36), rot=(90, 0, 0), mat=M["Brass"]), B("tq", (.05, .01, .012), (1.52, .735, FZ + .385), mat=M["Brass"], bevel=.003)]
 cr = Batch("cr", "WoodLoose", .003)
@@ -282,14 +297,14 @@ lid = [ld.done()] + [T("lb%d" % i, [(x_, y + .215, z + .024) for y, z in arc], .
 o = kit.join("ChestLid", lid); o.data.transform(Matrix.Translation((0, -.43, 0))); o.location = (CX, CY + .215, FZ + .322)
 # Fluxdev Nova: a brass orrery beside the television
 NX, NY, NZ = -.66, 3.55, DECK + .5
-place("Nova", [kit.lathe("b", [(.085, 0), (.09, .012), (.05, .03), (.018, .045), (.012, .12), (.016, .165), (.008, .17), (.008, .24)], sides=30, mat=M["Brass"]), T("rg", [(.17 * cos(t), .17 * sin(t), .165) for t in (2 * pi * i / 40 for i in range(40))], .005, sides=8, closed=True, mat=M["Brass"]), kit.sphere("sn", .034, 22, 14, loc=(0, 0, .262), mat=M["Dial"])] + [T("sp%d" % i, [(.012 * cos(a), .012 * sin(a), .155), (.17 * cos(a), .17 * sin(a), .165)], .003, sides=6, curved=False, mat=M["Brass"]) for i, a in enumerate(2 * pi * k / 3 for k in range(3))] + [C("tk%d" % i, .004, .016, sides=8, loc=(.17 * cos(2 * pi * i / 12), .17 * sin(2 * pi * i / 12), .175), mat=M["Brass"]) for i in range(12)], (NX, NY, NZ))
+place("Nova", [kit.lathe("b", [(.085, 0), (.09, .012), (.05, .03), (.018, .045), (.012, .12), (.016, .165), (.008, .17), (.008, .24)], sides=30, mat=M["Brass"]), T("rg", [(.17 * cos(t), .17 * sin(t), .165) for t in (2 * pi * i / 40 for i in range(40))], .005, sides=8, closed=True, mat=M["Brass"]), kit.sphere("sn", .034, 22, 14, loc=(0, 0, .262), mat=M["Sun"])] + [T("sp%d" % i, [(.012 * cos(a), .012 * sin(a), .155), (.17 * cos(a), .17 * sin(a), .165)], .003, sides=6, curved=False, mat=M["Brass"]) for i, a in enumerate(2 * pi * k / 3 for k in range(3))] + [C("tk%d" % i, .004, .016, sides=8, loc=(.17 * cos(2 * pi * i / 12), .17 * sin(2 * pi * i / 12), .175), mat=M["Brass"]) for i in range(12)], (NX, NY, NZ))
 for i, (r, z, k, m) in enumerate(((.075, .2, .013, "Copper"), (.115, .215, .017, "PhoneRed"), (.15, .228, .015, "CanalBlue"))): a = i * 2.2; place("Orb%d" % i, [T("a", [(0, 0, z), (r * cos(a), r * sin(a), z), (r * cos(a), r * sin(a), .262)], .0025, sides=6, curved=False, mat=M["Brass"]), kit.sphere("o", k, 18, 12, loc=(r * cos(a), r * sin(a), .262), mat=M[m])], (NX, NY, NZ))
 # Medical Assets: the medicine cabinet over the counter
 cab = Batch("cb", "WoodLoose", .003)
 for s in (-1, 1): cab.box((.15, .018, .46), (-.075, s * .19, 0))
 for z in (-.22, 0, .22): cab.box((.15, .38, .016), (-.075, 0, z))
-cab.box((.012, .38, .46), (-.006, 0, 0)); mb = [cab.done()]
-for i, (y, z, r, h, m) in enumerate(((-.12, -.21, .026, .1, "GlassGreen"), (-.05, -.21, .022, .13, "Leather"), (.03, -.21, .03, .08, "Ceramic"), (.11, -.21, .024, .12, "GlassGreen"), (-.1, .01, .03, .07, "Ceramic"), (0, .01, .022, .12, "GlassGreen"), (.1, .01, .028, .1, "Copper"))): mb.append(kit.lathe("v%d" % i, [(r, 0), (r, h * .65), (r * .4, h * .8), (r * .4, h), (0, h)], sides=18, loc=(-.075, y, z), mat=M[m]))
+cab.box((.012, .38, .46), (-.006, 0, 0)); mb = [cab.done()] + [B("bk%d" % i, (.003, .36, .2), (-.0135, 0, z), mat=M["Cream"]) for i, z in enumerate((-.11, .11))]   # painted inside, so what is on the shelves can be seen
+for i, (y, z, r, h, m) in enumerate(((-.12, -.21, .026, .1, "GlassGreen"), (-.05, -.21, .022, .13, "Leather"), (.03, -.21, .03, .08, "Ceramic"), (.11, -.21, .024, .12, "GlassGreen"), (-.1, .01, .03, .07, "Ceramic"), (0, .01, .022, .12, "GlassGreen"), (.1, .01, .028, .1, "Copper"))): mb.append(kit.lathe("v%d" % i, [(r, 0), (r, h * .65), (r * .96, h * .72), (r * .72, h * .78), (r * .42, h * .82), (r * .4, h * .95), (r * .5, h * .955), (r * .5, h), (0, h)], sides=36, loc=(-.075, y, z), mat=M[m]))
 place("Cabinet", mb, (2.45, .42, 1.93))
 dr = [B("d", (.018, .4, .47), (0, .2, 0), mat=M["WoodLoose"], bevel=.004), B("d2", (.008, .3, .36), (-.011, .2, 0), mat=M["Cream"], bevel=.003), B("x1", (.006, .05, .17), (-.017, .2, .02), mat=M["PaintGreen"], bevel=.001), B("x2", (.006, .17, .05), (-.0172, .2, .02), mat=M["PaintGreen"], bevel=.001), kit.sphere("k", .012, 12, 8, loc=(-.022, .37, -.03), mat=M["Brass"])]
 place("CabinetDoor", dr, (2.29, .22, 1.93))

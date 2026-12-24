@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HOTSPOTS, isToy, World, type Quality, type Spot, type View } from "./scene/world";
 import type { TVAction, TVMenu } from "./scene/tvmenu";
-import { CVSheet, ContactCard, DndCard, PlainList, ProjectCard, Show } from "./Panels";
+import { CVSheet, ContactCard, PlainList, ProjectCard, Show } from "./Panels";
 import Loader from "./Loader";
 import { Hand, TVScreen } from "./Television";
 import { setSound, soundOn } from "./sound";
@@ -14,9 +14,9 @@ function quality(): Quality {
   const q = new URLSearchParams(location.search).get("q"); if (q === "high" || q === "medium" || q === "low") return q;
   const small = Math.min(screen.width, screen.height) < 600, touch = matchMedia("(pointer: coarse)").matches; return small ? "low" : touch || navigator.hardwareConcurrency <= 4 ? "medium" : "high";
 }
-const PLACE: Record<View, string> = { outside: "Outside the hut", inside: "Inside the hut", tv: "The television: my projects", dnd: "The D&D table", boombox: "The boombox", phone: "The phone", cv: "My CV", quire: "The spellbook: Quire", wandering: "The painting: Wandering", brain: "The chest: Second Brain", nova: "The orrery: Fluxdev Nova", xr: "The medicine cabinet: Medical Assets", donuts: "The doughnuts: Donuts", canal: "The town in a bottle: Canal Town" };
+const PLACE: Record<View, string> = { outside: "Outside the hut", inside: "Inside the hut", tv: "The television: my projects", dnd: "The D&D table", boombox: "The boombox", phone: "The phone", cv: "My CV", quire: "The spellbook: Quire", wandering: "The painting: Wandering", brain: "The chest: Second Brain", nova: "The orrery: Fluxdev Nova", xr: "The medicine cabinet: Medical Assets", canal: "The town in a bottle: Canal Town" };
 const small = () => Math.min(innerWidth, innerHeight) < 600;
-const Tack = () => <i className="tack" aria-hidden="true" />;
+const Pin = () => <i className="pin" aria-hidden="true" />;
 
 export default function App() {
   const canvas = useRef<HTMLCanvasElement>(null), world = useRef<World | null>(null), song = useRef<SongControls | null>(null);
@@ -64,8 +64,8 @@ export default function App() {
 
   const playing = useCallback((on: boolean) => world.current?.setPlaying(on), []);
   if (lost) return <main className="flat"><h1 className="sr">Mason Allen, portfolio</h1><PlainList note="The 3D hut couldn't start on this device, so here is everything in it." /></main>;
-  const project = PROJECTS[view], tags = HOTSPOTS.map((h) => (
-    <button key={h.id} ref={(el) => { world.current?.setTag(h.id, el); }} type="button" className={h.minor ? "tag minor" : "tag"} data-hover={hover === h.id} data-id={h.id} aria-label={h.label} tabIndex={h.from.includes(view) ? 0 : -1} onClick={() => pick(h.id)}><span>{h.label}</span>{h.minor && <Tack />}</button>
+  const project = PROJECTS[view === "dnd" ? "hub" : view], tags = HOTSPOTS.map((h) => (
+    <button key={h.id} ref={(el) => { world.current?.setTag(h.id, el); }} type="button" className={h.minor ? "tag minor" : "tag"} data-hover={hover === h.id} data-id={h.id} aria-label={h.label} tabIndex={h.from.includes(view) ? 0 : -1} onClick={() => pick(h.id)}><span>{h.label}</span>{h.minor && <Pin />}</button>
   ));
   return (
     <main className="stage" data-view={view} data-hand={onTV && !list} data-full={full} data-channel={full && channel}>
@@ -80,8 +80,8 @@ export default function App() {
         <button type="button" className="btn plain" onClick={() => world.current?.goto("phone")}>Contact<span className="wide"> me</span></button>
         <button type="button" className="btn plain" onClick={() => setList(true)}>All links</button></div></header>
       {view !== "outside" && <button type="button" className="btn plain back" onClick={back}>{onTV && channel ? "Back to channels" : view === "inside" ? "Go outside" : "Step back"}</button>}
-      {ready && !moved && <p className="hint">Drag to look around. {matchMedia("(pointer: coarse)").matches ? "Tap" : "Click"} the hut to go in.</p>}
-      <Show when={view === "phone"}><ContactCard /></Show><Show when={view === "dnd"}><DndCard /></Show><Show when={view === "cv"} ms={420}><CVSheet onClose={back} /></Show><Show when={!!project}>{project && <ProjectCard key={project.id} of={project} />}</Show>
+      {ready && !moved && <p className="hint">Drag to look around, {matchMedia("(pointer: coarse)").matches ? "tap" : "click"} the hut to go in</p>}
+      <Show when={view === "phone"}><ContactCard /></Show><Show when={view === "cv"} ms={420}><CVSheet onClose={back} /></Show><Show when={!!project}>{project && <ProjectCard key={project.id} of={project} />}</Show>
       <BoomboxPanel open={view === "boombox"} controls={song} onPlaying={playing} />
       <Show when={!ready} ms={900}><Loader load={load} onSkip={() => setList(true)} /></Show>
       <Show when={list} ms={320}><PlainList onClose={() => setList(false)} /></Show>
