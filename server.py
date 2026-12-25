@@ -316,6 +316,66 @@ def save_portfolio_config(spotify, title=""):
         os.replace(tmp, path)
 
 
+# --- Page visits (GET /api/visits) -------------------------------------------------------------------------------
+# How many visits fluxdev.org/portfolio and /dnd get: a total and a count per day (UTC), for the owner's phone widget. Only
+# counts are kept, in a small file of their own next to the save file. Who visited is never written down: to count someone
+# reloading as one visit, a hash with a salt that lasts as long as this process is held in memory for half an hour.
+VISIT_PAGES = {"/portfolio": "portfolio", "/portfolio/": "portfolio", "/dnd": "dnd"}
+VISIT_KEEP_DAYS = 90
+VISIT_GAP = 30 * 60             # seconds: the same browser on the same page again within this is the same visit
+VISIT_BOTS = re.compile(r"bot|crawl|spider|slurp|preview|monitor|curl|wget|python|headless|facebookexternalhit|^$", re.I)
+VISITS_LOCK = threading.Lock()
+_VISIT_SALT = os.urandom(16)
+_VISIT_SEEN = {}                # {hash: time last seen}
+
+
+def _visits_path():
+    return STATE_FILE.parent / "visits.json"
+
+
+def load_visits():
+    try:
+        raw = json.loads(_visits_path().read_text(encoding="utf-8"))
+        raw = raw if isinstance(raw, dict) else {}
+    except (OSError, ValueError):
+        raw = {}
+    out = {}
+    for page in ("portfolio", "dnd"):
+        rec = raw.get(page) if isinstance(raw.get(page), dict) else {}
+        days = rec.get("days") if isinstance(rec.get("days"), dict) else {}
+        out[page] = {"total": rec.get("total") if isinstance(rec.get("total"), int) else 0,
+                     "days": {d: n for d, n in days.items() if isinstance(n, int)}}
+    return out
+
+
+def count_visit(page, ip, agent, now=None):
+    """Adds one visit to a page, unless it is a bot or the same browser again within VISIT_GAP. Never raises: a full disk
+    must not stop the page itself from loading."""
+    if VISIT_BOTS.search(agent or ""):
+        return False
+    now = time.time() if now is None else now
+    key = hashlib.sha256(_VISIT_SALT + f"{page}|{ip}|{agent}".encode("utf-8", "replace")).digest()
+    with VISITS_LOCK:
+        for old in [k for k, t in _VISIT_SEEN.items() if now - t > VISIT_GAP]:
+            del _VISIT_SEEN[old]
+        again = key in _VISIT_SEEN
+        _VISIT_SEEN[key] = now
+        if again:
+            return False
+        try:
+            data = load_visits()
+            rec, day = data[page], time.strftime("%Y-%m-%d", time.gmtime(now))
+            rec["total"] += 1
+            rec["days"][day] = rec["days"].get(day, 0) + 1
+            rec["days"] = dict(sorted(rec["days"].items())[-VISIT_KEEP_DAYS:])
+            tmp = _visits_path().with_suffix(".tmp")
+            tmp.write_text(json.dumps(data), encoding="utf-8")
+            os.replace(tmp, _visits_path())
+        except OSError:
+            return False
+    return True
+
+
 # --- Saved hub pages ---------------------------------------------------------
 # A page put away from the hub (with what's on it) used to live only in that browser's localStorage. Now it is kept per
 # account and per campaign in its own small file (never the save file, which is rewritten whole every few seconds), so
@@ -1722,6 +1782,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/api/"):
             return self._api_get()
+        page = VISIT_PAGES.get(self.path.split("?")[0])
+        if page and "from=widget" not in self.path:   # (the owner opening it from the widget isn't a visit)
+            count_visit(page, self._client_ip(), self.headers.get("User-Agent", ""))
         if self._download_route():
             return None
         if not static_path_allowed(self.path):
@@ -2473,6 +2536,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._send_json(list_quire())   # public: it only describes Quire's downloads
         if parts[1:] == ["portfolio"]:
             return self._send_json(portfolio_config())   # public: the portfolio page's song
+        if parts[1:] == ["visits"]:
+            return self._send_json({"today": time.strftime("%Y-%m-%d", time.gmtime()), "pages": load_visits()})   # public: counts only
         if len(parts) >= 2 and parts[1] == "auth":
             return self._auth_get(parts)
         if len(parts) >= 2 and parts[1] == "files":

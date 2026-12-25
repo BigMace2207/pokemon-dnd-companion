@@ -150,6 +150,47 @@ class AppDownloads(ServerCase):
             self.assertEqual(call(self.base, "GET", path)[0], 404, path)
 
 
+class PageVisits(ServerCase):
+    """GET /api/visits: counts for /portfolio and /dnd, and nothing about who visited."""
+    PHONE = {"User-Agent": "Mozilla/5.0 (iPhone)"}
+
+    def setUp(self):
+        super().setUp()
+        server._VISIT_SEEN.clear()
+
+    def visits(self):
+        status, out = call(self.base, "GET", "/api/visits")
+        self.assertEqual(status, 200)
+        return out
+
+    def test_starts_at_zero(self):
+        self.assertEqual(self.visits()["pages"], {"portfolio": {"total": 0, "days": {}}, "dnd": {"total": 0, "days": {}}})
+
+    def test_counts_each_page_once_per_visitor(self):
+        for path in ("/portfolio", "/portfolio/", "/dnd"):
+            call(self.base, "GET", path, headers=self.PHONE)
+        call(self.base, "GET", "/dnd", headers={"User-Agent": "Mozilla/5.0 (Windows)"})
+        out = self.visits()
+        self.assertEqual(out["pages"]["portfolio"], {"total": 1, "days": {out["today"]: 1}})
+        self.assertEqual(out["pages"]["dnd"], {"total": 2, "days": {out["today"]: 2}})
+
+    def test_bots_and_the_widget_are_not_visits(self):
+        call(self.base, "GET", "/dnd", headers={"User-Agent": "Googlebot/2.1"})
+        call(self.base, "GET", "/dnd?from=widget", headers=self.PHONE)
+        self.assertEqual(self.visits()["pages"]["dnd"]["total"], 0)
+
+    def test_back_after_the_gap_counts_again_and_old_days_drop_off(self):
+        for day in range(server.VISIT_KEEP_DAYS + 5):
+            self.assertTrue(server.count_visit("dnd", "1.2.3.4", "Mozilla/5.0", now=1_800_000_000 + day * 86400))
+        rec = server.load_visits()["dnd"]
+        self.assertEqual((rec["total"], len(rec["days"])), (server.VISIT_KEEP_DAYS + 5, server.VISIT_KEEP_DAYS))
+
+    def test_the_file_holds_no_address_and_is_not_served(self):
+        server.count_visit("dnd", "203.0.113.9", "Mozilla/5.0")
+        self.assertNotIn("203.0.113.9", server._visits_path().read_text())
+        self.assertEqual(call(self.base, "GET", "/visits.json")[0], 404)
+
+
 class AppSignIn(ServerCase):
     """Google won't sign anyone in inside the desktop app's embedded window, so the app opens the browser: the browser says which
     account a one-off code belongs to, and the app trades its secret for a session of its own."""
