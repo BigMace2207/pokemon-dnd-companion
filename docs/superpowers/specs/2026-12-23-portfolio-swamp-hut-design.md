@@ -32,7 +32,7 @@ Procedural noise, normal maps, roughness maps, ambient occlusion, soft direction
 volumetric fog, emissive bloom. Each gets a switch in dev (`?fx=`) so it can be compared on and off.
 
 ## How (Claude's calls)
-- Models are scripts in `portfolio/models/`, built with Blender into GLB files, zipped (`.glb.gz`) and unzipped by the page. AO and lamplight are baked in Cycles to a second UV set.
+- Models are scripts in `portfolio/models/`, built with Blender into GLB files, packed (`.pack.gz`, see `pack_glb.py`) and unpacked by the page. AO and lamplight are baked in Cycles to a second UV set.
 - Textures ship as separate files, never inside the GLB: loading embedded ones needs `connect-src blob:`, which the site's CSP forbids.
   No WASM decoders for the same reason.
 - React for the panels, plain Three.js for the scene. `@react-three/fiber` and the planet's libraries go.
@@ -62,7 +62,22 @@ First-person walking, any `server.py` change.
 
 ## Professional look and real artwork (asked for by Mason on 2026-12-24; replaces the older lines above where they differ)
 - Page: smooth cream paper and flat dark oak, one amber main button, a small brass pin on the labels. In the television view the page's own buttons turn white and blue too.
-- Channels show each project's real artwork or a real screenshot (`public/img/<id>-tile.webp`, `<id>.webp`); the drawn logos are gone. Canal Town has no picture, so its channel is plain.
+- Channels show each project's real artwork or a real screenshot (`public/img/<id>-tile.webp`, `<id>.webp`); the drawn logos are gone. Canal Town was taken out in the next round.
 - FluxDev D&D is three channels: the hub, Cosmos Dungeons and Cosmos Pokémon.
 - Taken out: Mega Slime Factory, Donuts (its plate stays in the hut, no longer clickable), Pong, PyGame & PyOpenGL, Unreal Practice Tasks, Quake-style Prototype,
   Fry Me to the Moon, Characters & Scene, UI Kit, Chat Tycoon, Cute Kitchen, Blender Library.
+
+## How it was built, and ways to hire (asked for by Mason on 2026-12-24, plan approved the same day)
+- "How I built this" (`src/scene/studio.ts`): the hut fades to grey blocks, floods blue, is traced in white and flattens into a drawing, which is a page of a workbook on a desk in a
+  game studio. 12 seconds, skippable, played backwards to return; with reduced motion it cuts straight there. The studio is a picture taken from one seat in Blender (`models/studio.py`),
+  stood up in layers at their real distances; only the desk and the workbook are models. Bright morning light.
+- The workbook (`src/scene/workbook.ts`, words in `src/pages.ts`) has ten spreads, credits last, with a line that Claude Code helped. Its pictures are taken from the real scene (`models/book_shots.py`).
+- Every object, channel and page has an address after the `#` (`src/routes.ts`). A shared link shows `public/img/share.jpg`.
+- "Hire me" (best three projects, CV, email), a case study for each main project, code samples, a skill filter, a tour of about 30 seconds, a devlog in a notebook on the porch table.
+- Code samples: public code and Quire only, and nothing about the server or its security.
+- Short films on the FluxDev D&D and Quire channels. The medical models turn as pictures (`models/spin.py`); the model files are never published.
+- Letters go through the box by the door to `/api/portfolio/letter`, which emails the owner and keeps nothing. Opened projects are counted by `/api/portfolio/seen`: a number per project per day,
+  nothing about the visitor, not counted under Do Not Track, shown only in the admin console.
+- The pinboard for quotes stays hidden until there are real ones (`QUOTES` in `src/data.ts`). Never invent one.
+- First load: phones get half-size pictures, the inside's pictures come after the hut is up, the models are packed to under half, and the server gzips the page's code.
+- Taken out: Canal Town.

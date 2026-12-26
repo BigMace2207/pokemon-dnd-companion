@@ -39,6 +39,7 @@ Then open the printed "On your network" URL on any device connected to the
 same Wi-Fi / router as this computer.
 """
 import copy
+import gzip
 import hashlib
 import hmac
 import http.server
@@ -314,6 +315,59 @@ def save_portfolio_config(spotify, title=""):
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps({"spotify": spotify, "title": title}), encoding="utf-8")
         os.replace(tmp, path)
+
+
+# How often each project on the portfolio is opened: one number per project per day, in its own small file, and nothing about
+# who opened it (no address, no cookie, no account). Only ids on this list count, so a stranger can't fill the file.
+# Shown in the admin console. The ids are the ones in portfolio/src/data.ts.
+PORTFOLIO_IDS = ("visit", "hub", "dnd5e", "pokemon", "quire", "wandering", "brain", "nova", "xr", "fluxdev", "portfolio")
+PORTFOLIO_LETTERS_A_DAY = 40   # everyone together, so a flood can't use up the email provider's allowance
+_LETTERS = []
+ZIPPED = {}  # the portfolio's code, gzipped once: file name -> (when the file changed, its bytes)
+
+
+def portfolio_seen():
+    """{"2026-12-24": {"visit": 3, "quire": 1}, ...}"""
+    try:
+        raw = json.loads((STATE_FILE.parent / "portfolio_seen.json").read_text(encoding="utf-8"))
+        return {str(d): {k: int(n) for k, n in v.items() if k in PORTFOLIO_IDS} for d, v in raw.items()}
+    except FileNotFoundError:
+        return {}
+
+
+def count_portfolio(what):
+    path = STATE_FILE.parent / "portfolio_seen.json"
+    with PORTFOLIO_LOCK:
+        days = portfolio_seen()   # an unreadable file raises, and is left as it is rather than started again
+        day = days.setdefault(time.strftime("%Y-%m-%d", time.gmtime()), {})
+        day[what] = day.get(what, 0) + 1
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(days), encoding="utf-8")
+        os.replace(tmp, path)
+
+
+def portfolio_counts():
+    """What the admin console shows: today, the last 30 days and all time, most opened first."""
+    try:
+        days = portfolio_seen()
+    except (OSError, ValueError, AttributeError, TypeError):
+        return []
+    today, month = time.strftime("%Y-%m-%d", time.gmtime()), time.strftime("%Y-%m-%d", time.gmtime(time.time() - 29 * 86400))
+    rows = [{"id": k, "today": days.get(today, {}).get(k, 0), "month": sum(v.get(k, 0) for d, v in days.items() if d >= month),
+             "all": sum(v.get(k, 0) for v in days.values())} for k in PORTFOLIO_IDS]
+    return sorted(rows, key=lambda row: (row["id"] != "visit", -row["all"]))
+
+
+def clean_letter(data):
+    """(name, email, message) from the portfolio's letter form, or None if a part is missing or too long. Line breaks are taken out
+    of the name and address, so neither can add anything to the email's own headers."""
+    parts = [data.get(k) for k in ("name", "email", "message")]
+    if not all(isinstance(p, str) for p in parts):
+        return None
+    name, email, message = " ".join(parts[0].split()), parts[1].strip(), parts[2].strip()
+    if not (1 <= len(name) <= 80 and 10 <= len(message) <= 4000 and len(email) <= 160 and re.fullmatch(r"[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+", email)):
+        return None
+    return name, email, message
 
 
 # --- Saved hub pages ---------------------------------------------------------
@@ -1652,6 +1706,96 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     # ---------------- API ----------------
 
+    def _portfolio_post(self, what, data):
+        """What anyone reading the portfolio may send: a letter to the owner, or "this project was opened"."""
+        key = f"portfolio-{what}:{self._client_key()}"
+        if rate_blocked(key, 3 if what == "letter" else 60):
+            return self._send_json({"error": "That's a lot of letters at once. Please wait a few minutes."}, 429)
+        if what == "seen":
+            if data.get("id") not in PORTFOLIO_IDS:
+                return self._send_json({"error": "unknown id"}, 400)
+            rate_fail(key)
+            try:
+                count_portfolio(data["id"])
+            except (OSError, ValueError, AttributeError, TypeError) as e:
+                print(f"WARNING: couldn't count a portfolio visit: {e}")
+            return self._send_json({"ok": True})
+        letter = clean_letter(data)
+        if not letter:
+            return self._send_json({"error": "Please check your name, email address and letter."}, 400)
+        rate_fail(key)
+        if data.get("website"):
+            return self._send_json({"ok": True})   # a box people can't see: only a robot fills it in, and it needn't know
+        now = time.time()
+        with PORTFOLIO_LOCK:
+            _LETTERS[:] = [t for t in _LETTERS if now - t < 86400]
+            room = len(_LETTERS) < PORTFOLIO_LETTERS_A_DAY
+            if room:
+                _LETTERS.append(now)
+        if not (room and mailer.configured() and ADMIN_EMAILS):
+            return self._send_json({"error": "letters are not set up"}, 503)
+        name, email, message = letter
+        text = f"{message}\n\n--\nFrom {name}, {email}\nSent from the letter box on your portfolio. Answer to the address above: replying to this email won't reach them."
+        if not mailer.send(sorted(ADMIN_EMAILS)[0], f"A letter from {name}", text):
+            return self._send_json({"error": "The post isn't getting through right now, so your letter wasn't sent."}, 502)
+        return self._send_json({"ok": True})
+
+    def _send_part(self):
+        """Part of a video, for "Range: bytes=a-b". Safari won't play a video from a server that can't do this. True if it was sent."""
+        m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", "").strip())
+        path = Path(self.translate_path(self.path))
+        if not m or m.groups() == ("", "") or path.suffix.lower() != ".mp4" or not path.is_file():
+            return False
+        size = path.stat().st_size
+        a, b = m.groups()
+        start = int(a) if a else max(0, size - int(b))
+        end = min(int(b), size - 1) if a and b else size - 1
+        if start > end:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return True
+        with open(path, "rb") as f:
+            f.seek(start)
+            body = f.read(end - start + 1)
+        self.send_response(206)
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+        return True
+
+    def _send_zipped(self):
+        """The portfolio's scripts and styles, gzipped for browsers that take it: about a third of the size, which a phone notices.
+        True if it was sent. Nothing about the visitor is in these files, so squeezing them gives nothing away."""
+        path = Path(self.translate_path(self.path))
+        if path.suffix not in (".js", ".css") or path.parent != ROOT / "assets" / "portfolio" or not path.is_file():
+            return False
+        if "gzip" not in self.headers.get("Accept-Encoding", ""):
+            return False
+        changed = path.stat().st_mtime_ns
+        stamp = self.date_time_string(path.stat().st_mtime)
+        if self.headers.get("If-Modified-Since") == stamp:
+            self.send_response(304)
+            self.send_header("Vary", "Accept-Encoding")
+            self.end_headers()
+            return True
+        if ZIPPED.get(path.name, (0,))[0] != changed:
+            ZIPPED[path.name] = (changed, gzip.compress(path.read_bytes(), 9))
+        body = ZIPPED[path.name][1]
+        self.send_response(200)
+        self.send_header("Content-Type", self.guess_type(str(path)))
+        self.send_header("Content-Encoding", "gzip")
+        self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Last-Modified", stamp)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+        return True
+
     def _download_route(self, head=False):
         """fluxdev.org/download (the page) and /download/files/<name> (a build). True if this request was one of them."""
         path = unquote(self.path.split("?")[0])
@@ -1726,6 +1870,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return None
         if not static_path_allowed(self.path):
             return self.send_error(404)
+        if self.headers.get("Range") and self._send_part():
+            return None
+        if self._send_zipped():
+            return None
         return super().do_GET()
 
     def do_HEAD(self):
@@ -2327,7 +2475,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         except OSError:
             disk = None
         return {
-            "accounts": accounts, "campaigns": campaigns, "archived": archived, "perms": PERMS, "mail": mailer.describe(),
+            "accounts": accounts, "campaigns": campaigns, "archived": archived, "perms": PERMS, "mail": mailer.describe(), "portfolio": portfolio_counts(),
             "storage": {"disk": disk, "files": len(all_files), "fileBytes": sum(f["size"] for f in all_files),
                         "books": sum(1 for f in all_files if f["kind"] == "book"), "maps": sum(1 for f in all_files if f["kind"] == "map"),
                         "stateBytes": STATE_FILE.stat().st_size if STATE_FILE.exists() else 0},
@@ -2700,6 +2848,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._files_post(parts, data)
         if len(parts) >= 2 and parts[1] == "admin":
             return self._admin_post(parts, data)
+        if parts[1:] in (["portfolio", "letter"], ["portfolio", "seen"]):
+            return self._portfolio_post(parts[2], data)   # public: anyone reading the portfolio
 
         # ---- Campaign management (not scoped to an existing campaign) ----
         if parts[1:] == ["campaigns"]:

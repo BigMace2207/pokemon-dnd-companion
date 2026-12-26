@@ -317,13 +317,21 @@ def donut(x, y, z, rz, icing):
     for i in range(22): a, k = R.uniform(0, 6.28), R.uniform(.022, .043); h = math.sqrt(max(0, .0215 ** 2 - (k - .032) ** 2)); p.append(C("s%d" % i, .0011, .006, sides=5, loc=(cos(a) * k, sin(a) * k, h + .0006), rot=(90, 0, R.uniform(0, 180)), mat=M[R.choice(("Ivory", "CanalBlue", "BookRed", "Dial"))]))
     return moved(p, (x, y, z), (R.uniform(-4, 4), R.uniform(-4, 4), rz))
 place("Donuts", [kit.lathe("p", [(.06, 0), (.115, .012), (.118, .016), (.06, .006), (0, .006)], sides=40, mat=M["Ceramic"]), donut(-.045, .03, .027, 10, "IcingPink"), donut(.05, .035, .027, 80, "IcingDark"), donut(.0, -.052, .027, 200, "IcingPink"), donut(.004, .006, .064, 300, "IcingDark")], (2.2, .36, KZ))
-# Canal Town: a town in a bottle on the sill
-town = [C("ck", .034, .05, sides=18, loc=(0, -.262, 0), rot=(90, 0, 0), mat=M["Dough"]), B("wt", (.05, .3, .006), (0, .03, -.036), mat=M["CanalBlue"])]
-for i in range(18): s = -1 if i % 2 else 1; h = R.uniform(.03, .085) * (1 - abs(i / 17 - .5) * .7); town.append(B("h%d" % i, (.028, .026, h), (s * R.uniform(.028, .042), -.1 + (i // 2) * .031, -.035 + h / 2), mat=M[R.choice(("BookTan", "BookRed", "BookBlue", "Linen", "PaintGreen"))])); town.append(kit.prism("r%d" % i, [(-.017, 0), (.017, 0), (0, .014)], .028, loc=(town[-1].location.x, town[-1].location.y + .014, -.035 + h), rot=(90, 0, 0), mat=M["Curtain" if i % 3 else "BookBlue"]))
-town += [B("bg%d" % i, (.05, .012, .005), (0, -.05 + i * .1, -.022), mat=M["Stone"]) for i in range(2)] + [B("lt%d" % i, (.004, .004, .006), (R.choice((-.022, .022)), -.09 + i * .028, -.015 + (i % 3) * .012), mat=M["Dial"]) for i in range(9)]
-gl = kit.lathe("gl", [(0, -.2), (.066, -.198), (.074, -.185), (.075, .1), (.06, .15), (.03, .185), (.027, .24), (.032, .245), (.032, .255), (.026, .255)], sides=36, rot=(90, 0, 0), mat=M["Glass"])
-cd = [kit.prism("cd%d" % i, [(-.09, 0), (.09, 0), (.075, .05), (.05, .025), (0, .014), (-.05, .025), (-.075, .05)], .02, loc=(0, y + .01, -.09), rot=(90, 0, 0), mat=M["WoodLoose"], bevel=.003) for i, y in enumerate((-.1, .12))]
-place("Canal", town + [gl] + cd, (2.35, 1.86, 1.496 + .09), 180)
+# the letter box on the wall under the bell: a tin box with a sloped lid, a brass flap over its slot, and the letter that goes in
+LX, LY, LZ = -.86, -.03, DECK + .74
+pout += [kit.prism("lb", [(-.004, -.15), (-.104, -.15), (-.104, .075), (-.004, .12)], .24, loc=(LX - .12, LY, LZ), rot=(90, 0, 90), mat=M["PaintGreen"], bevel=.006),
+    kit.prism("ld", [(0, .124), (-.118, .073), (-.118, .085), (0, .137)], .262, loc=(LX - .131, LY, LZ), rot=(90, 0, 90), mat=M["PaintGreen"], bevel=.003),
+    B("lp", (.03, .02, .36), (LX, LY - .001, LZ - .03), mat=M["WoodLoose"], bevel=.003), B("sl", (.17, .003, .02), (LX, LY - .1045, LZ + .022), mat=M["PlasticBlack"]), B("lk", (.02, .004, .03), (LX, LY - .106, LZ - .09), mat=M["Brass"], bevel=.002)]
+place("LetterFlap", [B("f", (.186, .004, .036), (0, -.003, -.018), mat=M["Brass"], bevel=.0015), C("h", .004, .186, sides=10, rot=(0, 90, 0), mat=M["Brass"])], (LX, LY - .1085, LZ + .042))
+place("Letter", [B("e", (.15, .1, .0022), (0, 0, 0), mat=M["Paper"], bevel=.0008), C("w", .011, .002, sides=16, loc=(0, 0, .0018), mat=M["Curtain"])], (LX, LY - .175, LZ + .022))
+# the devlog: a cloth-bound notebook on the porch table, beside the CV. Its cover turns about the spine
+NW, NH, NX, NY, NZ = .125, .176, 1.335, -1.5, DECK + .7525
+pout.append(moved([B("bk", (NW, NH, .003), (NW / 2, 0, .0015), mat=M["BookBlue"], bevel=.001), B("pg", (NW - .006, NH - .008, .009), (NW / 2 - .001, 0, .0075), mat=M["Paper"], bevel=.0006), B("sp", (.004, NH, .0135), (-.001, 0, .0068), mat=M["BookBlue"], bevel=.0015)] + [B("ln", (NW - .03, .0009, .0004), (NW / 2 + .002, .062 - i * .0125, .0121), mat=M["BookBlue"]) for i in range(10)], (NX, NY, NZ), (0, 0, 6)))
+place("LogCover", [B("cv", (NW, NH, .003), (NW / 2, 0, .0015), mat=M["BookBlue"], bevel=.001), B("lb", (.062, .034, .0006), (NW / 2, .03, .0032), mat=M["Paper"]), B("el", (.004, NH + .001, .0008), (NW - .014, 0, .0032), mat=M["Curtain"])], (NX, NY, NZ + .0132), 6)
+# the pinboard on the left wall, for what people have said. The page hides it until there is something real to pin up
+cork = [B("ck", (.008, .62, .42), (.006, 0, 0), mat=M["Dough"])] + [B("fr%d" % i, s_, p_, mat=M["WoodLoose"], bevel=.002) for i, (s_, p_) in enumerate((((.022, .666, .022), (.012, 0, .221)), ((.022, .666, .022), (.012, 0, -.221)), ((.022, .022, .42), (.012, .322, 0)), ((.022, .022, .42), (.012, -.322, 0))))]
+for y_, z_, w_, h_, a_, m_ in ((-.18, .05, .17, .2, 3, "Paper"), (.05, .07, .18, .15, -4, "Linen"), (.215, -.03, .14, .2, 2, "Paper"), (.0, -.12, .15, .11, 5, "Paper"), (-.2, -.13, .13, .08, -3, "Linen")): cork += [B("nt", (.0012, w_, h_), (.0118, y_, z_), (a_, 0, 0), mat=M[m_]), kit.sphere("pn", .006, 12, 8, loc=(.0165, y_, z_ + h_ / 2 - .014), mat=M["Curtain"])]
+place("Pinboard", cork, (-2.446, 1.42, 2.12))
 for i, o in enumerate(slab): kit.smooth(o, 50)
 exec(compile((__import__("pathlib").Path(__file__).parent / "decor.py").read_text(encoding="utf8"), "decor.py", "exec"))
 static += soft

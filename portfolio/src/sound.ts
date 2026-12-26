@@ -45,6 +45,7 @@ const SOUNDS = {
   lid: () => creak(.42, .07, 330),
   paper: () => { noise({ len: .16, vol: .09, f: 2600, to: 5200, q: .7, attack: .05 }); noise({ at: .13, len: .22, vol: .06, f: 4200, to: 1900, q: .7, attack: .05 }); },
   // Quire's spellbook
+  letter: () => { noise({ len: .2, vol: .08, f: 2600, to: 4800, q: .7, attack: .05 }); noise({ at: .62, len: .16, vol: .12, f: 1900, to: 700, q: 1 }); noise({ at: 1.28, len: .05, vol: .28, f: 1500, q: 4 }); tone({ f: 210, at: 1.3, len: .12, vol: .09 }); },
   cover: () => { creak(.3, .03, 190); noise({ at: .05, len: .5, vol: .07, f: 420, to: 1500, q: .8, attack: .2 }); noise({ at: .72, len: .12, vol: .3, f: 150, q: 1 }); },
   flick: () => noise({ len: .17, vol: .08, f: 1700, to: 4600, q: .8, attack: .07 }),
   deal: () => { noise({ len: .07, vol: .10, f: 3200, to: 1800, q: 1.2, attack: .004 }); noise({ at: .3, len: .035, vol: .09, f: 900, q: 1.4, attack: .002 }); },

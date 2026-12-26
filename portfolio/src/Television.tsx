@@ -2,17 +2,17 @@ import { useEffect, useRef, type RefObject } from "react";
 import { TVMenu, type TVAction } from "./scene/tvmenu";
 
 /** The television on a phone: the same menu, drawn at the phone's own resolution over the whole screen instead of onto a small set in the scene. */
-export function TVScreen({ menu, reduced, onAction, onChannel, onReady }: { menu: RefObject<TVMenu | null>; reduced: boolean; onAction: (a: TVAction) => void; onChannel: (open: boolean) => void; onReady: () => void }) {
-  const box = useRef<HTMLDivElement>(null), calls = useRef({ onAction, onChannel, onReady }); calls.current = { onAction, onChannel, onReady };
+export function TVScreen({ menu, reduced, first, onAction, onChannel, onReady }: { menu: RefObject<TVMenu | null>; reduced: boolean; first: string | null; onAction: (a: TVAction) => void; onChannel: (id: string | null) => void; onReady: () => void }) {
+  const box = useRef<HTMLDivElement>(null), calls = useRef({ onAction, onChannel, onReady }); calls.current = { onAction, onChannel, onReady }; const open = useRef(first);
   useEffect(() => {
-    const m = new TVMenu(reduced, "screen"), el = box.current!, c = m.canvas; menu.current = m; m.active = true; m.onAction = (a) => calls.current.onAction(a); m.onChange = (p) => calls.current.onChannel(!!p); el.append(c); c.setAttribute("aria-hidden", "true");
+    const m = new TVMenu(reduced, "screen"), el = box.current!, c = m.canvas; menu.current = m; m.active = true; m.onAction = (a) => calls.current.onAction(a); m.onChange = (p) => calls.current.onChannel(p?.id ?? null); el.append(c); c.setAttribute("aria-hidden", "true");
     const fit = () => m.fit(el.clientWidth, el.clientHeight, Math.min(3, devicePixelRatio || 1)); fit(); const ro = new ResizeObserver(fit); ro.observe(el);
     let down: { x: number; id: number; far: boolean } | null = null; const at = (e: PointerEvent) => { const b = c.getBoundingClientRect(); return m.point((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); };
     const start = (e: PointerEvent) => { if (down) return; down = { x: e.clientX, id: e.pointerId, far: false }; c.setPointerCapture(e.pointerId); at(e); };
     const move = (e: PointerEvent) => { if (!down) { if (e.pointerType === "mouse") at(e); return; } if (down.id !== e.pointerId) return; const d = e.clientX - down.x; if (Math.abs(d) > 9) { down.far = true; m.leave(); } if (down.far) m.pull(d / c.clientWidth); };
     const end = (e: PointerEvent) => { if (!down || down.id !== e.pointerId) return; const d = down; down = null; if (d.far) m.pull((e.clientX - d.x) / c.clientWidth, true); else if (e.type === "pointerup") { at(e); m.press(); } if (e.pointerType !== "mouse") m.leave(); };
     c.addEventListener("pointerdown", start); c.addEventListener("pointermove", move); c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
-    let last = performance.now(), raf = requestAnimationFrame(function f(t) { m.update(Math.min(.05, (t - last) / 1000)); last = t; raf = requestAnimationFrame(f); }); m.update(0); calls.current.onReady();
+    let last = performance.now(), raf = requestAnimationFrame(function f(t) { m.update(Math.min(.05, (t - last) / 1000)); last = t; raf = requestAnimationFrame(f); }); m.update(0); if (open.current) m.tune(open.current); calls.current.onReady();
     return () => { cancelAnimationFrame(raf); ro.disconnect(); menu.current = null; m.dispose(); c.remove(); };
   }, [menu, reduced]);
   return <div ref={box} className="tv-screen" />;

@@ -225,4 +225,5 @@ if __name__ == "__main__":
         prev.paste(Image.open(OUT / f"{n}_n.webp").convert("RGB").resize((500, 500)), (i * 200, 700)) if i == 0 else None
     for n, x, w, h in (("leaf", 520, 500, 500), ("moss", 1030, 250, 500), ("map", 1290, 480, 384), ("sheet", 1780, 215, 300)):
         t = Image.open(OUT / f"{n}.webp").convert("RGBA").resize((w, h)); prev.paste(t, (x, 690), t)
+    small("wood", "wood_n", "wood_r", "bark", "bark_n", "bark_r", "ground", "ground_n", "ground_r", "cloth", "cloth_n", "wear")
     prev.save(Path(__file__).with_name("textures_preview.jpg"), quality=85)

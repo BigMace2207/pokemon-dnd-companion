@@ -73,7 +73,8 @@ for the section or route you need instead of reading them whole.
   round, with a Wii-style TV menu of projects. Text is in `src/data.ts` and `src/cv.ts` (after editing the CV: `npm run cv`, then
   `python models/cv_texture.py`), the scene in `src/scene/` (`quirebook.ts` the spellbook that opens and deals its cards, `vfx.ts` fireflies, smoke, sparks and dust: `?fx=-air`), the Blender and texture scripts that make `public/scene/` and `public/models/` in `models/`
   (`sh models/build.sh <temp folder>` rebuilds and re-bakes the hut, ~3 min). each project's pictures are `public/img/<id>-tile.webp` (its channel on the TV) and `<id>.webp` (its page), `src/sound.ts` every sound (made in code),
-  `src/Loader.tsx` the loading screen (dusk over the swamp, drawn in code). In `models/`: `figures.py` the D&D miniatures, `decor.py` the room's decorations.
+  `src/Loader.tsx` the loading screen (dusk over the swamp, drawn in code), `src/routes.ts` the addresses after the `#`, `src/story.ts` case studies, code samples (never the server or its security) and devlog,
+  `src/scene/studio.ts` + `workbook.ts` "How I built this" (hut to blueprint to a workbook in a studio; its words in `src/pages.ts`). Letters and visit counts are `/api/portfolio/letter` and `/seen`. In `models/`: `figures.py` the D&D miniatures, `decor.py` the room's decorations, `studio.py` the studio, `book_shots.py` the workbook's pictures.
   `?fx=-fog,-bloom,...` switches single effects off, `?q=high|medium|low` fixes the quality. `cd portfolio && npm install && npm run build` writes static files
   into `assets/portfolio/`, which `server.py` serves at `/portfolio`; commit the built files with the source. `portfolio/` itself
   is never served. Run the scripts with `npm run`, not `npx`: the `&` in this folder's path breaks the `.bin` shims.

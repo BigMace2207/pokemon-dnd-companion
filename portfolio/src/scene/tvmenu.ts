@@ -8,7 +8,9 @@ import { sound } from "../sound";
    (Television.tsx). Positions are in drawing units; `scale` turns them into pixels. */
 const BLUE = "#35b3e3", INK = "#3f4c55", SOFT = "#5f6d76", LINK = "#0d6f96";
 const FONT = `"M PLUS Rounded 1c", "Segoe UI", system-ui, sans-serif`;
-export type TVAction = { type: "link"; href: string } | { type: "cv" } | { type: "mail" };
+export type TVAction = { type: "link"; href: string } | { type: "cv" } | { type: "mail" } | { type: "case"; id: string } | { type: "built" };
+/** What a channel's second button does: open the project, or for this portfolio show how it was made. */
+const START = (p: Project | null): TVAction | null => (p?.link ? { type: "link", href: p.link } : p?.id === "portfolio" ? { type: "built" } : null);
 type Rect = { x: number; y: number; w: number; h: number };
 type Shape = { cols: number; rows: number; x0: number; y0: number; gap: number; bar: number; tall: boolean };
 
@@ -31,6 +33,15 @@ export class TVMenu {
     let i = this.pics.get(src); if (i) return i; const im = i = new Image(); let tries = 0; this.pics.set(src, im);
     im.onload = () => { this.dirty = true; }; im.onerror = () => { if (++tries < 4) setTimeout(() => { im.src = src; }, 500 * tries); }; im.src = src; return im;
   }
+  /** The clip of the open channel, muted and looping. It starts once the channel has grown to full size, and stops with it. */
+  private film: { id: string; v: HTMLVideoElement } | null = null;
+  private roll() {
+    const want = this.active && !this.reduced && this.t >= 1 ? this.open : null; if (this.film && this.film.id !== want?.id) { this.film.v.pause(); this.film.v.removeAttribute("src"); this.film.v.load(); this.film = null; }
+    if (want?.clip && !this.film) { const v = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true, src: want.clip }); this.film = { id: want.id, v }; void v.play().catch(() => {}); }
+    if (this.film && this.film.v.readyState >= 2 && !this.film.v.paused) this.dirty = true;
+  }
+  /** Opens a channel by its id, for a link that goes straight to it. */
+  tune(id: string) { const p = CHANNELS.find((c) => c.id === id); if (p && this.open?.id !== id) { this.page = this.at = Math.floor(CHANNELS.indexOf(p) / this.per); this.show(p); } }
   /** Fits the "screen" form to the phone: two columns upright, four across on its side. */
   fit(w: number, h: number, ratio: number) {
     const tall = h > w; this.W = tall ? 900 : (720 * w) / h; this.H = tall ? (900 * h) / w : 720; this.scale = (w * ratio) / this.W; this.canvas.width = Math.round(w * ratio); this.canvas.height = Math.round(h * ratio);
@@ -55,14 +66,17 @@ export class TVMenu {
   private run(id: string) {
     if (id === "next" || id === "prev") this.turn(id === "next" ? 1 : -1);
     else if (id === "back") this.show(null);
-    else if (id === "start" && this.open?.link) { sound("start"); this.onAction({ type: "link", href: this.open.link }); }
+    else if (id === "start") { const a = START(this.open); if (a) { sound("start"); this.onAction(a); } }
+    else if (id === "case" && this.open) { sound("select"); this.onAction({ type: "case", id: this.open.id }); }
     else if (id === "cv" || id === "mail") { sound("select"); this.onAction({ type: id }); }
     else { const p = CHANNELS.find((c) => c.id === id); if (p) this.show(p); }
   }
   private show(p: Project | null) {
     if (p) { const h = this.hits.find((b) => b.id === p.id); if (h) this.start = { x: h.x, y: h.y, w: h.w, h: h.h }; if (p.img) this.pic(p.img); }
-    sound(p ? "select" : "back"); this.open = p; this.hover = p && this.form === "set" ? (p.link ? "start" : "back") : ""; this.t = this.reduced ? 1 : 0; this.dirty = true; this.onChange(p);
+    sound(p ? "select" : "back"); this.open = p; this.hover = p && this.form === "set" ? this.keys(p).at(-1)![0] : ""; this.t = this.reduced ? 1 : 0; this.dirty = true; this.onChange(p);
   }
+  /** The buttons under an open channel, from left to right. */
+  private keys(p: Project): [string, string][] { return [["back", "Back"], ...(p.story ? [["case", "Case study"] as [string, string]] : []), ...(START(p) ? [["start", "Start"] as [string, string]] : [])]; }
   private turn(d: number) { const n = Math.max(0, Math.min(this.pages - 1, this.page + d)); if (n === this.page) return; this.page = n; if (this.reduced) this.at = n; this.hover = ""; this.dirty = true; sound("page"); }
 
   /** Keyboard: arrows, Enter, Backspace. Returns true if it used the key. Escape is left to the page unless a channel is open. */
@@ -70,7 +84,7 @@ export class TVMenu {
     const { cols, rows } = this.s;
     if (this.open) {
       if (k === "Escape" || k === "Backspace") { this.show(null); return true; }
-      if (k === "ArrowLeft" || k === "ArrowRight") { this.point_(this.hover === "start" || !this.open.link ? "back" : "start"); return true; }
+      if (k === "ArrowLeft" || k === "ArrowRight") { const ks = this.keys(this.open).map(([i]) => i), i = ks.indexOf(this.hover); this.point_(ks[Math.max(0, Math.min(ks.length - 1, i + (k === "ArrowRight" ? 1 : -1)))]); return true; }
       if (k === "Enter" || k === " ") { this.run(this.hover || "back"); return true; }
       return false;
     }
@@ -90,7 +104,7 @@ export class TVMenu {
     if (this.t < 1) { this.t = Math.min(1, this.t + dt / .42); this.dirty = true; }
     if (this.at !== this.page && !this.drag) { this.at = ease(this.at, this.page, 13, .003); this.dirty = true; }
     for (const p of CHANNELS) { const to = this.hover === p.id ? 1 : 0, v = this.lift.get(p.id) ?? 0; if (v !== to) { this.lift.set(p.id, ease(v, to, 16, .01)); this.dirty = true; } }
-    if (!this.dirty) return false;
+    this.roll(); if (!this.dirty) return false;
     this.dirty = false; this.hits = []; this.g.setTransform(this.scale, 0, 0, this.scale, 0, 0); this.g.imageSmoothingQuality = "high"; this.draw(now); if (this.form === "set") this.texture.needsUpdate = true; return true;
   }
 
@@ -164,7 +178,10 @@ export class TVMenu {
   }
   private get foot() { return this.H - (this.s.tall ? 188 : this.s.bar * .88); }
   /** The banner: the picture runs off the top of the screen, a hairline under it. */
-  private banner(q: Project, w: number, h: number) { const g = this.g; g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); this.art(q, 0, 0, w, h, true); g.restore(); }
+  private banner(q: Project, w: number, h: number) {
+    const g = this.g, f = this.film?.id === q.id && this.film.v.readyState >= 2 ? this.film.v : null; g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip();
+    if (f) { const k = Math.max(w / f.videoWidth, h / f.videoHeight), sw = w / k, sh = h / k; g.drawImage(f, (f.videoWidth - sw) / 2, (f.videoHeight - sh) / 2, sw, sh, 0, 0, w, h); } else this.art(q, 0, 0, w, h, true); g.restore();
+  }
   private wide(q: Project) {
     const g = this.g, { W } = this, m = 64;
     if (!q.img) { let y = this.block(q.title, m, 72, W - m * 2, 56, 500, INK, 140, 1.16); y = this.block(q.kicker, m, y + 12, W - m * 2, 30, 500, LINK, 90, 1.3); this.text(q.year, m, y + 28, 28, 500, SOFT); y = this.block(q.desc, m, y + 76, W - m * 2, 32, 500, INK, this.foot - y - 140); this.text(q.tags.join(", "), m, y + 36, 26, 500, SOFT); return; }
@@ -179,9 +196,8 @@ export class TVMenu {
     const end = this.block(q.desc, m, y, w, 38, 500, INK, this.foot - y - 24); if (end + 70 < this.foot) this.text(q.tags.join(", "), m, end + 40, 32, 500, SOFT, "left", w);
   }
   private buttons(q: Project, live: boolean) {
-    const g = this.g, { W, H } = this, y = this.foot, tall = this.s.tall, bw = tall ? 380 : 360, bh = tall ? 112 : Math.min(98, (H - y) * .62), gap = tall ? 52 : 50, by = tall ? y + 38 : y + (H - y - bh) / 2 + 4; g.fillStyle = "#d3dade"; g.fillRect(0, y, W, H - y); g.fillStyle = BLUE; g.fillRect(0, y - 3, W, 6);
-    const list: [string, string][] = q.link ? [["back", "Back"], ["start", "Start"]] : [["back", "Back"]];
-    list.forEach(([id, label], i) => { const x = W / 2 - (list.length * bw + (list.length - 1) * gap) / 2 + i * (bw + gap), on = this.hover === id; this.rr(x, by, bw, bh, 49); g.fillStyle = on ? "#e3f6fd" : "#fff"; g.fill(); g.strokeStyle = BLUE; g.lineWidth = on ? 9 : 5; g.stroke(); this.text(label, x + bw / 2, by + bh / 2 + 2, 42, 500, INK, "center"); if (live) this.hits.push({ x, y: by - 10, w: bw, h: bh + 20, id }); });
+    const g = this.g, { W, H } = this, y = this.foot, tall = this.s.tall, list = this.keys(q), three = list.length > 2, bw = tall ? (three ? 262 : 380) : three ? 330 : 360, bh = tall ? 112 : Math.min(98, (H - y) * .62), gap = three ? (tall ? 18 : 36) : tall ? 52 : 50, by = tall ? y + 38 : y + (H - y - bh) / 2 + 4; g.fillStyle = "#d3dade"; g.fillRect(0, y, W, H - y); g.fillStyle = BLUE; g.fillRect(0, y - 3, W, 6);
+    list.forEach(([id, label], i) => { const x = W / 2 - (list.length * bw + (list.length - 1) * gap) / 2 + i * (bw + gap), on = this.hover === id; this.rr(x, by, bw, bh, 49); g.fillStyle = on ? "#e3f6fd" : "#fff"; g.fill(); g.strokeStyle = BLUE; g.lineWidth = on ? 9 : 5; g.stroke(); this.text(label, x + bw / 2, by + bh / 2 + 2, 42, 500, INK, "center", bw - 28); if (live) this.hits.push({ x, y: by - 10, w: bw, h: bh + 20, id }); });
   }
-  dispose() { this.texture.dispose(); }
+  dispose() { this.active = false; this.roll(); this.texture.dispose(); }
 }

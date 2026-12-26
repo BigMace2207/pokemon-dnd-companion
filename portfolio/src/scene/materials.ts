@@ -20,30 +20,43 @@ export async function again<T>(get: () => Promise<T>): Promise<T> {
   for (let i = 0; ; i++) try { return await get(); } catch (e) { if (i === 2) throw e; await new Promise((r) => setTimeout(r, 400 * (i + 1))); }
 }
 
-/** One of the packed models (models/pack_glb.py): fetched zipped, unzipped by the browser. */
+/** A file from models/, fetched zipped and unzipped by the browser. */
 export async function unzip(url: string): Promise<ArrayBuffer> {
   const r = await fetch(url); if (!r.ok || !r.body) throw new Error(`${url}: ${r.status}`);
   return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }
 
-export type Textures = Record<string, THREE.Texture>;
-// name, holds colour, repeats, has a half-size copy (name_s) for phones
-const PICTURES: [name: string, srgb: boolean, tile: boolean, half?: boolean][] = [
-  ...["wood", "bark", "ground"].flatMap((n): [string, boolean, boolean][] => [[n, true, true], [`${n}_n`, false, true], [`${n}_r`, false, true]]),
-  ["plank", true, true, true], ["plank_n", false, true, true], ["plank_r", false, true, true], ["cloth", true, true], ["cloth_n", false, true], ["wear", false, true], ["quilt", true, true],
-  ...["rug", "pages", "cards", "cover", "canvas", "leaf", "moss", "map", "sheet", "cv"].map((n): [string, boolean, boolean] => [n, true, false]), ["cover_n", false, false], ["cover_r", false, false], ["light", true, false, true], ["ao", false, false, true],
-];
-export const TEXTURE_COUNT = PICTURES.length;
-export async function loadTextures(base: string, aniso: number, half: boolean, onOne: () => void): Promise<Textures> {
-  const L = new THREE.TextureLoader(), out: Textures = {};
-  await Promise.all(PICTURES.map(async ([n, srgb, tile, has]) => {
-    const t = await again(() => L.loadAsync(`${base}${n}${has && half ? "_s" : ""}.webp`));
-    t.flipY = false; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-    if (tile) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    out[n] = t; onOne();
-  }));
-  out.light.channel = out.ao.channel = 1;
+/** Puts a model back together: every number was stored as the difference from the one before it (models/pack_glb.py says how). Gives a plain GLB. */
+export function unpack(file: ArrayBuffer): ArrayBuffer {
+  const n = new DataView(file).getUint32(0, true), { pack, ...g } = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, n))) as { pack: [number, number, number, number, number][] }, src = new Uint8Array(file, 4 + n);
+  const text = new TextEncoder().encode(JSON.stringify(g)), pad = (v: number) => (v + 3) & ~3, head = pad(text.length), body = pack.reduce((s, [b, w, c]) => s + pad(b * w * c), 0), out = new ArrayBuffer(28 + head + body), d = new DataView(out);
+  [0x46546c67, 2, out.byteLength, head, 0x4e4f534a].forEach((v, i) => d.setUint32(i * 4, v, true)); new Uint8Array(out, 20, head).fill(32).set(text); d.setUint32(20 + head, body, true); d.setUint32(24 + head, 0x004e4942, true);
+  let at = 0, to = 28 + head;
+  for (const [b, w, c, unit, keep] of pack) {
+    const all = w * c, put = unit ? new Float32Array(out, to, all) : b === 1 ? new Int8Array(out, to, all) : b === 2 ? new Int16Array(out, to, all) : new Int32Array(out, to, all), scale = unit ? 1 / unit : 1;
+    for (let k = 0, i = 0; k < w; k++) { let v = 0; for (let r = 0; r < c; r++, i++) { let z = 0; for (let p = 0; p < keep; p++) z |= src[at + p * all + i] << (8 * p); v = (v + ((z >>> 1) ^ -(z & 1))) | 0; put[r * w + k] = v * scale; } }
+    at += all * keep; to += pad(b * all);
+  }
   return out;
+}
+
+export type Textures = Record<string, THREE.Texture>;
+type Picture = [name: string, srgb: boolean, tile: boolean, half?: boolean];   // name, holds colour, repeats, has a half-size copy (name_s) for phones
+const PICTURES: Picture[] = [
+  ...["wood", "bark", "ground", "plank", "cloth"].flatMap((n): Picture[] => [[n, true, true, true], [`${n}_n`, false, true, true], ...(n === "cloth" ? [] : [[`${n}_r`, false, true, true] as Picture])]), ["wear", false, true, true],
+  ...["canvas", "leaf", "moss", "sheet", "cv"].map((n): Picture => [n, true, false]), ["light", true, false, true], ["ao", false, false, true],
+];
+/** Only seen from inside, so these arrive after the hut is on screen. */
+const INSIDE: Picture[] = [["quilt", true, true], ...["rug", "pages", "cards", "cover", "map"].map((n): Picture => [n, true, false]), ["cover_n", false, false], ["cover_r", false, false]];
+export const TEXTURE_COUNT = PICTURES.length;
+/** `later` fetches the pictures for the inside and puts each one in place. Until then they are one flat colour. */
+export async function loadTextures(base: string, aniso: number, half: boolean, onOne: () => void): Promise<{ tex: Textures; later: () => Promise<void> }> {
+  const L = new THREE.TextureLoader(), out: Textures = {}, fetch_ = (n: string, has?: boolean) => again(() => L.loadAsync(`${base}${n}${has && half ? "_s" : ""}.webp`));
+  const set = (t: THREE.Texture, [n, srgb, tile]: Picture) => { t.flipY = false; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (tile) t.wrapS = t.wrapT = THREE.RepeatWrapping; out[n] = t; };
+  for (const p of INSIDE) { const c = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }), g = c.getContext("2d")!; g.fillStyle = p[0].endsWith("_n") ? "#8080ff" : p[1] ? "#4a3526" : "#b0b0b0"; g.fillRect(0, 0, 1, 1); const t = new THREE.Texture(c); set(t, p); t.needsUpdate = true; }
+  await Promise.all(PICTURES.map(async (p) => { set(await fetch_(p[0], p[3]), p); onOne(); }));
+  out.light.channel = out.ao.channel = 1;
+  return { tex: out, later: async () => { await Promise.all(INSIDE.map(async ([n]) => { const t = await fetch_(n), to = out[n]; to.dispose(); to.source = t.source; to.needsUpdate = true; })); } };
 }
 
 type Opts = { moss?: number; wet?: number; sss?: [number, string]; sway?: "leaf" | "moss" | "reed"; baked?: boolean; mottle?: boolean; tint?: number; grime?: number };

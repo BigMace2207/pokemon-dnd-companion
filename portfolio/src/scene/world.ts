@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { again, FX, loadTextures, makeMaterials, NOISE, TEXTURE_COUNT, unzip } from "./materials";
+import { again, FX, loadTextures, makeMaterials, NOISE, TEXTURE_COUNT, unpack, unzip } from "./materials";
 import { makeWater } from "./water";
 import { plant } from "./nature";
 import { Post, type Glow, type Tier } from "./post";
@@ -8,10 +8,12 @@ import { TVMenu } from "./tvmenu";
 import { QuireBook } from "./quirebook";
 import { Vfx } from "./vfx";
 import { sound, type Sound } from "../sound";
+import { QUOTES } from "../data";
+import type { Studio } from "./studio";
 
 /** Projects with an object of their own in the hut, by their id in data.ts. */
-export type Prop = "quire" | "wandering" | "brain" | "nova" | "xr" | "canal";
-export type View = "outside" | "inside" | "tv" | "dnd" | "boombox" | "phone" | "cv" | Prop;
+export type Prop = "quire" | "wandering" | "brain" | "nova" | "xr";
+export type View = "outside" | "inside" | "tv" | "dnd" | "boombox" | "phone" | "cv" | "letter" | "devlog" | "quotes" | Prop;
 /** Things that just do something when you touch them. */
 export type Toy = "rod" | "bell" | "chair" | "stove";
 export type Spot = View | Toy;
@@ -40,7 +42,9 @@ const SHOTS: Record<View, Shot> = {
   brain: { pos: v(-1.02, 1.95, -.72), look: v(-1.92, .98, -1.66), fov: 42, wide: .95, room: "in", drag: "orbit", back: "inside", yaw: [-.4, .4], pitch: [-.15, .2] },
   nova: { pos: v(-.42, 1.68, -2.78), look: v(-.62, 1.3, -3.55), fov: 36, wide: .5, room: "in", drag: "orbit", back: "inside", yaw: [-.5, .5], pitch: [-.2, .3] },
   xr: { pos: v(1.32, 2.02, -.72), look: v(2.34, 1.9, -.46), fov: 42, wide: .66, room: "in", drag: "orbit", back: "inside", yaw: [-.35, .35], pitch: [-.2, .2] },
-  canal: { pos: v(1.62, 1.84, -2.02), look: v(2.36, 1.6, -1.88), fov: 42, wide: .66, room: "in", drag: "orbit", back: "inside", yaw: [-.45, .45], pitch: [-.15, .2] },
+  letter: { pos: v(-.42, 1.86, 1.42), look: v(-.84, 1.5, .1), fov: 40, wide: .62, room: "out", drag: "orbit", back: "outside", yaw: [-.4, .4], pitch: [-.2, .2] },
+  devlog: { pos: v(1.28, 1.98, 2.02), look: v(1.33, 1.38, 1.5), fov: 40, wide: .5, room: "out", drag: "orbit", back: "outside", yaw: [-.4, .4], pitch: [-.15, .2] },
+  quotes: { pos: v(-1.32, 2.12, -1.3), look: v(-2.42, 2.12, -1.42), fov: 42, wide: .8, room: "in", drag: "orbit", back: "inside", yaw: [-.35, .35], pitch: [-.2, .2] },
 };
 const TV_FULL = .92, TV_IDLE = .58;   // how bright the television is when you're at it, and from across the room
 const DRY: View[] = ["tv", "boombox", "quire", "wandering", "brain", "nova"];   // no window in the picture, so the water needn't be drawn
@@ -52,6 +56,8 @@ export type Hotspot = { id: Spot; label: string; at: THREE.Vector3; size: THREE.
 export const HOTSPOTS: Hotspot[] = [
   { id: "inside", label: "Go inside", at: v(0, 1.75, 0), size: v(1.25, 2.3, .5), from: ["outside"] },
   { id: "cv", label: "My CV", at: v(1.7, 1.42, 1.3), size: v(1.3, .5, .8), from: ["outside"] },
+  { id: "letter", label: "Post a letter", at: v(-.86, 1.5, .12), size: v(.34, .42, .24), from: ["outside"], minor: true },
+  { id: "devlog", label: "Devlog", at: v(1.33, 1.4, 1.5), size: v(.26, .12, .22), from: ["outside"], minor: true },
   { id: "bell", label: "Ring the bell", at: v(-.86, 2.12, .2), size: v(.32, .56, .32), from: ["outside"], minor: true },
   { id: "chair", label: "Rock the chair", at: v(-1.82, 1.12, .98), size: v(.76, 1.15, .9), from: ["outside"], minor: true },
   { id: "rod", label: "Cast the line", at: v(-.72, 1.06, 4.72), size: v(.62, .95, 1.0), from: ["outside"], minor: true },
@@ -64,11 +70,11 @@ export const HOTSPOTS: Hotspot[] = [
   { id: "brain", label: "Second Brain", at: v(-2.0, .9, -1.66), size: v(.88, .66, .52), from: ["inside"], minor: true },
   { id: "nova", label: "Fluxdev Nova", at: v(-.66, 1.28, -3.55), size: v(.38, .38, .38), from: ["inside"], minor: true },
   { id: "xr", label: "Medical Assets", at: v(2.36, 1.93, -.42), size: v(.24, .52, .44), from: ["inside"], minor: true },
-  { id: "canal", label: "Canal Town", at: v(2.35, 1.59, -1.86), size: v(.22, .22, .58), from: ["inside"], minor: true },
+  ...(QUOTES.length ? [{ id: "quotes", label: "What people have said", at: v(-2.42, 2.12, -1.42), size: v(.12, .48, .68), from: ["inside"], minor: true } as Hotspot] : []),
   { id: "stove", label: "Open the stove", at: v(1.93, 1.0, -3.4), size: v(.62, .8, .56), from: ["inside"], minor: true },
 ];
 
-export type WorldEvents = { onProgress(p: number): void; onReady(): void; onView(v: View): void; onArrive(v: View): void; onMenu(a: import("./tvmenu").TVAction): void; onChannel(open: boolean): void; onHover(id: Spot | null): void; onPick(id: Spot): void; onLost(): void };
+export type WorldEvents = { onProgress(p: number): void; onReady(): void; onView(v: View): void; onArrive(v: View): void; onMenu(a: import("./tvmenu").TVAction): void; onChannel(id: string | null): void; onHover(id: Spot | null): void; onPick(id: Spot): void; onLost(): void };
 /** How far the chair's lowest point of its curved rockers is above its origin when it is tipped by a: it is held at that height, so it rolls on the boards (the proudest of which stand 6 mm above the rest). */
 const rocker = (a: number) => .033 * Math.cos(a) - Math.sin(a) ** 2 / (1.12 * Math.cos(a));
 /** A swing that can't be pushed past `most`, however often it is knocked. */
@@ -77,8 +83,8 @@ const ease = (t: number) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
 export class World {
   view: View = "outside"; menu: TVMenu; ready = false;
-  private r: THREE.WebGLRenderer; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(36, 1, .05, 90);
-  private moon = new THREE.DirectionalLight("#a9cde0", 4.2); private water!: ReturnType<typeof makeWater>; private post!: Post; private raf = 0; private last = 0; private time = 0;
+  readonly r: THREE.WebGLRenderer; private scene = new THREE.Scene(); readonly cam = new THREE.PerspectiveCamera(36, 1, .05, 90);
+  private moon = new THREE.DirectionalLight("#a9cde0", 4.2); private water!: ReturnType<typeof makeWater>; post!: Post; private raf = 0; private last = 0; private time = 0;
   private lamps: { light: THREE.PointLight; flame: THREE.Object3D; base: number; seed: number; out: boolean }[] = []; private porch = 1; private speakers: THREE.Object3D[] = []; private handset?: THREE.Object3D; private rest = v(0, 0, 0);
   private boxes: THREE.Mesh[] = []; private screen!: THREE.Mesh; private ray = new THREE.Raycaster(); private fogColor = new THREE.Color("#122a30"); private tags = new Map<Spot, HTMLElement>();
   // the camera: a base pose that glides between shots, plus the visitor's own drag on top
@@ -86,25 +92,27 @@ export class World {
   private glide: { path: THREE.CurvePath<THREE.Vector3> | THREE.CatmullRomCurve3; look0: THREE.Vector3; mid: boolean; to: View; t: number; dur: number; fov0: number } | null = null;
   private playing = false; private beat = 0; private lift = 0; private slow = 0; private frames = 0; private q: Quality; private fade = 0; private raise = 0; private aside = 0; private wall = 0; private size = new THREE.Vector2(1, 1);
   // moving parts: each has a resting pose and a value the frame loop eases or swings
-  private parts = new Map<string, { o: THREE.Object3D; q: THREE.Quaternion; p: THREE.Vector3 }>(); private door = 0; private doorTo = 0; private lid = 0; private cab = 0; private stoveTo = 0; private stove = 0; private sheet = 0;
+  private parts = new Map<string, { o: THREE.Object3D; q: THREE.Quaternion; p: THREE.Vector3 }>(); private door = 0; private doorTo = 0; private lid = 0; private cab = 0; private stoveTo = 0; private stove = 0; private sheet = 0; private log = 0;
   private swings: Record<"bell" | "chair", { a: number; v: number }> = { bell: { a: 0, v: 0 }, chair: { a: 0, v: 0 } }; private cast = 9; private from = v(0, 0, 0); private rings: { m: THREE.Mesh; t: number; size: number }[] = []; private string!: THREE.Line; private fire?: THREE.PointLight; private spin = 0;
   private book!: QuireBook; private air!: Vfx; private reels: THREE.Object3D[] = []; private needle?: THREE.Object3D; private needle0 = 0; private cone0 = 0; private wind = 0; private tube?: THREE.MeshBasicMaterial; private drops = 3; private roll = 9; private rolled = false; private hung: { o: THREE.Object3D[]; hook: THREE.Vector3; from: THREE.Vector3[]; k: number; lamp: number }[] = []; private fish!: THREE.Group; private leap = 0; private next = 6;
+  private gone = false; dim = 1; private swamp?: THREE.Group;   // how bright the lamps are, and the plants: the studio puts one out and sinks the other
+  studio: Studio | null = null;   // while it is up, it draws the picture
   paused = false;   // the phone's own television screen is covering the scene
   private glows: Glow[] = []; private tier; private fx: Set<string>; private hoverId: Spot | null = null; private down: { x: number; y: number; yaw: number; pitch: number; moved: boolean; id: number } | null = null; private off: (() => void)[] = [];
 
-  constructor(private canvas: HTMLCanvasElement, private ev: WorldEvents, private opt: { quality: Quality; reduced: boolean; fx: string }) {
+  constructor(readonly canvas: HTMLCanvasElement, private ev: WorldEvents, private opt: { quality: Quality; reduced: boolean; fx: string; start: View }) {
     this.q = opt.quality; this.tier = TIERS[this.q]; this.fx = new Set(opt.fx.split(",").filter((s) => s.startsWith("-")).map((s) => s.slice(1)));
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
     this.r.setPixelRatio(1); this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.25; this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.shadowMap.autoUpdate = false;
-    this.menu = new TVMenu(opt.reduced, "set", this.r.capabilities.getMaxAnisotropy()); this.menu.onAction = ev.onMenu; this.menu.onChange = (p) => ev.onChannel(!!p);
+    this.menu = new TVMenu(opt.reduced, "set", this.r.capabilities.getMaxAnisotropy()); this.menu.onAction = ev.onMenu; this.menu.onChange = (p) => ev.onChannel(p?.id ?? null);
     for (const k of ["normal", "rough", "ao", "moss", "sss"] as const) FX[k].value = this.fx.has(k) ? 0 : 1; FX.wind.value = opt.reduced ? .25 : 1;
     this.listen(); void this.load().catch((e) => { console.error(e); ev.onLost(); });
   }
 
   private async load() {
     const base = `${import.meta.env.BASE_URL}scene/`; let done = 0; const step = () => this.ev.onProgress(++done / (TEXTURE_COUNT + 3)), gl = new GLTFLoader();
-    const glb = async (n: string) => { const g = await again(async () => gl.parseAsync(await unzip(`${import.meta.env.BASE_URL}models/${n}.glb.gz`), "")); step(); return g.scene; };
-    const [tex, hut, kit] = await Promise.all([loadTextures(base, Math.min(8, this.r.capabilities.getMaxAnisotropy()), this.q === "low", step), glb("hut"), glb("nature")]);
+    const glb = async (n: string) => { const g = await again(async () => gl.parseAsync(unpack(await unzip(`${import.meta.env.BASE_URL}models/${n}.pack.gz`)), "")); step(); return g.scene; };
+    const [{ tex, later }, hut, kit] = await Promise.all([loadTextures(base, Math.min(8, this.r.capabilities.getMaxAnisotropy()), this.q === "low", step), glb("hut"), glb("nature")]);
     const mats = makeMaterials(tex), s = this.scene; s.background = this.fogColor; s.fog = new THREE.FogExp2(this.fogColor, .034);
     s.environment = this.environment(); s.environmentIntensity = .34; s.add(new THREE.HemisphereLight("#5b8794", "#1a2016", .75));
 
@@ -117,11 +125,12 @@ export class World {
         vec2 q = abs(e) * vec2(2., 1.5) - vec2(1., .75) + .25; diffuseColor.rgb *= smoothstep(.006, -.006, length(max(q, 0.)) - .245); }   // the tube's round corners`); };
     hut.traverse((o) => {
       const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const n = (mesh.material as THREE.Material).name;
-      mesh.material = n === "TVGlass" ? tv : ((mesh.name.startsWith("Static_") || mesh.parent?.name.startsWith("Static_")) && mats[`${n}Baked`]) || (mats[n] ?? mesh.material); const lit = /^(TVGlass|Glass|Flame|Ember|Led|WiiSlot|Dial|Fairy|CanalGlass)/.test(n); mesh.castShadow = !lit; mesh.receiveShadow = !lit;
+      mesh.material = n === "TVGlass" ? tv : ((mesh.name.startsWith("Static_") || mesh.parent?.name.startsWith("Static_")) && mats[`${n}Baked`]) || (mats[n] ?? mesh.material); const lit = /^(TVGlass|Glass|Flame|Ember|Led|WiiSlot|Dial|Fairy)/.test(n); mesh.castShadow = !lit; mesh.receiveShadow = !lit;
     });
     for (const n of ["CVUnder0", "CVUnder1"]) (hut.getObjectByName(n) as THREE.Mesh).material = mats.BlankPaper; for (const [n, up] of [["CV", .006], ["CVStone", .0098], ["D20", .0014], ["D20b", .0014]] as const) hut.getObjectByName(n)!.position.y += up;   // clear of the sheets below
     this.screen = hut.getObjectByName("TVScreen") as THREE.Mesh; this.speakers = ["SpeakerL", "SpeakerR"].map((n) => hut.getObjectByName(n)!); this.handset = hut.getObjectByName("Handset"); if (this.handset) this.rest.copy(this.handset.position);
-    for (const n of ["Door", "ChestLid", "CabinetDoor", "StoveDoor", "RockingChair", "Bell", "Boat", "Rod", "Bobber", "Orb0", "Orb1", "Orb2", "Pendulum", "CV", "CVStone", "D20", "D20b"]) { const o = hut.getObjectByName(n); if (o) this.parts.set(n, { o, q: o.quaternion.clone(), p: o.position.clone() }); }
+    for (const n of ["Door", "ChestLid", "CabinetDoor", "StoveDoor", "RockingChair", "Bell", "Boat", "Rod", "Bobber", "Orb0", "Orb1", "Orb2", "Pendulum", "CV", "CVStone", "D20", "D20b", "LogCover", "LetterFlap", "Letter"]) { const o = hut.getObjectByName(n); if (o) this.parts.set(n, { o, q: o.quaternion.clone(), p: o.position.clone() }); }
+    const board = hut.getObjectByName("Pinboard"); if (board) board.visible = QUOTES.length > 0; const mail = this.parts.get("Letter"); if (mail) mail.o.visible = false;
     hut.updateMatrixWorld(true); const tip = hut.getObjectByName("RodTip"); if (tip) this.parts.get("Rod")?.o.attach(tip);
     this.string = new THREE.Line(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(17 * 3), 3)), new THREE.LineBasicMaterial({ color: "#aebdb8", transparent: true, opacity: .26 })); this.string.frustumCulled = false; s.add(this.string);
     for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(.88, 1, 48), new THREE.MeshBasicMaterial({ color: "#a9cdd2", transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; m.userData.nocollide = true; s.add(m); this.rings.push({ m, t: 9, size: 1 }); }
@@ -130,7 +139,7 @@ export class World {
     this.fish = new THREE.Group(); this.fish.name = "Fish"; const skin = new THREE.MeshStandardMaterial({ color: "#8b9b96", roughness: .3, metalness: .35, side: THREE.DoubleSide }), body = new THREE.Mesh(new THREE.LatheGeometry([[0, -.15], [.011, -.14], [.024, -.09], [.040, -.03], [.045, .03], [.036, .085], [.018, .125], [0, .14]].map(([r, y]) => new THREE.Vector2(r, y)), 16).rotateZ(-Math.PI / 2).scale(1, 1, .55), skin);
     const fin = (p: number[][]) => { const g = new THREE.ShapeGeometry(new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x, y)))), n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, .8, .6); return new THREE.Mesh(g, skin); };   // lit from above like the back, or a flat fin is black at night
     this.fish.add(body, fin([[-.13, 0], [-.215, .06], [-.185, 0], [-.21, -.055]]), fin([[.03, .04], [-.035, .072], [-.055, .03]])); this.fish.visible = false; s.add(this.fish);
-    s.add(hut, plant(kit, mats, this.tier.plants)); if (this.fx.has("shadow")) s.traverse((o) => { o.receiveShadow = false; });
+    this.swamp = plant(kit, mats, this.tier.plants); s.add(hut, this.swamp); if (this.fx.has("shadow")) s.traverse((o) => { o.receiveShadow = false; });
 
     for (const [name, x, y, z, p] of [["LanternIn", 1.2, 2.5, -1.7, 3.4], ["LanternOut", .86, 2.28, .36, 3.8], ["LanternBed", -1.95, 2.55, -2.42, 2.6], ["LanternPorch", -2.62, 1.555, .5, 2.2]].slice(0, this.q === "low" ? 3 : 4) as [string, number, number, number, number][]) {
       const light = new THREE.PointLight("#ff9c4a", p, 9, 2); light.position.set(x, y, z); s.add(light); this.lamps.push({ light, flame: hut.getObjectByName(`Flame_${name}`)!, base: p, seed: x * 9, out: name === "LanternOut" || name === "LanternPorch" });
@@ -153,8 +162,8 @@ export class World {
     this.menu.update(0); s.updateMatrixWorld(true); this.r.shadowMap.needsUpdate = true; 
     // compiled for the picture the scene is really drawn into: for the screen itself they'd be different programs, and the right ones would then hold up the first frame
     this.r.setRenderTarget(this.post.scene); const built = this.r.compileAsync(s, this.cam); this.r.setRenderTarget(null); await built.catch(() => {}); step();
-    this.ready = true; if (!this.opt.reduced) { const f = this.fit(SHOTS.outside); this.pos.copy(ARRIVE); this.look.copy(f.look); this.glide = { path: new THREE.CatmullRomCurve3([ARRIVE, ARRIVE.clone().lerp(f.pos, .55).add(v(-.5, -.3, 0)), f.pos]), look0: f.look.clone(), mid: false, to: "outside", t: 0, dur: 3.6, fov0: f.fov + 6 }; }
-    this.last = performance.now(); this.raf = requestAnimationFrame(this.tick); this.ev.onReady();
+    this.ready = true; const at = this.opt.start; if (at !== "outside") { this.view = at; this.menu.active = at === "tv"; this.ev.onView(at); this.ev.onArrive(at); } else if (!this.opt.reduced) { const f = this.fit(SHOTS.outside); this.pos.copy(ARRIVE); this.look.copy(f.look); this.glide = { path: new THREE.CatmullRomCurve3([ARRIVE, ARRIVE.clone().lerp(f.pos, .55).add(v(-.5, -.3, 0)), f.pos]), look0: f.look.clone(), mid: false, to: "outside", t: 0, dur: 3.6, fov0: f.fov + 6 }; }
+    this.last = performance.now(); this.raf = requestAnimationFrame(this.tick); this.ev.onReady(); later().catch(() => { /* the flat colours stay */ });
   }
 
   /** What shiny things reflect: a dim teal sky, a dark floor, and a few warm and cool lamps. */
@@ -189,6 +198,13 @@ export class World {
     else if (id === "stove") { this.stoveTo = this.stoveTo ? 0 : 1; sound(this.stoveTo ? "stove" : "shut"); }
     else if (this.cast > 2.2) { this.cast = 0; const b = this.parts.get("Bobber"); if (b) { this.from.copy(b.o.position); b.p.set(-1.5 - Math.random() * .6, b.p.y, 5.7 + Math.random() * .6); } sound("cast"); }
   }
+  get moving() { return !this.ready || !!this.glide; }
+  get alive() { return !this.gone; }
+  /** Lets the plants and trees sink into the water: 0 is standing, 1 is gone. */
+  sink(k: number) { if (this.swamp) { this.swamp.scale.y = Math.max(.001, 1 - k); this.swamp.visible = k < 1; } }
+  private mailed = 9;
+  /** The letter goes through the slot. */
+  post_() { this.mailed = this.opt.reduced ? 9 : 0; sound("letter"); }
   /** Where the camera really is, drag included, so a glide starts from what is on screen. */
   private eye() { const d = new THREE.Vector3(0, 0, -1).applyQuaternion(this.cam.quaternion), k = Math.max(.6, this.pos.distanceTo(this.look)); return { pos: this.cam.position.clone(), look: this.cam.position.clone().addScaledVector(d, k) }; }
 
@@ -205,7 +221,7 @@ export class World {
     if (shot.drag === "turn") { const d = this.look.clone().sub(this.pos), s = new THREE.Spherical().setFromVector3(d); s.theta -= this.yaw + px * 1.5; s.phi = THREE.MathUtils.clamp(s.phi - this.pitch + py, .5, 2.6); c.lookAt(d.setFromSpherical(s).add(this.pos)); }
     else { const d = this.pos.clone().sub(this.look), s = new THREE.Spherical().setFromVector3(d); s.theta -= this.yaw + px; s.phi = Math.min(s.phi - this.pitch + py, 1.6); c.position.copy(this.look).add(d.setFromSpherical(s)); c.position.y = Math.max(.35, c.position.y); c.lookAt(this.look); }
     // keep the object clear of its card: up on a narrow screen, where the card sits at the bottom, and to the left on a wide one
-    const card = this.view !== "outside" && this.view !== "inside" && this.view !== "tv" && this.view !== "cv", narrow = this.size.x < 700, up = card && narrow ? .17 : 0, side = card && !narrow ? Math.min(.14, 200 / this.size.x) : 0; this.aside += (side - this.aside) * (this.opt.reduced ? 1 : 1 - Math.exp(-dt * 3)); this.raise += (up - this.raise) * (this.opt.reduced ? 1 : 1 - Math.exp(-dt * 4));
+    const card = this.view !== "outside" && this.view !== "inside" && this.view !== "tv" && this.view !== "cv", narrow = this.size.x < 700, up = card && narrow ? (this.view === "letter" ? .29 : .17) : 0, side = card && !narrow ? Math.min(.14, 200 / this.size.x) : 0; this.aside += (side - this.aside) * (this.opt.reduced ? 1 : 1 - Math.exp(-dt * 3)); this.raise += (up - this.raise) * (this.opt.reduced ? 1 : 1 - Math.exp(-dt * 4));
     if (this.raise > .001 || this.aside > .001) c.setViewOffset(this.size.x, this.size.y, this.aside * this.size.x, this.raise * this.size.y, this.size.x, this.size.y); else if (c.view) c.clearViewOffset();
     c.fov = this.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
   }
@@ -225,9 +241,9 @@ export class World {
   private setHover(id: Spot | null) { if (id !== this.hoverId) { this.hoverId = id; this.ev.onHover(id); } }
   private listen() {
     const c = this.canvas, on = <K extends keyof HTMLElementEventMap>(t: EventTarget, n: K | string, f: (e: never) => void, o?: AddEventListenerOptions) => { t.addEventListener(n, f as EventListener, o); this.off.push(() => t.removeEventListener(n, f as EventListener, o)); };
-    on(c, "pointerdown", (e: PointerEvent) => { if (!this.ready || this.down) return; try { c.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } if (e.pointerType !== "mouse") { this.ray.setFromCamera(this.uv(e), this.cam); this.touchCard(!this.glide); } this.down = { x: e.clientX, y: e.clientY, yaw: this.yawTo, pitch: this.pitchTo, moved: false, id: e.pointerId }; if (this.view === "tv") this.under(this.uv(e)); });
+    on(c, "pointerdown", (e: PointerEvent) => { if (!this.ready || this.down || this.studio) return; try { c.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } if (e.pointerType !== "mouse") { this.ray.setFromCamera(this.uv(e), this.cam); this.touchCard(!this.glide); } this.down = { x: e.clientX, y: e.clientY, yaw: this.yawTo, pitch: this.pitchTo, moved: false, id: e.pointerId }; if (this.view === "tv") this.under(this.uv(e)); });
     on(c, "pointermove", (e: PointerEvent) => {
-      if (!this.ready) return; const p = this.uv(e), d = this.down; if (e.pointerType === "mouse") this.swayTo.copy(p);
+      if (!this.ready || this.studio) return; const p = this.uv(e), d = this.down; if (e.pointerType === "mouse") this.swayTo.copy(p);
       if (d && d.id === e.pointerId) {
         const dx = e.clientX - d.x, dy = e.clientY - d.y, shot = SHOTS[this.view]; if (Math.hypot(dx, dy) > 7) d.moved = true;
         if (d.moved && !this.glide && shot.drag !== "none") { const k = (shot.drag === "turn" ? 2.1 : 1.5) / Math.min(900, c.clientWidth), s = shot.drag === "turn" ? -1 : 1; this.yawTo = THREE.MathUtils.clamp(d.yaw + dx * k * s, ...shot.yaw); this.pitchTo = THREE.MathUtils.clamp(d.pitch + dy * k * (shot.drag === "turn" ? 1 : 1) * .8, ...shot.pitch); c.style.cursor = "grabbing"; }
@@ -262,20 +278,21 @@ export class World {
   }
 
   private tick = (now: number) => {
-    this.raf = requestAnimationFrame(this.tick); if (this.paused) { this.last = now; return; } const dt = THREE.MathUtils.clamp((now - this.last) / 1000, 0, .05), real = (now - this.last) / 1000; this.last = now; this.step(dt); this.pace(real);
+    this.raf = requestAnimationFrame(this.tick); if (this.paused) { this.last = now; return; } const dt = THREE.MathUtils.clamp((now - this.last) / 1000, 0, .05), real = (now - this.last) / 1000; this.last = now; this.step(dt); if (this.studio) this.slow = this.frames = 0; else this.pace(real);
   };
   private step(dt: number) {
+    if (this.studio?.whole) { this.studio.step(dt); return; }
     this.time += dt; const t = this.time; FX.time.value = t; this.water.material.uniforms.uTime.value = this.opt.reduced ? 0 : t; this.fade = Math.min(1, this.fade + dt * (this.opt.reduced ? 4 : .8));
-    this.menu.update(dt); this.place(dt);
+    this.menu.update(dt); this.place(dt); this.studio?.aim(this.cam);
     if (this.tube) { const to = this.view === "tv" ? TV_FULL : TV_IDLE, c = this.tube.color.r; this.tube.color.setScalar(this.opt.reduced ? to : c + (to - c) * (1 - Math.exp(-dt * 3))); }
     this.porch += ((this.cam.position.z < 0 && this.door < .3 ? 0 : 1) - this.porch) * (1 - Math.exp(-dt * 7));   // lamps outside would shine through the shut door
-    for (const l of this.lamps) { const f = this.opt.reduced ? 1 : 1 + .07 * Math.sin(t * 9.1 + l.seed) * Math.sin(t * 3.3 + l.seed) + .04 * Math.sin(t * 21 + l.seed); l.light.intensity = l.base * f * (l.out ? this.porch : 1); l.flame?.scale.set(1, .92 + f * .1, 1); }
+    for (const l of this.lamps) { const f = this.opt.reduced ? 1 : 1 + .07 * Math.sin(t * 9.1 + l.seed) * Math.sin(t * 3.3 + l.seed) + .04 * Math.sin(t * 21 + l.seed); l.light.intensity = l.base * f * (l.out ? this.porch : 1) * this.dim; l.flame?.scale.set(1, .92 + f * .1, 1); }
     this.beat = this.playing && !this.opt.reduced ? this.beat + dt : 0; const pulse = this.beat ? Math.max(0, Math.sin(this.beat * Math.PI * 4)) ** 3 : 0; for (const s of this.speakers) if (s) s.position.z = this.cone0 + pulse * .0034;   // in and out, as a speaker moves
     if (this.beat) { for (const r of this.reels) r.rotation.z -= dt * 2.4; if (this.needle) this.needle.position.x = this.needle0 + .012 * Math.sin(this.beat * .5) * Math.sin(this.beat * .17); }
     const up = this.view === "phone" ? 1 : 0; this.lift += (up - this.lift) * (1 - Math.exp(-dt * 6)); if (this.handset) { this.handset.position.set(this.rest.x, this.rest.y + this.lift * .055, this.rest.z + this.lift * .05); this.handset.rotation.z = this.lift * .35; }
     this.move(dt, t); this.stir(dt, t);
     const inside = SHOTS[this.view].room === "in" && this.cam.position.z < .1; this.water.visible = !(inside && this.door < .02 && DRY.includes(this.view));
-    this.post.render(this.scene, this.cam, t, { bloom: this.view === "tv" ? .16 : .5, vignette: this.view === "tv" ? .5 : 1, fade: this.fade }); this.tagsMove();
+    this.post.render(this.scene, this.cam, t, { bloom: this.view === "tv" ? .16 : .5, vignette: this.view === "tv" ? .5 : 1, fade: this.fade }); if (this.studio) this.studio.step(dt); else this.tagsMove();
   }
 
   /** Everything on a hinge, a string or the water. */
@@ -298,6 +315,9 @@ export class World {
     // first the stone that holds it down is set aside, then the sheet is free to rise; the other way about when it is put back
     const read = this.view === "cv" && (!g || g.t > .5); this.sheet = calm ? (read ? 1 : 0) : THREE.MathUtils.clamp(this.sheet + (read ? dt : -dt) / 1.05, 0, 1); const cv = this.parts.get("CV"), stone = this.parts.get("CVStone"), k = THREE.MathUtils.smootherstep(this.sheet, .38, 1), off = THREE.MathUtils.smootherstep(this.sheet, 0, .46);
     if (cv && stone) { cv.o.position.set(cv.p.x - .04 * k, cv.p.y + .26 * k, cv.p.z + .16 * k); turn("CV", X, .75 * k); stone.o.position.set(stone.p.x + .24 * off, stone.p.y + .07 * Math.sin(off * Math.PI), stone.p.z); }
+    // the notebook opens when it is read; the letter box's flap lifts as the letter goes in
+    this.log = near(this.log, there("devlog"), 4); turn("LogCover", v(0, 0, 1), this.log * 2.96); const m0 = (this.mailed = Math.min(9, this.mailed + dt)), mail = this.parts.get("Letter"), slot = THREE.MathUtils.smoothstep(m0, .7, 1.25); if (mail) { mail.o.visible = m0 < 1.3; mail.o.position.set(mail.p.x, mail.p.y + .16 * (1 - THREE.MathUtils.smoothstep(m0, 0, .7)), mail.p.z + .34 * (1 - THREE.MathUtils.smoothstep(m0, 0, .7)) - .2 * slot); }
+    turn("LetterFlap", X, -Math.max(there("letter") < 1 ? there("letter") * 3 : 0, THREE.MathUtils.smoothstep(m0, .45, .7) * (1 - THREE.MathUtils.smoothstep(m0, 1.25, 1.55)) * 1.15));
     // the line: a flick of the rod, the float's arc through the air, then rings on the water
     const rod = this.parts.get("Rod"), bob = this.parts.get("Bobber"), tip = rod?.o.getObjectByName("RodTip"); if (!rod || !bob || !tip) return;
     const c0 = this.cast; if (c0 < 9) this.cast = c0 + dt * (calm ? 6 : 1); const c = this.cast, fly = THREE.MathUtils.smoothstep(c, .45, 1.15);
@@ -340,5 +360,5 @@ export class World {
     }
   }
 
-  dispose() { cancelAnimationFrame(this.raf); this.off.forEach((f) => f()); this.post?.dispose(); this.air?.dispose(); this.water?.dispose(); this.scene.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); }); this.r.dispose(); }
+  dispose() { this.gone = true; cancelAnimationFrame(this.raf); this.off.forEach((f) => f()); this.post?.dispose(); this.air?.dispose(); this.water?.dispose(); this.scene.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); }); this.r.dispose(); }
 }

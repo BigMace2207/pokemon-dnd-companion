@@ -41,6 +41,7 @@ html.admin-full body { background: #0b0b0c; }
 .adm-table { display: grid; font-size: calc(14px * var(--s)); }
 .adm-tr { display: grid; grid-template-columns: minmax(0, 2.4fr) .8fr 1.1fr 1fr repeat(3, .9fr); gap: calc(10px * var(--s)); align-items: center; padding: calc(10px * var(--s)) calc(6px * var(--s)); border-top: 1px solid var(--a-line); }
 .adm-camps .adm-tr { grid-template-columns: minmax(0, 2fr) 1fr minmax(0, 1.6fr) .7fr .7fr .6fr; }
+.adm-seen .adm-tr { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); }
 .adm-th { border-top: 0; color: var(--a-faint); font-size: calc(12px * var(--s)); text-transform: uppercase; letter-spacing: .08em; }
 .adm-tr:not(.adm-th):hover { background: rgba(255, 255, 255, .025); }
 .adm-acc { display: flex; align-items: center; gap: calc(8px * var(--s)); min-width: 0; flex-wrap: wrap; }
@@ -94,6 +95,8 @@ html.admin-full body { background: #0b0b0c; }
   .adm-tr > :nth-child(2), .adm-tr > :nth-child(3), .adm-tr > :nth-child(4) { display: none; }
   .adm-camps .adm-tr { grid-template-columns: minmax(0, 1fr) auto auto; }
   .adm-camps .adm-tr > :nth-child(n + 3):not(:nth-child(5)) { display: none; }
+  .adm-seen .adm-tr { grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); }
+  .adm-seen .adm-tr > :nth-child(n) { display: block; }
 }
 
 /* the emailed-code boxes on the sign-in card (js/account/accountCard.js) */

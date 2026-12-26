@@ -16,6 +16,7 @@ const ago = (t) => {
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
   return `${Math.round(s / 86400)} d ago`;
 };
+const PORTFOLIO_NAME = { visit: "The hut itself", hub: "FluxDev D&D", dnd5e: "D&D side", pokemon: "Pokémon side", quire: "Quire", wandering: "Wandering", brain: "Second Brain", nova: "Fluxdev Nova", xr: "Medical Assets", fluxdev: "Fluxdev", portfolio: "This portfolio" };
 const PERM_LABEL = { admin: "Admin", cloudLibrary: "Cloud PDFs", unlimitedMaps: "Unlimited maps" };
 
 // Staggered entrance on first draw only (the page never animates on a refresh).
@@ -38,8 +39,9 @@ export function renderAdmin(container) {
   const consoleCard = el("section", { class: "adm-card adm-console-card" });
   const campaignsCard = el("section", { class: "adm-card" });
   const archivedCard = el("section", { class: "adm-card" });
+  const portfolioCard = el("section", { class: "adm-card" });
   const dialog = el("div", { class: "adm-dialog", role: "dialog", "aria-modal": "true", hidden: "" });
-  root.append(head, tiles, el("div", { class: "adm-split" }, [accountsCard, consoleCard]), campaignsCard, archivedCard, dialog);
+  root.append(head, tiles, el("div", { class: "adm-split" }, [accountsCard, consoleCard]), campaignsCard, portfolioCard, archivedCard, dialog);
 
   // Deleting a campaign asks you to type its name, so a stray click can't take a table away from its players.
   function confirmDelete(c) {
@@ -186,6 +188,14 @@ export function renderAdmin(container) {
         ])),
       ]),
     );
+    portfolioCard.replaceChildren(
+      el("div", { class: "adm-card-head" }, [el("h2", {}, "Portfolio visits")]),
+      el("p", { class: "adm-note" }, "How often each project was opened. Counted by day only: nothing about who opened it is kept, and people who ask not to be tracked aren't counted."),
+      el("div", { class: "adm-table adm-seen", role: "table", "aria-label": "Portfolio visits" }, [
+        el("div", { class: "adm-tr adm-th", role: "row" }, ["Opened", "Today", "Last 30 days", "All time"].map((h) => el("span", { role: "columnheader" }, h))),
+        ...(data.portfolio || []).map((r) => el("div", { class: "adm-tr", role: "row" }, [PORTFOLIO_NAME[r.id] || r.id, r.today, r.month, r.all].map((v) => el("span", { role: "cell" }, String(v))))),
+      ]),
+    );
     archivedCard.hidden = !data.archived?.length;
     archivedCard.replaceChildren(
       el("div", { class: "adm-card-head" }, [el("h2", {}, "Deleted campaigns")]),
@@ -209,7 +219,7 @@ export function renderAdmin(container) {
         ])),
       ]),
     );
-    if (first) { rise(accountsCard, 5); rise(consoleCard, 6); rise(campaignsCard, 7); rise(archivedCard, 8); first = false; }
+    if (first) { rise(accountsCard, 5); rise(consoleCard, 6); rise(campaignsCard, 7); rise(portfolioCard, 8); rise(archivedCard, 9); first = false; }
   }
 
   (async () => {

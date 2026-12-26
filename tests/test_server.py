@@ -7,6 +7,7 @@ Run from the repo root:   python -m unittest discover -s tests -v
 Everything runs in-process against a throwaway temp folder -- the real
 .server_state.dat and backups are never touched.
 """
+import gzip
 import http.server
 import json
 import os
@@ -80,6 +81,125 @@ class ServerCase(unittest.TestCase):
         cid, entry = server.new_campaign_entry(name, owner_id)
         server.CAMPAIGNS[cid] = entry
         return cid, entry
+
+
+class Portfolio(ServerCase):
+    """fluxdev.org/portfolio: the letter box, the private visit counts and the clips."""
+    LETTER = {"name": "Sam Reader", "email": "sam@example.com", "message": "Could you build a small game for us?"}
+
+    def setUp(self):
+        super().setUp()
+        self.before = set(server.ADMIN_EMAILS)
+        server.ADMIN_EMAILS.clear()
+        server.ADMIN_EMAILS.add("owner@example.com")
+        server._RATE_FAILS.clear()
+        server._LETTERS.clear()
+        server.mailer.SENT.clear()
+
+    def tearDown(self):
+        server.ADMIN_EMAILS.clear()
+        server.ADMIN_EMAILS.update(self.before)
+        super().tearDown()
+
+    def post(self, what, body):
+        return call(self.base, "POST", f"/api/portfolio/{what}", body)
+
+    def mail_on(self):
+        server.mailer.PROVIDER, server.mailer.OUTBOX = "outbox", str(Path(self.tmp.name) / "outbox")
+
+    def test_a_letter_goes_to_the_owner_and_nowhere_else(self):
+        self.mail_on()
+        self.assertEqual(self.post("letter", {**self.LETTER, "to": "victim@example.com"}), (200, {"ok": True}))
+        self.assertEqual(list(server.mailer.SENT), ["owner@example.com"])
+        sent = server.mailer.SENT["owner@example.com"]
+        self.assertIn(self.LETTER["message"], sent["text"])
+        self.assertIn("sam@example.com", sent["text"])
+
+    def test_a_letter_is_never_said_to_be_sent_when_it_was_not(self):
+        self.assertEqual(self.post("letter", self.LETTER)[0], 503)   # no email set up
+        self.mail_on()
+        send, server.mailer.send = server.mailer.send, lambda *a: False
+        try:
+            self.assertEqual(self.post("letter", self.LETTER)[0], 502)
+        finally:
+            server.mailer.send = send
+
+    def test_letters_are_checked_and_limited(self):
+        self.mail_on()
+        for bad in ({"name": ""}, {"email": "not an address"}, {"message": "hi"}, {"message": "x" * 5000}, {"name": ["a"]}):
+            self.assertEqual(self.post("letter", {**self.LETTER, **bad})[0], 400, bad)
+        self.assertEqual(self.post("letter", {**self.LETTER, "website": "spam.example"})[0], 200)   # a robot: told nothing, sends nothing
+        self.assertEqual(server.mailer.SENT, {})
+        self.post("letter", {**self.LETTER, "name": "Sam\r\nBcc: victim@example.com"})
+        self.assertNotIn("\n", server.mailer.SENT["owner@example.com"]["subject"])
+        self.post("letter", self.LETTER)
+        self.assertEqual(self.post("letter", self.LETTER)[0], 429)
+        server._RATE_FAILS.clear()
+        server._LETTERS.extend([time.time()] * server.PORTFOLIO_LETTERS_A_DAY)
+        self.assertEqual(self.post("letter", self.LETTER)[0], 503)
+
+    def test_visits_are_counted_by_project_and_only_admins_see_them(self):
+        for what in ("visit", "quire", "quire"):
+            self.assertEqual(self.post("seen", {"id": what})[0], 200)
+        for bad in ("nonsense", None, ["quire"], {"a": 1}):
+            self.assertEqual(self.post("seen", {"id": bad})[0], 400)
+        rows = {r["id"]: r for r in server.portfolio_counts()}
+        self.assertEqual((rows["visit"]["today"], rows["quire"]["month"], rows["quire"]["all"], rows["hub"]["all"]), (1, 2, 2, 0))
+        saved = (server.STATE_FILE.parent / "portfolio_seen.json").read_text(encoding="utf-8")
+        self.assertNotIn("127.0.0.1", saved)
+        self.assertEqual(call(self.base, "GET", "/portfolio_seen.json")[0], 404)
+        self.assertNotIn("portfolio_seen", json.dumps(call(self.base, "GET", "/api/portfolio")[1]))
+        self.assertEqual(call(self.base, "GET", "/api/admin/overview")[0], 404)   # to anyone else, the console doesn't exist
+
+    def test_a_broken_counts_file_is_left_alone(self):
+        path = server.STATE_FILE.parent / "portfolio_seen.json"
+        path.write_text("{broken", encoding="utf-8")
+        self.assertEqual(self.post("seen", {"id": "visit"})[0], 200)
+        self.assertEqual(path.read_text(encoding="utf-8"), "{broken")
+        self.assertEqual(server.portfolio_counts(), [])
+
+    def test_a_clip_can_be_asked_for_in_parts(self):
+        clip = "/assets/portfolio/clips/quire.mp4"
+        whole = call(self.base, "GET", clip)[1]
+
+        def part(rng):
+            req = urllib.request.Request(self.base + clip, headers={"Range": rng})
+            try:
+                with urllib.request.urlopen(req) as r:
+                    return r.status, r.headers["Content-Range"], r.read()
+            except urllib.error.HTTPError as e:
+                return e.code, e.headers["Content-Range"], b""
+        n = len(whole)
+        self.assertEqual(part("bytes=0-1"), (206, f"bytes 0-1/{n}", whole[:2]))
+        self.assertEqual(part("bytes=100-"), (206, f"bytes 100-{n - 1}/{n}", whole[100:]))
+        self.assertEqual(part("bytes=-5"), (206, f"bytes {n - 5}-{n - 1}/{n}", whole[-5:]))
+        self.assertEqual(part(f"bytes={n}-")[0], 416)
+        req = urllib.request.Request(self.base + "/server.py", headers={"Range": "bytes=0-9"})
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(req)
+        self.assertEqual(e.exception.code, 404)
+
+    def test_its_code_is_gzipped_only_for_browsers_that_take_it(self):
+        folder = Path(server.__file__).parent / "assets" / "portfolio"
+        name = next(folder.glob("index-*.js")).name
+
+        def get(path, **headers):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(self.base + path, headers=headers)) as r:
+                    return r.status, r.headers, r.read()
+            except urllib.error.HTTPError as e:
+                return e.code, e.headers, b""
+        url, plain = f"/assets/portfolio/{name}", (folder / name).read_bytes()
+        status, head, body = get(url, **{"Accept-Encoding": "gzip, br"})
+        self.assertEqual((status, head["Content-Encoding"], gzip.decompress(body)), (200, "gzip", plain))
+        self.assertIn("javascript", head["Content-Type"])
+        self.assertIn("default-src", head["Content-Security-Policy"])
+        self.assertLess(len(body), len(plain) / 2)
+        self.assertEqual(get(url, **{"Accept-Encoding": "gzip", "If-Modified-Since": head["Last-Modified"]})[0], 304)
+        status, head, body = get(url)
+        self.assertEqual((status, head["Content-Encoding"], body), (200, None, plain))
+        self.assertIsNone(get("/js/app.js", **{"Accept-Encoding": "gzip"})[1]["Content-Encoding"])
+        self.assertEqual(get("/assets/portfolio/../../server.py", **{"Accept-Encoding": "gzip"})[0], 404)
 
 
 class AppDownloads(ServerCase):
