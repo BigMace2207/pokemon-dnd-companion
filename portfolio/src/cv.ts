@@ -3,7 +3,7 @@
 export type Entry = { title: string; when: string; lines: string[] };
 export const CV = {
   name: "Mason Allen",
-  role: "Game design, software design and AI development | Remote",
+  role: "Game design, software design and AI development | Onsite and remote - relocation possible",
   contact: [["masona.2207@gmail.com", "mailto:masona.2207@gmail.com"], ["fluxdev.org/portfolio", "https://fluxdev.org/portfolio"], ["github.com/BigMace2207", "https://github.com/BigMace2207"],
     ["linkedin.com/in/mason-allen-75979b281", "https://www.linkedin.com/in/mason-allen-75979b281/"], ["Lancashire, UK", ""]] as [string, string][],
   profile: "Computer Games Programming graduate (BSc First-Class Honours, Edge Hill University, May 2026) who designs games and builds the software and AI tools around them. I have designed and built a card battler with 450 cards and its own computer opponent, and a live multiplayer tabletop companion that I run on my own server. I have worked to a real client's brief with feedback cycles. Open to junior roles and remote commissions.",
@@ -13,7 +13,7 @@ export const CV = {
     ["Languages", "TypeScript, JavaScript, Python, Lua, Luau, C#, GDScript, C++, Java, GLSL, HTML, CSS"], ["Tools", "Godot 4, Unity, Unreal, LÖVE, Roblox Studio, Three.js, React, Blender, Aseprite, Figma, Git and GitHub"]] as [string, string][],
   highlights: [
     { title: "FluxDev D&D: live tabletop companion (solo build)", when: "2025 - present | fluxdev.org/dnd", lines: ["Designed the table's shared board: live cursors, notes, maps with fog of war, and encounters the Dungeon Master drags into play.", "Wrote a D&D 5e rules engine with no interface code in it, so it is covered by its own automated tests, and a Pokémon ruleset beside it.", "Built and run the whole stack: a no-dependency Python server, realtime sync, session-based authorisation, hourly backups, and phone, tablet and Windows versions."] },
-    { title: "Quire: pixel-art card battler", when: "2026 | fluxdev.org/quire", lines: ["Designed three champions with 150 cards each, a deck budget, levels, specs and paths, 50 daily challenges and a branching campaign with lessons.", "Wrote the computer opponent: it scores every card against the state of the fight and plays at several difficulty levels.", "Balance comes from simulation: scripts play CPU against CPU for every pairing and report win rates by champion and difficulty."] },
+    { title: "Quire: pixel-art card battler", when: "2026 | fluxdev.org/quire", lines: ["Designed three champions with 150 cards each, a deck budget, levels, specs and paths, 50 daily challenges and a branching campaign with lessons.", "Wrote the computer opponent: it scores every card against the state of the fight and plays at several difficulty levels.", "Built its online battles: level-based matchmaking, private matches by password, rematches, and a server that checks every move and lets dropped players rejoin.", "Balance comes from simulation: scripts play CPU against CPU for every pairing and report win rates by champion and difficulty."] },
   ] as Entry[],
   projects: [
     { title: "Fluxdev Nova and Second Brain: AI workspace", when: "2026", lines: ["A desktop app that runs Claude inside each project's folder, with permission prompts, automatic model choice, chat compaction and a usage ledger.", "A private knowledge base where AI summaries sit beside the originals, with search, upkeep scripts and an encrypted vault."] },
